@@ -1,0 +1,16 @@
+name: ink
+version: 0.1.0
+publish_to: none
+resolution: workspace
+
+description: Ink stroke data, validation and geometry helpers.
+environment:
+  sdk: ^3.14.0
+
+dependencies:
+  domain: ^0.1.0
+  uuid: ^4.6.0
+
+dev_dependencies:
+  lints: ^6.1.0
+  test: ^1.25.0

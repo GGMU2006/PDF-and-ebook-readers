@@ -1,0 +1,21 @@
+name: pdf_reader_workspace
+publish_to: none
+
+environment:
+  sdk: ^3.14.0
+
+workspace:
+  - packages/domain
+  - packages/ink
+  - packages/reader_pdf
+  - apps/reader
+
+dev_dependencies:
+  crypto: ^3.0.0
+  lints: ^6.1.0
+  melos: ^8.10.1
+
+melos:
+  command:
+    analyze:
+      fatalWarnings: true

@@ -1,12 +1,12 @@
 # Handoff
 
-> 状态：M0 实现完成；0.1.1+2 已真机验证自动 PDF 探测与 3 页几何（含旋转 90°）；长时手写验收与 WebView 版本仍待补。
+> 状态：M0 实现完成；0.1.1+2 已真机验证自动 PDF 探测与 3 页几何（含旋转 90°）；WebView 版本已登记，长时手写验收与 EPUB/WebView 实测仍待补。
 > 更新日期：2026-12-02。
 > 本文件描述实际完成项；设计基线见根 `README.md`。
 
 ## 当前阶段
 
-M0：工程底座 + G0 验证工具。G0-1/G0-2 有短时真机正向证据；0.1.1+2 的 PDF 探测确认 3 页引擎尺寸/旋转与 fixture 清单一致（含 `/Rotate 90`），G0-3 的 fixture 几何部分通过，但任意 PDF 原生几何抽取与 PDF 导出仍未实现。长时手写与 WebView 未验证。
+M0：工程底座 + G0 验证工具。G0-1/G0-2 有短时真机正向证据；0.1.1+2 的 PDF 探测确认 3 页引擎尺寸/旋转与 fixture 清单一致（含 `/Rotate 90`），G0-3 的 fixture 几何部分通过，但任意 PDF 原生几何抽取与 PDF 导出仍未实现。系统 WebView 为 Huawei WebView 114.0.5.302；长时手写与 EPUB/WebView 实测未验证。
 
 ## 提交
 
@@ -59,14 +59,14 @@ M0：工程底座 + G0 验证工具。G0-1/G0-2 有短时真机正向证据；0.
 1. Windows 主机没有 Visual Studio C++ 工具链，真实 pdfrx 依赖下本机 `flutter test` 因 native asset（pdfium gate 库）失败；真实依赖测试在 CI Linux 运行。
 2. 本机 Widget 逻辑曾用未提交的临时 `pdfrx` stub 验证；它不替代真实依赖 CI，也不进入发布构建。
 3. pdfrx 3.2.0 不暴露原始 MediaBox/CropBox/UserUnit；M0 使用 fixture 清单，任意 PDF 几何抽取未实现。
-4. 0.1.1+2 真机报告已补齐 `pdfProbe`；几何通过，但仅限内置 fixture。WebView 版本仍未知。
+4. 0.1.1+2 真机报告已补齐 `pdfProbe`；几何通过，但仅限内置 fixture。系统 WebView 版本已登记为 Huawei WebView 114.0.5.302，EPUB/复杂 HTML 尚未实测。
 5. 尚未做 30 分钟长时掌触、断笔/拖尾观察和高速摄像延迟测量；暂不能宣布 G0-2 全部通过。
 6. 笔记不持久化、无导出、无 EPUB/AI/Windows/插件。
 7. 0.1.1+2 release 仍为 debug 签名，仅内测。
 
 ## 下一项最小任务
 
-1. 补 30 分钟连续书写与掌触测试（断笔、拖尾、误画/误翻页、发热/掉帧），补系统 WebView 版本。
+1. 补 30 分钟连续书写与掌触测试（断笔、拖尾、误画/误翻页、发热/掉帧）；WebView 114.0.5.302 的 EPUB 兼容性留到 EPUB 阶段实测。
 2. 用新报告确认 fixture 几何结论并记录；之后补 PDFium 原生 MediaBox/CropBox/UserUnit 抽取，覆盖任意 PDF。
 3. 再进入存储/导入/持久化里程碑；PDF 导出仍属后续。
 

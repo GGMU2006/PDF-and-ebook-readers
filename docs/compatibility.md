@@ -29,7 +29,7 @@
 | HarmonyOS 版本 | 4.2.0.252(C00E100R3P5) |
 | Android API / 内核 | API 31（Android 12），`androidRelease=12`，8 核 |
 | 屏幕 | 逻辑 1244.44 × 817.78，DPR 2.25，刷新率约 120 Hz（物理约 2800 × 1840） |
-| 系统 WebView 版本 | **待填**（设置 → 应用 → Android System WebView） |
+| 系统 WebView 版本 | Huawei WebView **114.0.5.302**（设置 → 应用和服务 → 应用管理 → Huawei WebView） |
 | 手写笔 | HUAWEI M-Pencil 3 |
 | 是否可安装 APK | 是；0.1.0+1 与 0.1.1+2 release 内测包均安装并运行 |
 
@@ -74,7 +74,7 @@
 
 | 验证 | 状态 | 说明 |
 | --- | --- | --- |
-| G0-1 平台与 WebView | **部分通过** | release APK 在 MatePad Air / HarmonyOS 4.2 / Android API 31 / 120 Hz 上安装运行；0.1.1+2 会话 17,900 个指针事件、123 条笔迹，未见崩溃；Stylus、PDF 阅读与手写链路可用；无 INTERNET 权限。WebView 版本未采集，WebView/EPUB 仍未验证 |
+| G0-1 平台与 WebView | **部分通过** | release APK 在 MatePad Air / HarmonyOS 4.2 / Android API 31 / 120 Hz 上安装运行；0.1.1+2 会话 17,900 个指针事件、123 条笔迹，未见崩溃；Stylus、PDF 阅读与手写链路可用；无 INTERNET 权限。WebView 版本已登记为 Huawei WebView 114.0.5.302；EPUB/复杂 HTML 尚未实测 |
 | G0-2 手写 | **部分通过（短时）** | M-Pencil 3 上跟手、压感明显（0.014–0.9999）、无误触翻页、切页/旋转后笔迹在原位；123 条/14,930 采样，单笔最长 923 点；touch 14 次均未被当作笔。仍缺 30 分钟长时掌触、断笔/拖尾观察与高速摄像延迟数据；无原生低延迟预览、局部擦除/套索 |
 | G0-3 坐标与导出 | **fixture 几何通过／导出未实现** | 0.1.1+2 PDF 探测显示 3 页引擎尺寸/旋转与 fixture 清单完全一致（含 page 3 的 `/Rotate 90`），用户反馈笔迹在原位；任意 PDF 的原生 MediaBox/CropBox/UserUnit 抽取与 PDF 导出仍未实现 |
 | G0-4 EPUB 与定版 | **未开始** | 无 EPUB 运行时、无定版 PDF |
@@ -90,14 +90,14 @@
 5. Release APK 使用 debug 签名，仅供内测；0.1.1+2 是诊断修复包，不是正式发布版。
 6. 本机 Windows 缺 VS C++ 工具链；真实 pdfrx 依赖的 Flutter 测试在 CI Linux 运行（0.1.1+2 的 [run #6](https://github.com/GGMU2006/PDF-and-ebook-readers/actions/runs/46694770519) 通过）。临时 stub 只用于本机 Widget 逻辑自测，未提交。
 7. 真机目前只有短时会话（首轮约 5.4 分钟；第二轮报告未记录独立时长）；G0-2 的 30 分钟长时掌触、断笔/拖尾与高速摄像延迟验收仍未做。
-8. 系统 WebView 版本仍未知；本轮只验证 PDF/手写，EPUB 的 WebView 兼容性未开始。
+8. WebView 版本已登记为 Huawei WebView 114.0.5.302；尚未做 EPUB/复杂 HTML/MathML/脚注的 WebView 兼容性实测，不能仅凭版本号判断 EPUB 支持范围。
 
 ## 剩余真机操作
 
-0.1.1+2 的短时书写、自动 PDF 探测与报告拉取已完成。仍建议补：
+0.1.1+2 的短时书写、自动 PDF 探测与报告拉取已完成；WebView 版本已登记。仍建议补：
 
 1. 30 分钟连续书写，期间手掌自然放置；记录断笔、拖尾、掌触误画/误翻页、发热与掉帧。
-2. 补系统 WebView 版本（设置 → 应用 → Android System WebView）。
+2. EPUB 阶段用实际样本验证 Huawei WebView 114.0.5.302 的排版/脚注/MathML 支持；本轮 PDF/手写不依赖 WebView。
 3. 如出现断笔、拖尾或坐标异常，记录发生页面、操作和可复现步骤。
 4. 暂停条件：出现无法取消的掌触墨迹、已保存笔迹丢失、坐标明显错位或 PDF 页尺寸/旋转不匹配时，停止扩展功能，先修 G0-2/G0-3。
 

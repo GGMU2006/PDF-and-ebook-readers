@@ -2,7 +2,9 @@
 
 [![CI](https://github.com/GGMU2006/PDF-and-ebook-readers/actions/workflows/ci.yml/badge.svg)](https://github.com/GGMU2006/PDF-and-ebook-readers/actions/workflows/ci.yml)
 
-> 文档版本：0.1 · 更新日期：2026-12-01 · 状态：设计基线；M0 工程底座已开始实现，实测范围见下方状态说明。
+> **这是一个纯 vibe coding 项目。** 需求、方案、代码与文档主要由 AI 在维护者指导下生成；请把本仓库当作设计说明与实验记录，不要把“已实现/构建成功”理解为“已实测通过”。实际验证范围以 [`docs/compatibility.md`](docs/compatibility.md) 为准。
+
+> 文档版本：0.1 · 更新日期：2026-12-01 · 状态：设计基线；M0/M1 已开始实现，实测范围见下方状态说明。
 >
 > 目标：在安卓／兼容 APK 的华为平板上舒适地阅读专业书籍和论文，使用压感手写、文字批注和自选 AI API 辅助理解，最后导出带笔记的新 PDF；同时提供 Windows 客户端与浏览器插件。
 

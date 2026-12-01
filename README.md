@@ -1,5 +1,7 @@
 # PDF & Ebook Reader：专业阅读与手写笔记技术方案
 
+[![CI](https://github.com/GGMU2006/PDF-and-ebook-readers/actions/workflows/ci.yml/badge.svg)](https://github.com/GGMU2006/PDF-and-ebook-readers/actions/workflows/ci.yml)
+
 > 文档版本：0.1 · 更新日期：2026-12-01 · 状态：设计基线；M0 工程底座已开始实现，实测范围见下方状态说明。
 >
 > 目标：在安卓／兼容 APK 的华为平板上舒适地阅读专业书籍和论文，使用压感手写、文字批注和自选 AI API 辅助理解，最后导出带笔记的新 PDF；同时提供 Windows 客户端与浏览器插件。
@@ -10,7 +12,7 @@
 
 快速阅读：产品范围看第 1–2 节；技术实现看第 3–10 节；Git 与更新看第 11 节；开发启动、验收和交接看第 12–14 节。
 
-> **M0 实现状态（2026-12-01）**：已建立 Flutter/Dart 工程底座、协议 Schema、`domain`/`ink`/`reader_pdf` 包与“G0 验证”版客户端；release APK 与真机证据见 [`docs/handoff.md`](docs/handoff.md) 和 [`docs/compatibility.md`](docs/compatibility.md)。**G0 尚未通过**：手写延迟/掌触、PDF 导出、EPUB、持久化、Windows 客户端和浏览器插件仍未实现或未验证。当前可直接运行的命令见 [`docs/development.md`](docs/development.md)。
+> **M0 实现状态（2026-12-01）**：已建立 Flutter/Dart 工程底座、协议 Schema、`domain`/`ink`/`reader_pdf` 包与“G0 验证”版客户端；CI（Contracts + Dart/Flutter）在本轮通过，release ARM64 APK 已构建。真机证据、APK 哈希与验证矩阵见 [`docs/handoff.md`](docs/handoff.md) 和 [`docs/compatibility.md`](docs/compatibility.md)。**G0 尚未通过**：手写延迟/掌触、PDF 导出、EPUB、持久化、Windows 客户端和浏览器插件仍未实现或未验证。当前可直接运行的命令见 [`docs/development.md`](docs/development.md)。
 
 ## 0. 本轮落地的工程约定
 
@@ -432,6 +434,8 @@ PDF JavaScript、自动打开外部附件等执行能力关闭。原生 PDF 解�
 | `21f0465` | Dart workspace、domain/ink/reader_pdf 包与 fixture |
 | `3e3f9d2` | G0 Flutter 客户端（PDF 样本、手写、诊断）与平台脚手架 |
 | `93510ce` | GitHub Actions 合同/Dart 检查 |
+| `3a9be4f` | M0 APK、工具链与仓库证据 |
+| `086ef02` | 诊断页测试滚动修复；CI run #3 全绿 |
 
 当前工作区存在父子两个 Git 目录。真正配置上述远程的项目根是 `F:\Projects\PDF Reader\PDF-and-ebook-readers`；所有项目 Git 操作在这个目录执行。不要在父目录执行 `git add .`，否则可能误把整个内层仓库作为嵌套仓库加入。无需为写方案删除或重建任何 `.git`。
 

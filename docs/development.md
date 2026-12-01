@@ -84,7 +84,7 @@ flutter build apk --release --target-platform android-arm64
 
 ## 本机限制
 
-- **没有 Visual Studio / Windows C++ 工具链**：`flutter test` 在 Windows 主机上会因 pdfrx 的 native asset（pdfium gate 库）编译失败。`melos analyze`、Android APK 构建不受影响；Flutter 单元/Widget 测试改在 CI Linux 上执行。为提前核对 Widget 逻辑，M0 曾用未提交的临时 `pdfrx` stub 运行 app/reader_pdf 测试（app 19、reader_pdf 3 通过）；该 stub 不是发布依赖，也不能替代 CI 的真实依赖结果。
+- **没有 Visual Studio / Windows C++ 工具链**：`flutter test` 在 Windows 主机上会因 pdfrx 的 native asset（pdfium gate 库）编译失败。真实依赖的 Flutter 测试已在 CI Linux 通过（run #3）；`melos analyze`、Android APK 构建不受影响。为提前核对 Widget 逻辑，M0 曾用未提交的临时 `pdfrx` stub 运行 app/reader_pdf 测试（app 19、reader_pdf 3 通过）；该 stub 不是发布依赖。
 - 控制台首次 `flutter pub get` 可能提示插件需要 symlink/Developer Mode（并有非零退出码，但依赖仍解析成功）。当前无 Windows 桌面开发计划；如要开发 Windows 客户端，需要启用 Developer Mode 并安装 VS C++ 工具链。
 - 本机曾遇到 Kotlin 增量缓存关闭失败（`Could not close incremental caches`），已在 `apps/reader/android/gradle.properties` 设置 `kotlin.incremental=false`。若问题消失，可在独立 PR 中重新评估。
 - 没有检测到 Android 设备或 adb 连接；APK 需要手动安装到平板。

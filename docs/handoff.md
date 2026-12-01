@@ -16,6 +16,8 @@ M0：工程底座 + G0 验证工具。**G0 尚未通过**，真机尚未验证�
 | `21f0465` | Dart workspace、domain/ink/reader_pdf、fixture |
 | `3e3f9d2` | G0 Flutter 客户端、平台脚手架、内置样本 |
 | `93510ce` | GitHub Actions 合同/Dart 检查 |
+| `3a9be4f` | M0 APK/工具链/仓库证据 |
+| `086ef02` | 诊断页测试滚动修复（CI run #3 通过） |
 
 后续文档与证据更新的提交见 `git log --oneline`。
 
@@ -42,15 +44,15 @@ M0：工程底座 + G0 验证工具。**G0 尚未通过**，真机尚未验证�
 | 全 workspace 分析 | `dart run melos analyze` | 4 包零问题（--fatal-infos --fatal-warnings） |
 | Fixture 确定性 | `dart run tool/generate_fixtures.dart --check` | 4 文件一致 |
 | Flutter 测试（本机） | 临时 pdfrx stub + `flutter test` | app 19 个、reader_pdf 3 个通过；stub 仅用于绕过本机 VS 缺失，不提交 |
-| Flutter 测试（真实依赖） | `dart run melos test` | 本机未执行（缺 VS C++）；CI 待记录 |
+| Flutter 测试（真实依赖） | `dart run melos test`（CI ubuntu-latest） | **CI run #3 通过**：domain 30 + ink 7 + app 19 + reader_pdf 3 |
 | APK | `flutter build apk --release --target-platform android-arm64` | 成功；22.8 MB / 23,904,090 bytes；SHA-256 `AD813FCC…FDD077`；本地交付路径 `F:\Projects\PDF Reader\artifacts\PDF-Reader-0.1.0-m0-arm64.apk` |
-| 推送 | `git push -u origin main` | 成功；远端 `93510ce` |
-| CI | GitHub Actions | 首次运行已触发（run #1），结果待记录 |
+| 推送 | `git push -u origin main` | 成功；远端 `086ef02` |
+| CI | GitHub Actions [run #3](https://github.com/GGMU2006/PDF-and-ebook-readers/actions/runs/46689288222) | **success**：Contracts + Dart/Flutter |
 | 真机 | 华为平板安装/手写 | 未执行（无设备连接） |
 
 ## 已知问题
 
-1. Windows 主机没有 Visual Studio C++ 工具链，真实 pdfrx 依赖下 `flutter test` 因 native asset（pdfium gate 库）失败；CI Linux 运行 Flutter 测试。启用本机测试需要安装 VS Build Tools 的 C++ 工作负载。
+1. Windows 主机没有 Visual Studio C++ 工具链，真实 pdfrx 依赖下本机 `flutter test` 因 native asset（pdfium gate 库）失败；**真实依赖测试已在 CI Linux 通过**（run #3）。启用本机测试仍需安装 VS Build Tools 的 C++ 工作负载或使用 CI。
 2. 为在本机提前验证 Widget 逻辑，曾使用未提交的临时 `pdfrx` stub 运行 app/reader_pdf 测试；它不替代真实依赖的 CI 证据，也不允许进入发布构建。
 3. pdfrx 3.2.0 不暴露原始 MediaBox/CropBox/UserUnit；M0 使用 fixture 清单，任意 PDF 几何抽取未实现。
 4. Kotlin 增量缓存关闭失败，已在 `apps/reader/android/gradle.properties` 设置 `kotlin.incremental=false`。

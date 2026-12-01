@@ -14,7 +14,7 @@
 | Node / pnpm | 24.18.0 / 12.25.1 | 版本命令 |
 | 本机 Dart 测试 | domain 30、ink 7 通过 | `dart test` |
 | 本机 Flutter 测试 | **真实依赖未执行**（Windows 缺 VS C++，pdfrx native asset 无法编译）；使用临时 stub 时 app 19 + reader_pdf 3 通过 | `flutter test` 日志 |
-| Flutter 测试（CI） | 待首次推送后记录 | GitHub Actions |
+| Flutter 测试（CI） | **通过**：domain 30 + ink 7 + app 19 + reader_pdf 3 | [run #3](https://github.com/GGMU2006/PDF-and-ebook-readers/actions/runs/46689288222) |
 | APK | `apps/reader/build/app/outputs/flutter-apk/app-release.apk`；22.8 MB / 23,904,090 bytes；SHA-256 `AD813FCC25023C7ABA60F30EF1AA487CB90E5D9B829222DFB1FC3DB2D6FDD077` | `flutter build apk --release --target-platform android-arm64` |
 | APK 身份 | `com.ggmu2006.pdfreader`，versionName 0.1.0 / code 1，minSdk 24，targetSdk 36，label “PDF Reader” | `aapt2 dump badging` |
 | APK 权限/资源 | 无 INTERNET 权限；`assets/flutter_assets/assets/fixtures/g0-basic.pdf` 存在 | `aapt2 dump permissions`、`tar -tf` |
@@ -49,7 +49,7 @@
 3. 笔记不持久化；进程重启后丢失。诊断报告只保存环境/统计，不保存正文。
 4. 没有导出、没有 EPUB、没有 AI、没有 Windows 客户端和浏览器插件。
 5. Release APK 使用 debug 签名，仅供内测。
-6. 本机 Windows 缺 VS C++ 工具链；真实 pdfrx 依赖的 Flutter 测试在 CI 运行。临时 stub 只用于本机 Widget 逻辑自测，未提交。
+6. 本机 Windows 缺 VS C++ 工具链；真实 pdfrx 依赖的 Flutter 测试已在 CI Linux 通过（run #3）。临时 stub 只用于本机 Widget 逻辑自测，未提交，且不替代 CI 记录。
 
 ## 真机 G0 操作清单
 

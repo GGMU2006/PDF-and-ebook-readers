@@ -1,12 +1,12 @@
 # Handoff
 
-> 状态：M0 实现完成；0.1.1+2 已真机验证自动 PDF 探测与 3 页几何（含旋转 90°）；WebView 版本已登记，长时手写验收与 EPUB/WebView 实测仍待补。
+> 状态：M0 已通过首轮真机验证；M1（书库/导入/SQLite/阅读位置）已实现并构建 APK，CI 与真机验证待完成。
 > 更新日期：2026-12-02。
 > 本文件描述实际完成项；设计基线见根 `README.md`。
 
 ## 当前阶段
 
-M0：工程底座 + G0 验证工具。G0-1/G0-2 有短时真机正向证据；0.1.1+2 的 PDF 探测确认 3 页引擎尺寸/旋转与 fixture 清单一致（含 `/Rotate 90`），G0-3 的 fixture 几何部分通过，但任意 PDF 原生几何抽取与 PDF 导出仍未实现。系统 WebView 为 Huawei WebView 114.0.5.302；长时手写与 EPUB/WebView 实测未验证。
+M1：书库、PDF 导入、SQLite 持久化、阅读位置恢复。导入 PDF 先以 pdfrx 内置只读视图打开；内置 G0 样本保留手写。G0 的 PDF/手写/坐标短时真机验证已完成（见 `docs/compatibility.md`），长时手写、任意 PDF 原生几何与导出仍未验证。
 
 ## 提交
 
@@ -19,56 +19,49 @@ M0：工程底座 + G0 验证工具。G0-1/G0-2 有短时真机正向证据；0.
 | `3a9be4f` | M0 APK、工具链与仓库证据 |
 | `086ef02` | 诊断页测试滚动修复；CI run #3 全绿 |
 | `897e218` | 提交历史措辞修正 |
+| `2e2f806` | 指针遥测修复与自动 PDF 探测 |
+| `c01750a` / `9369fa3` / `01f5c8d` | 首轮真机证据、WebView 版本、fixture 几何 |
+| `a011358` | 0.1.1+2 CI 通过记录 |
 
-0.1.1+2 诊断修复与真机证据的提交见 `git log --oneline`。
+M1 代码与文档的提交见 `git log --oneline` 最新条目。
 
-## 已完成
+## M1 已完成
 
-- 工具链固定：Flutter 3.50.1 / Dart 3.14.0、Temurin 21、Android SDK 36 / NDK 28.2、Node 24.18.0、pnpm 12.25.1。
-- `contracts`：5 个 JSON Schema、版本文件、正反例、Node/Ajv 校验器；Dart 编解码对齐。
-- `packages/domain`：页面几何/仿射变换、PDF/EPUB 锚点、批注、版本常量、错误码。
-- `packages/ink`：笔迹模型、校验、包围盒、整笔命中、契约 JSON。
-- `packages/reader_pdf`：pdfrx 适配层、`PageFit`。
-- `apps/reader`：3 页 PDF 样本、压感手写/荧光笔/整笔橡皮/撤销重做/清空/仅手写笔、G0 诊断 JSON。
-- 0.1.1+2 修复：压感统计只取已接受的 move；最近指针日志保留 down/up/cancel、move 按 1/8 采样；诊断页自动运行 PDF 探测。
-- 首轮真机（0.1.0+1，MatePad Air / HarmonyOS 4.2 / Android API 31 / 120 Hz / M-Pencil 3）：41 条笔迹、13,965 采样点；主观反馈跟手、压感明显、无误触翻页、笔迹在原位。
-- 第二轮真机（0.1.1+2）：自动 PDF 探测 open 25 ms / render 14 ms（800 px）；3 页几何全部匹配，page 3 `/Rotate 90` 为 842×595；17,900 指针事件、123 条笔迹、14,930 采样，压感 0.014–0.9999；最近日志保留 down/up；详见 `docs/compatibility.md`。报告通过 MTP 拉取。
-- release ARM64 APK：
-  - 0.1.1+2：23,904,094 bytes，SHA-256 `0F2B5B1A48BD1D31527FE7DAF61ABC274877D6784DA0513239FD73EC7C013752`
-  - 本地交付：`F:\Projects\PDF Reader\artifacts\PDF-Reader-0.1.1-m0-arm64.apk`
-  - 无 INTERNET 权限；PDFium 与 fixture 已打包。
+- `packages/storage`：Drift `schemaVersion=1`，表 `Documents`、`DocumentVersions`、`LibraryAssets`、`ReadingStates`；`DriftLibraryRepository` 负责内容哈希、去重、不可变副本、书库列表和阅读位置 upsert。
+- 导入 PDF 复制到应用文档目录 `library/<sha256>.pdf`；临时文件校验大小和哈希后原子改名；源文件不覆盖。
+- `apps/reader`：书库首页、PDF 导入（file_selector/SAF）、导入 PDF 只读查看、阅读页自动保存/恢复、内置 G0 样本与诊断入口。
+- `packages/reader_pdf`：`inspectPdfFile` 读取页数；`PdfReaderView` 封装 pdfrx 查看器。
+- 版本 `0.2.0+3`；APK：`artifacts/PDF-Reader-0.2.0-m1-arm64.apk`，27,050,995 bytes，SHA-256 `DAD3ED57917232F0F811765A9188C1716A0095CDCA38705482AAD5DE45381649`。
+- APK 包含 `libsqlite3.so`、`libpdfium.so`，无 INTERNET 权限；`com.ggmu2006.pdfreader` versionCode 3 / versionName 0.2.0。
 
 ## 证据
 
 | 检查 | 命令 | 结果 |
 | --- | --- | --- |
 | 合同校验 | `node tool/contracts/validate.mjs` | 5 schemas / 11 examples 通过 |
-| 域测试 | `dart test packages/domain` | 30 个测试通过 |
-| 笔迹测试 | `dart test packages/ink` | 7 个测试通过 |
-| 全 workspace 分析 | `dart run melos analyze` | 4 包零问题（--fatal-infos --fatal-warnings） |
-| Fixture 确定性 | `dart run tool/generate_fixtures.dart --check` | 4 文件一致 |
-| Flutter 测试（本机） | 临时 pdfrx stub + `flutter test` | app 21 个、reader_pdf 3 个通过；stub 不提交 |
-| Flutter 测试（CI） | `dart run melos test`（ubuntu-latest） | 0.1.0+1：[run #3](https://github.com/GGMU2006/PDF-and-ebook-readers/actions/runs/46689288222)；0.1.1+2：[run #6](https://github.com/GGMU2006/PDF-and-ebook-readers/actions/runs/46694770519) **通过**（app 21） |
-| 首轮真机 | 0.1.0+1 + 诊断 JSON | 41 strokes / 13,965 samples；帧 p95 total 12.4 ms；主观正向 |
-| 第二轮真机 | 0.1.1+2 + 自动 PDF 探测 | 3 页几何匹配（含 90°）；open 25 ms / render 14 ms；17,900 指针事件 / 123 笔迹；压感 0.014–0.9999；无崩溃 |
-| APK | `flutter build apk --release --target-platform android-arm64` | 0.1.1+2 成功；22.8 MB；哈希见上 |
-| 推送 | `git push -u origin main` | 成功；远端随本轮提交更新 |
+| 域/笔迹测试 | `dart test packages/domain`、`dart test packages/ink` | 30 / 7 通过 |
+| 全 workspace 分析 | `dart run melos analyze` | 5 包零问题（--fatal-infos --fatal-warnings） |
+| Fixture | `dart run tool/generate_fixtures.dart --check` | 通过 |
+| 本机 Flutter 测试 | — | **未执行**：sqlite3/pdfrx native assets 需要 Windows C++ 工具链 |
+| M1 CI | `dart run melos test` | 待首次推送后记录 |
+| M0 真机 | 0.1.0+1 / 0.1.1+2 | MatePad Air / HarmonyOS 4.2 / API 31 / M-Pencil 3；跟手、压感明显、无误触翻页、笔迹原位；3 页几何含 90° 一致 |
+| APK | `flutter build apk --release --target-platform android-arm64` | 0.2.0+3 构建成功 |
 
 ## 已知问题
 
-1. Windows 主机没有 Visual Studio C++ 工具链，真实 pdfrx 依赖下本机 `flutter test` 因 native asset（pdfium gate 库）失败；真实依赖测试在 CI Linux 运行。
-2. 本机 Widget 逻辑曾用未提交的临时 `pdfrx` stub 验证；它不替代真实依赖 CI，也不进入发布构建。
-3. pdfrx 3.2.0 不暴露原始 MediaBox/CropBox/UserUnit；M0 使用 fixture 清单，任意 PDF 几何抽取未实现。
-4. 0.1.1+2 真机报告已补齐 `pdfProbe`；几何通过，但仅限内置 fixture。系统 WebView 版本已登记为 Huawei WebView 114.0.5.302，EPUB/复杂 HTML 尚未实测。
-5. 尚未做 30 分钟长时掌触、断笔/拖尾观察和高速摄像延迟测量；暂不能宣布 G0-2 全部通过。
-6. 笔记不持久化、无导出、无 EPUB/AI/Windows/插件。
-7. 0.1.1+2 release 仍为 debug 签名，仅内测。
+1. M1 APK 尚未安装到真机；导入、重启恢复、重复导入和文件缺失路径均未实机验证。
+2. 导入 PDF 的查看视图是只读的，不支持手写；因为 pdfrx 3.2.0 不暴露 MediaBox/CropBox/UserUnit。需要先补原生几何抽取，才能安全持久化 PDF 用户坐标笔迹。
+3. 数据库 schemaVersion=1 尚无迁移、备份/恢复和删除文档功能；卸载应用会丢失数据库与导入副本。
+4. M0 的 30 分钟长时手写/延迟验收仍未做；`PdfReaderView` 阅读体验（缩放、双页、翻页）也尚未真机验证。
+5. 本机 Windows 缺 VS C++ 工具链；storage/app 的 Flutter 测试只能在 CI 运行。
+6. 无 EPUB、AI、PDF 导出、Windows 客户端和浏览器插件。
 
 ## 下一项最小任务
 
-1. 补 30 分钟连续书写与掌触测试（断笔、拖尾、误画/误翻页、发热/掉帧）；WebView 114.0.5.302 的 EPUB 兼容性留到 EPUB 阶段实测。
-2. 用新报告确认 fixture 几何结论并记录；之后补 PDFium 原生 MediaBox/CropBox/UserUnit 抽取，覆盖任意 PDF。
-3. 再进入存储/导入/持久化里程碑；PDF 导出仍属后续。
+1. 推送 M1 后在 CI 跑通 `melos test`（storage 5 个仓库测试 + app 测试）。
+2. 安装 0.2.0+3：导入一个自有 PDF，确认书库列表、页数、打开、翻页、退出重开后的页码恢复；重复导入同一文件不新增条目。
+3. 修复实机发现的问题；随后补 PDFium 原生 MediaBox/CropBox/UserUnit 抽取，再为导入 PDF 开放手写。
+4. 再补迁移、备份与删除功能。
 
 ## 运行方式
 
@@ -77,8 +70,12 @@ flutter pub get
 dart run melos analyze
 dart test packages/domain
 dart test packages/ink
-pnpm check
+# 修改 packages/storage 的 Drift 表后：
+cd packages/storage
+dart run build_runner build
+cd ../..
+dart run melos test   # 本机缺 VS 时在 CI 运行
 flutter build apk --release --target-platform android-arm64
 ```
 
-设备登记和 G0 状态见 `docs/compatibility.md`；架构决定见 `docs/adr/`。
+设备登记和 M0 证据见 `docs/compatibility.md`；架构决定见 `docs/adr/`。

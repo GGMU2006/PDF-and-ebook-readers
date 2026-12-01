@@ -25,6 +25,9 @@ F:\Projects\PDF Reader\PDF-and-ebook-readers
 | pnpm | 12.25.1 | 用户 npm 前缀（`C:\Users\<user>\AppData\Roaming\npm`） |
 | Git | 2.55.0.windows.3 | 系统安装 |
 | pdfrx | 3.2.0 | `packages/reader_pdf` |
+| Drift / drift_flutter | 2.35.4 / 0.3.1 | `packages/storage` |
+| SQLite（sqlite3 native assets） | sqlite3 3.9.2 | 随 APK 构建 |
+| file_selector | 1.1.0 | `apps/reader`，Android SAF 文件选择 |
 | PDFium | `chromium/8125`（`bblanchon/pdfium-binaries`，pdfium_dart 0.4.4 固定并校验归档 SHA-256） | 构建时下载并打包进 APK |
 | Melos | 8.10.1 | 根 workspace dev dependency |
 
@@ -73,6 +76,11 @@ dart format --output=none --set-exit-if-changed packages apps/reader/lib apps/re
 # 合同
 pnpm check
 
+# 修改 packages/storage 的 Drift 表后重新生成（生成文件需提交）
+cd packages/storage
+dart run build_runner build
+cd ../..
+
 # Fixture 确定性
 dart run tool/generate_fixtures.dart --check
 
@@ -84,7 +92,7 @@ flutter build apk --release --target-platform android-arm64
 
 ## 本机限制
 
-- **没有 Visual Studio / Windows C++ 工具链**：`flutter test` 在 Windows 主机上会因 pdfrx 的 native asset（pdfium gate 库）编译失败。真实依赖的 Flutter 测试在 CI Linux 运行；`melos analyze`、Android APK 构建不受影响。为提前核对 Widget 逻辑，M0 曾用未提交的临时 `pdfrx` stub 运行 app/reader_pdf 测试（app 21、reader_pdf 3 通过）；该 stub 不是发布依赖。
+- **没有 Visual Studio / Windows C++ 工具链**：`flutter test` 在 Windows 主机上会因 pdfrx 与 sqlite3 的 native asset 编译失败。真实依赖的 Flutter 测试在 CI Linux 运行；`melos analyze`、Android APK 构建不受影响。为提前核对 Widget 逻辑，M0 曾用未提交的临时 `pdfrx` stub 运行部分测试；M1 起 storage/app 测试依赖 sqlite3 native assets，本机不运行，统一在 CI 验证。
 - 控制台首次 `flutter pub get` 可能提示插件需要 symlink/Developer Mode（并有非零退出码，但依赖仍解析成功）。当前无 Windows 桌面开发计划；如要开发 Windows 客户端，需要启用 Developer Mode 并安装 VS C++ 工具链。
 - 本机曾遇到 Kotlin 增量缓存关闭失败（`Could not close incremental caches`），已在 `apps/reader/android/gradle.properties` 设置 `kotlin.incremental=false`。若问题消失，可在独立 PR 中重新评估。
 - 没有检测到 Android 设备或 adb 连接；APK 需要手动安装到平板。
@@ -99,7 +107,13 @@ flutter build apk --release --target-platform android-arm64
 
 ## 离线模式
 
-M0 应用不包含网络权限、AI 配置或远程请求；无需 API Key，断网可运行。应用只读取打包的 fixture，写入诊断报告到应用目录。
+M1 应用不包含网络权限、AI 配置或远程请求；无需 API Key，断网可运行。内置 fixture 与导入的 PDF 都从本地读取；SQLite 数据库位于应用支持目录，书库文件位于应用文档目录。诊断报告仍只在用户点击时复制/保存。
+
+## 数据位置（Android）
+
+- SQLite：由 `drift_flutter` 放在应用私有支持目录，卸载应用会清除。
+- 导入 PDF：`getApplicationDocumentsDirectory()/library/<sha256>.pdf`，不可变副本；不覆盖用户原文件。
+- 备份/导出尚未实现；M1 不提供跨设备迁移。
 
 ## 依赖与许可证
 
@@ -123,5 +137,7 @@ M0 应用不包含网络权限、AI 配置或远程请求；无需 API Key，断
 | `pnpm.ps1` 无法加载（执行策略） | 使用 `pnpm.cmd`，或 `Set-ExecutionPolicy -Scope Process Bypass` |
 | `flutter pub get` 提示 symlink/Developer Mode | 仅影响 Windows 桌面插件；安装 APK 不需要，先忽略并记录 |
 | `pdfium_dart` native asset 编译失败 | Windows 主机缺 C++ 工具链；在 CI Linux 运行测试，或安装 VS Build Tools 后重试 |
+| `sqlite3` native asset 编译失败 | 同上；M1 的 storage/app 测试只在 CI 运行 |
+| Drift 生成代码缺失或过期 | 在 `packages/storage` 运行 `dart run build_runner build`，提交 `.g.dart` |
 | Kotlin incremental cache 关闭失败 | 已禁用 Kotlin 增量编译；仍有问题则 `flutter clean` 后重试 |
 | Gradle 首次下载很慢 | 正常；依赖缓存在用户 `.gradle` |

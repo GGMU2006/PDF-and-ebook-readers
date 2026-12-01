@@ -12,7 +12,7 @@
 
 快速阅读：产品范围看第 1–2 节；技术实现看第 3–10 节；Git 与更新看第 11 节；开发启动、验收和交接看第 12–14 节。
 
-> **M0 实现状态（2026-12-02）**：已建立 Flutter/Dart 工程底座、协议 Schema、`domain`/`ink`/`reader_pdf` 包与“G0 验证”版客户端；CI（Contracts + Dart/Flutter）通过，release ARM64 APK 已构建。两轮真机（MatePad Air / HarmonyOS 4.2 / Android API 31 / M-Pencil 3）反馈手写跟手、压感明显、无误触翻页、笔迹原位；0.1.1+2 的自动 PDF 探测确认内置 3 页几何（含 `/Rotate 90`）与 fixture 清单一致。**尚未完成**：30 分钟长时手写/延迟验收、EPUB/WebView 兼容性验证、任意 PDF 原生几何抽取、PDF 导出、EPUB、持久化、Windows 客户端和浏览器插件。详见 [`docs/handoff.md`](docs/handoff.md) 和 [`docs/compatibility.md`](docs/compatibility.md)。
+> **M1 实现状态（2026-12-02）**：M0 的 PDF/手写/坐标验证已通过（MatePad Air / HarmonyOS 4.2 / API 31 / M-Pencil 3；3 页 fixture 几何含 `/Rotate 90` 一致）。M1 已实现**书库、PDF 导入、SQLite（Drift）持久化与阅读位置恢复**；导入 PDF 先以 pdfrx 内置只读视图打开，内置 G0 样本保留手写。**尚未完成**：M1 真机/CI 验证、30 分钟长时手写验收、任意 PDF 原生 MediaBox/CropBox/UserUnit 抽取与导入 PDF 手写、PDF 导出、EPUB/WebView、Windows 客户端和浏览器插件。详见 [`docs/handoff.md`](docs/handoff.md) 和 [`docs/compatibility.md`](docs/compatibility.md)。
 
 ## 0. 本轮落地的工程约定
 
@@ -184,7 +184,7 @@ flowchart TB
 
 接口至少包括 `DocumentRepository`、`ReaderAdapter`、`InkInputAdapter`、`PdfExportService`、`PrintService`、`AiProvider`、`CredentialStore`、`BackupService`。耗时任务返回 `jobId` 与进度，可取消；所有失败有可展示的错误码与恢复入口。
 
-建议目录如下。M0 已生成 `apps/reader`、`packages/domain`、`packages/ink`、`packages/reader_pdf`、`contracts/`、`tests/fixtures/`、`docs/`、`tool/`、`.github/`；其余包与 `apps/browser-extension` 待对应里程碑建立：
+建议目录如下。M0/M1 已生成 `apps/reader`、`packages/domain`、`packages/ink`、`packages/reader_pdf`、`packages/storage`、`contracts/`、`tests/fixtures/`、`docs/`、`tool/`、`.github/`；`reader_epub`、`export`、`ai`、`platform`、`ebook-runtime` 与 `apps/browser-extension` 待对应里程碑建立：
 
 ```text
 PDF-and-ebook-readers/
@@ -580,6 +580,7 @@ M0 已提供以下统一入口。Windows 主机缺少 Visual Studio C++ 工具�
 | `flutter pub get` | 初始化 Dart workspace 依赖 |
 | `dart run melos analyze` | Dart／Flutter 静态检查（含 info/warning 失败阈值） |
 | `dart run melos test` | Dart 业务与 Flutter 单元/Widget 测试 |
+| `dart run build_runner build`（在 `packages/storage`） | 修改 Drift 表后重新生成数据库代码 |
 | `pnpm install --frozen-lockfile` | 按锁文件安装仓库级工具依赖 |
 | `pnpm check` | JSON Schema 与协议样例校验 |
 | `dart run tool/generate_fixtures.dart --check` | 校验确定性测试 fixture |

@@ -18,7 +18,8 @@
 | Flutter 测试（CI，0.1.1+2） | **通过**：domain 30 + ink 7 + app 21 + reader_pdf 3（新增遥测测试） | [run #6](https://github.com/GGMU2006/PDF-and-ebook-readers/actions/runs/46694770519) |
 | 首轮真机 APK | 0.1.0+1 / versionCode 1；23,904,090 bytes；SHA-256 `AD813FCC25023C7ABA60F30EF1AA487CB90E5D9B829222DFB1FC3DB2D6FDD077` | 用户平板实测 |
 | 修复版 APK | 0.1.1+2 / versionCode 2；23,904,094 bytes；SHA-256 `0F2B5B1A48BD1D31527FE7DAF61ABC274877D6784DA0513239FD73EC7C013752` | `flutter build apk --release --target-platform android-arm64` |
-| APK 身份 | `com.ggmu2006.pdfreader`，versionName 0.1.1 / code 2，minSdk 24，targetSdk 36，label “PDF Reader” | `aapt2 dump badging` |
+| M1 APK | 0.2.0+3 / versionCode 3；27,050,995 bytes；SHA-256 `DAD3ED57917232F0F811765A9188C1716A0095CDCA38705482AAD5DE45381649`；含 libsqlite3/pdfium；无 INTERNET | 构建 + `aapt2`/`tar -tf` |
+| APK 身份 | `com.ggmu2006.pdfreader`，versionName 0.2.0 / code 3，minSdk 24，targetSdk 36，label “PDF Reader” | `aapt2 dump badging` |
 | APK 权限/资源 | 无 INTERNET 权限；`assets/flutter_assets/assets/fixtures/g0-basic.pdf`、`libpdfium.so`、`libpdfrx_pdfium_gate.so` 存在 | `aapt2 dump permissions`、`tar -tf` |
 
 ## 目标设备登记
@@ -70,6 +71,22 @@
 | 帧耗时（600 帧） | build p50 242 / p95 1,108 µs；raster p50 1,638 / p95 9,050 µs；total p50 2,184 / p95 13,989 µs |
 | 结论 | 自动探测与 3 页几何（含旋转 90°）通过；修复后的统计合理；短时无崩溃。WebView 版本仍未知，30 分钟长测未做 |
 
+## M1 验证（待执行）
+
+M1 新增书库、PDF 导入、SQLite 持久化与阅读位置恢复。**尚未在真机执行**；当前只有构建/静态检查和（待跑的）CI 证据。
+
+| 项目 | 状态 |
+| --- | --- |
+| 导入 PDF（SAF/file_selector） | 待真机 |
+| 书库列表、页数、标题、上次阅读页 | 待真机 |
+| 打开导入 PDF、翻页 | 待真机 |
+| 退出/杀进程后重开恢复页码 | 待真机 |
+| 重复导入同一文件去重 | 待真机 |
+| 文件被删除/缺失的错误提示 | 待真机 |
+| SQLite native asset（libsqlite3） | APK 已打包，待真机运行验证 |
+
+已知边界：导入 PDF 仅只读查看，暂不支持手写；schemaVersion=1 无迁移/备份/删除；阅读位置只保存 PDF 页索引。
+
 ## G0 状态矩阵
 
 | 验证 | 状态 | 说明 |
@@ -91,14 +108,15 @@
 6. 本机 Windows 缺 VS C++ 工具链；真实 pdfrx 依赖的 Flutter 测试在 CI Linux 运行（0.1.1+2 的 [run #6](https://github.com/GGMU2006/PDF-and-ebook-readers/actions/runs/46694770519) 通过）。临时 stub 只用于本机 Widget 逻辑自测，未提交。
 7. 真机目前只有短时会话（首轮约 5.4 分钟；第二轮报告未记录独立时长）；G0-2 的 30 分钟长时掌触、断笔/拖尾与高速摄像延迟验收仍未做。
 8. WebView 版本已登记为 Huawei WebView 114.0.5.302；尚未做 EPUB/复杂 HTML/MathML/脚注的 WebView 兼容性实测，不能仅凭版本号判断 EPUB 支持范围。
+9. M1 尚未真机验证；导入 PDF 只读、无手写；数据库无迁移/备份/删除，卸载应用会清除数据。
 
 ## 剩余真机操作
 
-0.1.1+2 的短时书写、自动 PDF 探测与报告拉取已完成；WebView 版本已登记。仍建议补：
+0.1.1+2 的短时书写、自动 PDF 探测与报告拉取已完成；WebView 版本已登记。M1 还需验证书库/导入/阅读位置。仍建议补：
 
-1. 30 分钟连续书写，期间手掌自然放置；记录断笔、拖尾、掌触误画/误翻页、发热与掉帧。
-2. EPUB 阶段用实际样本验证 Huawei WebView 114.0.5.302 的排版/脚注/MathML 支持；本轮 PDF/手写不依赖 WebView。
-3. 如出现断笔、拖尾或坐标异常，记录发生页面、操作和可复现步骤。
+1. 安装 0.2.0+3，导入一个自有 PDF，检查书库列表、页数、打开与翻页；退出后重开确认页码恢复；重复导入同一文件确认不新增条目。
+2. 30 分钟连续书写，期间手掌自然放置；记录断笔、拖尾、掌触误画/误翻页、发热与掉帧。
+3. EPUB 阶段用实际样本验证 Huawei WebView 114.0.5.302 的排版/脚注/MathML 支持；本轮 PDF/手写不依赖 WebView。
 4. 暂停条件：出现无法取消的掌触墨迹、已保存笔迹丢失、坐标明显错位或 PDF 页尺寸/旋转不匹配时，停止扩展功能，先修 G0-2/G0-3。
 
 ## 报告中的字段

@@ -33,9 +33,12 @@ dart run tool/generate_fixtures.dart --check
 flutter build apk --release --target-platform android-arm64
 ```
 
+修改 `packages/storage` 的 Drift 表后，在 `packages/storage` 运行 `dart run build_runner build` 并提交生成的 `.g.dart`；本机 Windows 缺 VS C++ 时 storage/app 的 Flutter 测试在 CI 运行。
+
 ## 不可违反的约束
 
-- `domain` 不依赖 Flutter/WebView/厂商 SDK；`reader_pdf` 是唯一接触 pdfrx/PDFium 的 Dart 包；UI 不直接调用 FFI。
+- `domain` 不依赖 Flutter/WebView/厂商 SDK；`reader_pdf` 是唯一接触 pdfrx/PDFium 的 Dart 包；UI 不直接调用 FFI。`storage` 只负责 SQLite/文件与阅读状态，不决定页面显示或 AI 提示词。
+- M1 导入 PDF 以只读视图打开；在原生 MediaBox/CropBox/UserUnit 抽取完成前，不得把导入 PDF 的引擎显示尺寸当作 PDF 用户坐标来持久化手写。
 - 持久化坐标必须是 PDF 用户坐标；不得保存屏幕像素、设备像素或 PDFium 临时字符索引。
 - `contracts/versions.json` 是协议版本单一事实来源；改 Schema 必须同步正反例、Dart 编解码测试，并说明版本影响。
 - 不提交用户书籍、真实论文库、数据库、API Key、`.env`、keystore/签名证书、构建产物。

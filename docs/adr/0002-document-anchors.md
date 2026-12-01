@@ -38,6 +38,6 @@
 - 所有坐标测试必须覆盖 0/90/180/270、CropBox 偏移、非默认 UserUnit、混合页尺寸和跨行选文。
 - 双页布局的左右页各自维护独立矩阵。
 
-## 当前实现（M0）
+## 当前实现（M0/M1）
 
-`packages/domain` 已实现 `PageGeometry`、仿射变换、PDF/EPUB 锚点模型与契约 JSON 编解码；fixture 第 3 页带 `/Rotate 90`。尚未实现 PDFium 原生几何读取和文字选择/高亮。
+`packages/domain` 已实现 `PageGeometry`、仿射变换、PDF/EPUB 锚点模型与契约 JSON 编解码；fixture 第 3 页带 `/Rotate 90`，0.1.1+2 真机 PDF 探测确认 3 页引擎尺寸/旋转与清单一致。M1 的导入 PDF 先以 pdfrx 内置只读视图打开并持久化阅读页，**尚未**对任意 PDF 启用基于 PDF 用户坐标的手写；在补上 MediaBox/CropBox/UserUnit 抽取前不把引擎显示尺寸当作 PDF 用户坐标。文字选择/高亮仍未实现。

@@ -30,9 +30,9 @@
 | 用最后修改时间合并 | 全局时钟不可靠，会静默覆盖 |
 | 直接把 SQLite 放进网盘同步 | 活跃数据库文件不是安全的同步单元 |
 
-## 当前实现（M0）
+## 当前实现（M0/M1）
 
-已建立 `contracts/versions.json`、5 个严格 Schema、正反例、Node 校验器和 Dart 对齐测试。数据库/迁移/备份/同步尚未实现；`.readerpack` 只有清单 Schema 和示例，没有导入导出实现。
+已建立 `contracts/versions.json`、5 个严格 Schema、正反例、Node 校验器和 Dart 对齐测试。M1 建立了 Drift `schemaVersion=1`：`Documents`、`DocumentVersions`、`LibraryAssets`、`ReadingStates`；导入文件以内容哈希命名并写入应用文档目录，阅读位置按 documentVersion 持久化。尚无迁移、备份、`.readerpack` 导入导出或同步实现；`.readerpack` 只有清单 Schema 和示例。
 
 ## 验证计划
 

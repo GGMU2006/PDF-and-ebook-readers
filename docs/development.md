@@ -25,6 +25,7 @@ F:\Projects\PDF Reader\PDF-and-ebook-readers
 | pnpm | 12.25.1 | 用户 npm 前缀（`C:\Users\<user>\AppData\Roaming\npm`） |
 | Git | 2.55.0.windows.3 | 系统安装 |
 | pdfrx | 3.2.0 | `packages/reader_pdf` |
+| PDFium | `chromium/8125`（`bblanchon/pdfium-binaries`，pdfium_dart 0.4.4 固定并校验归档 SHA-256） | 构建时下载并打包进 APK |
 | Melos | 8.10.1 | 根 workspace dev dependency |
 
 用户级环境变量已设置：`ANDROID_HOME`、`ANDROID_SDK_ROOT`、`JAVA_HOME`，并把 Flutter/JDK/Android 工具目录加入用户 PATH。**DSH 会话进程不会自动继承新环境变量**，命令中请用绝对路径或显式设置：

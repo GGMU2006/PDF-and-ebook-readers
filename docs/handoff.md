@@ -6,7 +6,18 @@
 
 ## 当前阶段
 
-M0：工程底座 + G0 验证工具。**G0 尚未通过**，真机尚未验证。
+M0：工程底座 + G0 验证工具。**G0 尚未通过**，真机尚未验证。代码已推送到 `origin/main`。
+
+## 提交
+
+| 提交 | 内容 |
+| --- | --- |
+| `ca61d4f` | 仓库元数据、工程文档、契约与校验器 |
+| `21f0465` | Dart workspace、domain/ink/reader_pdf、fixture |
+| `3e3f9d2` | G0 Flutter 客户端、平台脚手架、内置样本 |
+| `93510ce` | GitHub Actions 合同/Dart 检查 |
+
+后续文档与证据更新的提交见 `git log --oneline`。
 
 ## 已完成
 
@@ -32,7 +43,9 @@ M0：工程底座 + G0 验证工具。**G0 尚未通过**，真机尚未验证�
 | Fixture 确定性 | `dart run tool/generate_fixtures.dart --check` | 4 文件一致 |
 | Flutter 测试（本机） | 临时 pdfrx stub + `flutter test` | app 19 个、reader_pdf 3 个通过；stub 仅用于绕过本机 VS 缺失，不提交 |
 | Flutter 测试（真实依赖） | `dart run melos test` | 本机未执行（缺 VS C++）；CI 待记录 |
-| APK | `flutter build apk --release --target-platform android-arm64` | 成功；22.8 MB / 23,904,090 bytes；SHA-256 `AD813FCC…FDD077` |
+| APK | `flutter build apk --release --target-platform android-arm64` | 成功；22.8 MB / 23,904,090 bytes；SHA-256 `AD813FCC…FDD077`；本地交付路径 `F:\Projects\PDF Reader\artifacts\PDF-Reader-0.1.0-m0-arm64.apk` |
+| 推送 | `git push -u origin main` | 成功；远端 `93510ce` |
+| CI | GitHub Actions | 首次运行已触发（run #1），结果待记录 |
 | 真机 | 华为平板安装/手写 | 未执行（无设备连接） |
 
 ## 已知问题

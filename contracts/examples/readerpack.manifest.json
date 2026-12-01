@@ -11,7 +11,7 @@
         {
           "documentVersionId": "6f0c2f5e-8a4d-4f7b-9d3e-2b1a4c5d6e7f",
           "format": "pdf",
-          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
           "sizeBytes": 1024
         }
       ]
@@ -20,7 +20,7 @@
   "assets": [
     {
       "assetId": "2b3c4d5e-6f70-4a8b-9c0d-1e2f3a4b5c6d",
-      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
       "sizeBytes": 1024,
       "mediaType": "application/pdf",
       "path": "assets/g0-basic.pdf",

@@ -119,7 +119,7 @@ EPUB 本身封装了 HTML、CSS、SVG 等资源，因此兼容性不仅取决于
 
 选型依据：[Flutter 支持平台](https://docs.flutter.dev/reference/supported-platforms)、[pdfrx](https://pub.dev/packages/pdfrx)、[pdfium_dart](https://pub.dev/packages/pdfium_dart)、[foliate-js](https://github.com/johnfactotum/foliate-js)、[InAppWebView](https://pub.dev/packages/flutter_inappwebview)、[Drift](https://pub.dev/packages/drift)、[安全存储](https://pub.dev/packages/flutter_secure_storage)、[Dart PDF 生成库](https://pub.dev/packages/pdf)。
 
-版本规则：启动验证阶段时选择相互兼容的稳定版本，将 Flutter 精确版本写入 `.fvmrc`，Dart／JavaScript 依赖提交锁文件，PDFium 二进制记录版本、来源与校验和。核查时 `pdfrx 3.2.0` 声明需要 Flutter 3.50／Dart 3.14 或以上；不能把它直接装进旧 Flutter 脚手架。最终版本组合须经过构建与实机验证后写入依赖清单，而非永远跟随 `latest`。[pdfrx 版本要求](https://pub.dev/packages/pdfrx)
+版本规则：启动验证阶段时选择相互兼容的稳定版本，将 Flutter 精确版本写入 `.fvmrc`，Dart／JavaScript 依赖提交锁文件，PDFium 二进制记录版本、来源与校验和。核查时 `pdfrx 3.2.0` 声明需要 Flutter 3.50／Dart 3.14 或以上；不能把它直接装进旧 Flutter 脚手架。M0 已用 Flutter 3.50.1 / Dart 3.14.0 完成依赖解析与 release APK 构建（真机待测），PDFium 由 `pdfium_dart 0.4.4` 固定为 `bblanchon/pdfium-binaries` 的 `chromium/8125` 并校验归档 SHA-256。最终版本组合须经过构建与实机验证后写入依赖清单，而非永远跟随 `latest`。[pdfrx 版本要求](https://pub.dev/packages/pdfrx)
 
 ### 3.2 为什么不直接采用其他路线
 
@@ -424,23 +424,27 @@ PDF JavaScript、自动打开外部附件等执行能力关闭。原生 PDF 解�
 
 ### 11.1 当前仓库与首次提交
 
-项目仓库：[GGMU2006/PDF-and-ebook-readers](https://github.com/GGMU2006/PDF-and-ebook-readers)。本次检查时，本地项目分支为 `main`，尚无提交，`origin` 已设置。
+项目仓库：[GGMU2006/PDF-and-ebook-readers](https://github.com/GGMU2006/PDF-and-ebook-readers)。M0 已在内层仓库完成初始化提交并推送到 `origin/main`，当前提交链：
+
+| 提交 | 内容 |
+| --- | --- |
+| `ca61d4f` | 仓库元数据、工程文档、契约 Schema 与校验器 |
+| `21f0465` | Dart workspace、domain/ink/reader_pdf 包与 fixture |
+| `3e3f9d2` | G0 Flutter 客户端（PDF 样本、手写、诊断）与平台脚手架 |
+| `93510ce` | GitHub Actions 合同/Dart 检查 |
 
 当前工作区存在父子两个 Git 目录。真正配置上述远程的项目根是 `F:\Projects\PDF Reader\PDF-and-ebook-readers`；所有项目 Git 操作在这个目录执行。不要在父目录执行 `git add .`，否则可能误把整个内层仓库作为嵌套仓库加入。无需为写方案删除或重建任何 `.git`。
 
-以下仅是维护者确认方案后的首次提交操作，**本次没有执行提交或推送**：
+首次推送使用：
 
 ```powershell
 Set-Location 'F:\Projects\PDF Reader\PDF-and-ebook-readers'
-git rev-parse --show-toplevel
-git remote -v
-git status
-git add README.md
-git commit -m "docs: define reader architecture and delivery plan"
 git push -u origin main
 ```
 
-初始化代码时一并加入 `.gitignore`、`.gitattributes`、`LICENSE`、`CONTRIBUTING.md`、`AGENTS.md` 和 PR 模板。建议项目采用 MIT，但发布前由仓库所有者确定；依赖和字体的许可证单独保留，不能用项目许可证覆盖第三方许可证。
+之后按 11.2 的短分支流程提交。CI 运行记录见仓库 Actions 页面。
+
+初始化代码时已加入 `.gitignore`、`.gitattributes`、`LICENSE`（MIT）、`CONTRIBUTING.md`、`AGENTS.md` 和 PR 模板。依赖和字体的许可证单独保留，不能用项目许可证覆盖第三方许可证。
 
 ### 11.2 日常协作：主干 + 短分支
 

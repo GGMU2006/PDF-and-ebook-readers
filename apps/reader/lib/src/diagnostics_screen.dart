@@ -10,9 +10,16 @@ import 'telemetry.dart';
 /// G0 evidence collection: environment, pointer/frame telemetry, PDF probe and
 /// an explicitly-user-triggered JSON report.
 class DiagnosticsScreen extends StatefulWidget {
-  const DiagnosticsScreen({super.key, required this.telemetry});
+  const DiagnosticsScreen({
+    super.key,
+    required this.telemetry,
+    this.autoProbe = true,
+  });
 
   final TelemetryRecorder telemetry;
+
+  /// Runs the bundled-PDF probe once when the page opens. Tests disable it.
+  final bool autoProbe;
 
   @override
   State<DiagnosticsScreen> createState() => _DiagnosticsScreenState();
@@ -30,6 +37,9 @@ class _DiagnosticsScreenState extends State<DiagnosticsScreen> {
   void initState() {
     super.initState();
     unawaited(_loadEnvironment());
+    if (widget.autoProbe) {
+      unawaited(_runProbe());
+    }
   }
 
   Future<void> _loadEnvironment() async {
@@ -155,7 +165,7 @@ class _DiagnosticsScreenState extends State<DiagnosticsScreen> {
                 ),
                 const SizedBox(height: 8),
                 if (_probe == null)
-                  const Text('尚未运行。结果只保存在本机；不会联网上传。')
+                  const Text('进入本页会自动运行一次；也可手动重新运行。结果只保存在本机；不会联网上传。')
                 else
                   _ProbeSummary(result: _probe!),
               ],

@@ -10,7 +10,9 @@ void main() {
     final telemetry = TelemetryRecorder();
     addTearDown(telemetry.dispose);
     await tester.pumpWidget(
-      MaterialApp(home: DiagnosticsScreen(telemetry: telemetry)),
+      MaterialApp(
+        home: DiagnosticsScreen(telemetry: telemetry, autoProbe: false),
+      ),
     );
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 200));

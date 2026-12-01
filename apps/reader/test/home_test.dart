@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pdfreader/src/app.dart';
+import 'package:pdfreader/src/app_info.dart';
 import 'package:pdfreader/src/telemetry.dart';
 
 void main() {
@@ -15,7 +16,7 @@ void main() {
     expect(find.text('打开内置 PDF 样本'), findsOneWidget);
     expect(find.text('G0 诊断与报告'), findsOneWidget);
     expect(find.textContaining('M0 · G0 harness'), findsOneWidget);
-    expect(find.textContaining('0.1.0+1'), findsOneWidget);
+    expect(find.textContaining(appVersion), findsOneWidget);
   });
 
   testWidgets('startup error is shown without crashing', (tester) async {

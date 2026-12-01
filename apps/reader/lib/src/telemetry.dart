@@ -92,10 +92,22 @@ final class TelemetryRecorder extends ChangeNotifier {
   static const int _maxPointerEntries = 200;
   static const int _maxFrameTimings = 600;
 
+  /// Move events are high frequency; keep every Nth move in the recent-event
+  /// ring so down/up/cancel events are not evicted by a single long stroke.
+  static const int _moveSampleEvery = 8;
+
   final Stopwatch _uptime = Stopwatch()..start();
   final List<PointerLogEntry> _pointers = <PointerLogEntry>[];
   final List<FrameTiming> _frames = <FrameTiming>[];
+  final Map<String, int> _kindCounts = <String, int>{};
+  final Map<String, int> _phaseCounts = <String, int>{};
   bool _frameCallbackAttached = false;
+  int _pointerEventCount = 0;
+  int _moveEventCount = 0;
+  int _pressureSamples = 0;
+  double _pressureMin = double.infinity;
+  double _pressureMax = 0;
+  int _tiltSamples = 0;
   int _strokeCount = 0;
   int _sampleCount = 0;
   int _maxSamplesInStroke = 0;
@@ -116,6 +128,27 @@ final class TelemetryRecorder extends ChangeNotifier {
   }
 
   void recordPointer(PointerLogEntry entry) {
+    _pointerEventCount++;
+    _kindCounts.update(entry.kind, (value) => value + 1, ifAbsent: () => 1);
+    _phaseCounts.update(entry.phase, (value) => value + 1, ifAbsent: () => 1);
+
+    // Only move samples represent pen pressure during an active stroke. Down
+    // and up events may report zero/near-zero pressure; including them made
+    // the first real-device report show a meaningless 0.0427 range.
+    if (entry.accepted && entry.phase == 'move') {
+      _pressureSamples++;
+      if (entry.pressure < _pressureMin) _pressureMin = entry.pressure;
+      if (entry.pressure > _pressureMax) _pressureMax = entry.pressure;
+      if (entry.tilt != 0 || entry.orientation != 0) _tiltSamples++;
+    }
+
+    var record = true;
+    if (entry.phase == 'move') {
+      _moveEventCount++;
+      record = _moveEventCount % _moveSampleEvery == 0;
+    }
+    if (!record) return;
+
     _pointers.add(entry);
     if (_pointers.length > _maxPointerEntries) {
       _pointers.removeAt(0);
@@ -167,30 +200,16 @@ final class TelemetryRecorder extends ChangeNotifier {
   }
 
   Map<String, Object?> pointerStats() {
-    final kinds = <String, int>{};
-    final phases = <String, int>{};
-    var minPressure = 1.0;
-    var maxPressure = 0.0;
-    var pressureSamples = 0;
-    var tiltSamples = 0;
-    for (final entry in _pointers) {
-      kinds[entry.kind] = (kinds[entry.kind] ?? 0) + 1;
-      phases[entry.phase] = (phases[entry.phase] ?? 0) + 1;
-      if (entry.accepted && entry.phase != 'move') {
-        pressureSamples++;
-        if (entry.pressure < minPressure) minPressure = entry.pressure;
-        if (entry.pressure > maxPressure) maxPressure = entry.pressure;
-      }
-      if (entry.tilt != 0 || entry.orientation != 0) tiltSamples++;
-    }
     return <String, Object?>{
-      'entries': _pointers.length,
-      'byKind': kinds,
-      'byPhase': phases,
-      'pressureSamples': pressureSamples,
-      'pressureMin': pressureSamples == 0 ? null : minPressure,
-      'pressureMax': pressureSamples == 0 ? null : maxPressure,
-      'tiltSamples': tiltSamples,
+      'entries': _pointerEventCount,
+      'recordedEntries': _pointers.length,
+      'moveSampleEvery': _moveSampleEvery,
+      'byKind': Map<String, int>.unmodifiable(_kindCounts),
+      'byPhase': Map<String, int>.unmodifiable(_phaseCounts),
+      'pressureSamples': _pressureSamples,
+      'pressureMin': _pressureSamples == 0 ? null : _pressureMin,
+      'pressureMax': _pressureSamples == 0 ? null : _pressureMax,
+      'tiltSamples': _tiltSamples,
     };
   }
 

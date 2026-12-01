@@ -13,9 +13,10 @@
 | Android SDK | platforms 35/36；build-tools 36.0.0；NDK 28.2.13676358；cmdline-tools latest | `sdkmanager` 安装记录 |
 | Node / pnpm | 24.18.0 / 12.25.1 | 版本命令 |
 | 本机 Dart 测试 | domain 30、ink 7 通过 | `dart test` |
-| 本机 Flutter 测试 | **真实依赖未执行**（Windows 缺 VS C++，pdfrx native asset 无法编译）；使用临时 stub 时 app 21 + reader_pdf 3 通过 | `flutter test` 日志 |
+| 本机 Flutter 测试 | M0 使用临时 stub 时 app 21 + reader_pdf 3；M1 的 storage/app 依赖 sqlite3 native asset，本机未运行 | `flutter test` 日志 |
 | Flutter 测试（CI） | **通过**：domain 30 + ink 7 + app 19 + reader_pdf 3（0.1.0+1 阶段） | [run #3](https://github.com/GGMU2006/PDF-and-ebook-readers/actions/runs/46689288222) |
 | Flutter 测试（CI，0.1.1+2） | **通过**：domain 30 + ink 7 + app 21 + reader_pdf 3（新增遥测测试） | [run #6](https://github.com/GGMU2006/PDF-and-ebook-readers/actions/runs/46694770519) |
+| Flutter 测试（CI，M1 0.2.0+3） | **通过**：domain 30 + ink 7 + app 22 + reader_pdf 3 + storage 4 = 66 | [run #10](https://github.com/GGMU2006/PDF-and-ebook-readers/actions/runs/46706257422) |
 | 首轮真机 APK | 0.1.0+1 / versionCode 1；23,904,090 bytes；SHA-256 `AD813FCC25023C7ABA60F30EF1AA487CB90E5D9B829222DFB1FC3DB2D6FDD077` | 用户平板实测 |
 | 修复版 APK | 0.1.1+2 / versionCode 2；23,904,094 bytes；SHA-256 `0F2B5B1A48BD1D31527FE7DAF61ABC274877D6784DA0513239FD73EC7C013752` | `flutter build apk --release --target-platform android-arm64` |
 | M1 APK | 0.2.0+3 / versionCode 3；27,050,995 bytes；SHA-256 `DAD3ED57917232F0F811765A9188C1716A0095CDCA38705482AAD5DE45381649`；含 libsqlite3/pdfium；无 INTERNET | 构建 + `aapt2`/`tar -tf` |
@@ -73,7 +74,7 @@
 
 ## M1 验证（待执行）
 
-M1 新增书库、PDF 导入、SQLite 持久化与阅读位置恢复。**尚未在真机执行**；当前只有构建/静态检查和（待跑的）CI 证据。
+M1 新增书库、PDF 导入、SQLite 持久化与阅读位置恢复。代码与 APK 已构建，CI run #10 通过（66 tests）；**尚未在真机执行**。
 
 | 项目 | 状态 |
 | --- | --- |
@@ -83,7 +84,7 @@ M1 新增书库、PDF 导入、SQLite 持久化与阅读位置恢复。**尚未�
 | 退出/杀进程后重开恢复页码 | 待真机 |
 | 重复导入同一文件去重 | 待真机 |
 | 文件被删除/缺失的错误提示 | 待真机 |
-| SQLite native asset（libsqlite3） | APK 已打包，待真机运行验证 |
+| SQLite native asset（libsqlite3） | APK 已打包；CI 仓库测试通过；待真机运行验证 |
 
 已知边界：导入 PDF 仅只读查看，暂不支持手写；schemaVersion=1 无迁移/备份/删除；阅读位置只保存 PDF 页索引。
 

@@ -1,12 +1,12 @@
 # Handoff
 
-> 状态：M0 已通过首轮真机验证；M1（书库/导入/SQLite/阅读位置）已实现并构建 APK，CI 与真机验证待完成。
+> 状态：M0 已通过短时真机验证；M1（书库/导入/SQLite/阅读位置）已实现、CI 通过并构建 APK，真机验证待完成。
 > 更新日期：2026-12-02。
 > 本文件描述实际完成项；设计基线见根 `README.md`。
 
 ## 当前阶段
 
-M1：书库、PDF 导入、SQLite 持久化、阅读位置恢复。导入 PDF 先以 pdfrx 内置只读视图打开；内置 G0 样本保留手写。G0 的 PDF/手写/坐标短时真机验证已完成（见 `docs/compatibility.md`），长时手写、任意 PDF 原生几何与导出仍未验证。
+M1：书库、PDF 导入、SQLite 持久化、阅读位置恢复。导入 PDF 先以 pdfrx 内置只读视图打开；内置 G0 样本保留手写。CI run #10 已通过；M1 尚未在真机验证。
 
 ## 提交
 
@@ -43,7 +43,7 @@ M1 代码与文档的提交见 `git log --oneline` 最新条目。
 | 全 workspace 分析 | `dart run melos analyze` | 5 包零问题（--fatal-infos --fatal-warnings） |
 | Fixture | `dart run tool/generate_fixtures.dart --check` | 通过 |
 | 本机 Flutter 测试 | — | **未执行**：sqlite3/pdfrx native assets 需要 Windows C++ 工具链 |
-| M1 CI | `dart run melos test` | 待首次推送后记录 |
+| M1 CI | `dart run melos test` | **通过**：[run #10](https://github.com/GGMU2006/PDF-and-ebook-readers/actions/runs/46706257422)，66 tests（app 22 + storage 4 + domain 30 + ink 7 + reader_pdf 3） |
 | M0 真机 | 0.1.0+1 / 0.1.1+2 | MatePad Air / HarmonyOS 4.2 / API 31 / M-Pencil 3；跟手、压感明显、无误触翻页、笔迹原位；3 页几何含 90° 一致 |
 | APK | `flutter build apk --release --target-platform android-arm64` | 0.2.0+3 构建成功 |
 

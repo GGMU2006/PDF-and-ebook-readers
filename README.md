@@ -426,7 +426,7 @@ PDF JavaScript、自动打开外部附件等执行能力关闭。原生 PDF 解�
 
 ### 11.1 当前仓库与首次提交
 
-项目仓库：[GGMU2006/PDF-and-ebook-readers](https://github.com/GGMU2006/PDF-and-ebook-readers)。M0 已在内层仓库完成初始化提交并推送到 `origin/main`，当前提交链：
+项目仓库：[GGMU2006/PDF-and-ebook-readers](https://github.com/GGMU2006/PDF-and-ebook-readers)。M0 已在内层仓库完成初始化提交并推送到 `origin/main`。主要提交如下（后续文档与修正见 `git log --oneline`）：
 
 | 提交 | 内容 |
 | --- | --- |

@@ -1,0 +1,85 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/GGMU2006/PDF-and-ebook-readers/contracts/readerpack-manifest.schema.json",
+  "title": "Readerpack manifest (protocol v1)",
+  "description": "manifest.json inside a .readerpack ZIP. It must not contain secrets, tokens or device-private absolute paths.",
+  "type": "object",
+  "required": [
+    "protocolVersion",
+    "createdAtMs",
+    "appVersion",
+    "documents",
+    "assets",
+    "annotationsFile",
+    "strokesDir"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "protocolVersion": { "const": 1 },
+    "createdAtMs": {
+      "$ref": "https://github.com/GGMU2006/PDF-and-ebook-readers/contracts/common.schema.json#/$defs/epochMillis"
+    },
+    "appVersion": { "type": "string", "minLength": 1 },
+    "documents": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["documentId", "title", "format", "versions"],
+        "additionalProperties": false,
+        "properties": {
+          "documentId": {
+            "$ref": "https://github.com/GGMU2006/PDF-and-ebook-readers/contracts/common.schema.json#/$defs/uuid"
+          },
+          "title": { "type": "string", "minLength": 1 },
+          "format": { "enum": ["pdf", "epub"] },
+          "versions": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "object",
+              "required": ["documentVersionId", "format", "sha256", "sizeBytes"],
+              "additionalProperties": false,
+              "properties": {
+                "documentVersionId": {
+                  "$ref": "https://github.com/GGMU2006/PDF-and-ebook-readers/contracts/common.schema.json#/$defs/uuid"
+                },
+                "format": { "enum": ["pdf", "epub"] },
+                "sha256": {
+                  "$ref": "https://github.com/GGMU2006/PDF-and-ebook-readers/contracts/common.schema.json#/$defs/sha256"
+                },
+                "sizeBytes": { "type": "integer", "minimum": 1 }
+              }
+            }
+          }
+        }
+      }
+    },
+    "assets": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["assetId", "sha256", "sizeBytes", "mediaType", "path", "role"],
+        "additionalProperties": false,
+        "properties": {
+          "assetId": {
+            "$ref": "https://github.com/GGMU2006/PDF-and-ebook-readers/contracts/common.schema.json#/$defs/uuid"
+          },
+          "sha256": {
+            "$ref": "https://github.com/GGMU2006/PDF-and-ebook-readers/contracts/common.schema.json#/$defs/sha256"
+          },
+          "sizeBytes": { "type": "integer", "minimum": 1 },
+          "mediaType": { "type": "string", "minLength": 1 },
+          "path": {
+            "$ref": "https://github.com/GGMU2006/PDF-and-ebook-readers/contracts/common.schema.json#/$defs/relativePath"
+          },
+          "role": {
+            "enum": ["original", "screenshot", "fixed-layout", "other"]
+          }
+        }
+      }
+    },
+    "annotationsFile": { "const": "annotations.json" },
+    "strokesDir": { "const": "strokes/" }
+  }
+}

@@ -1,0 +1,3 @@
+packages:
+  - "apps/browser-extension"
+  - "packages/ebook-runtime"

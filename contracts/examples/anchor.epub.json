@@ -1,0 +1,11 @@
+{
+  "anchorId": "1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d",
+  "documentVersionId": "7f8e9d0c-1b2a-4c3d-9e5f-6a7b8c9d0e1f",
+  "kind": "epub",
+  "spineHref": "chapter-03.xhtml",
+  "cfiRange": "epubcfi(/6/8!/4/2!/2/1:0,/4/2!/2/1:24)",
+  "exactQuote": "Document anchors remain stable across reflow.",
+  "prefix": "Unlike screen pixels, ",
+  "suffix": " The exact quote and context are verified on replay.",
+  "createdAtMs": 1796083200000
+}

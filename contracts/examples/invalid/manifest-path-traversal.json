@@ -1,0 +1,32 @@
+{
+  "protocolVersion": 1,
+  "createdAtMs": 1796083200000,
+  "appVersion": "0.1.0+1",
+  "documents": [
+    {
+      "documentId": "8e7d6c5b-4a3f-4e2d-9c1b-0a9f8e7d6c5b",
+      "title": "G0 fixture",
+      "format": "pdf",
+      "versions": [
+        {
+          "documentVersionId": "6f0c2f5e-8a4d-4f7b-9d3e-2b1a4c5d6e7f",
+          "format": "pdf",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "sizeBytes": 1024
+        }
+      ]
+    }
+  ],
+  "assets": [
+    {
+      "assetId": "2b3c4d5e-6f70-4a8b-9c0d-1e2f3a4b5c6d",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "sizeBytes": 1024,
+      "mediaType": "application/pdf",
+      "path": "../outside.pdf",
+      "role": "original"
+    }
+  ],
+  "annotationsFile": "annotations.json",
+  "strokesDir": "strokes/"
+}

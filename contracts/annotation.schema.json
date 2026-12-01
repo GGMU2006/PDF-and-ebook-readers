@@ -1,0 +1,136 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/GGMU2006/PDF-and-ebook-readers/contracts/annotation.schema.json",
+  "title": "Annotation (protocol v1)",
+  "oneOf": [
+    { "$ref": "#/$defs/highlight" },
+    { "$ref": "#/$defs/note" },
+    { "$ref": "#/$defs/ink" },
+    { "$ref": "#/$defs/region" }
+  ],
+  "$defs": {
+    "base": {
+      "type": "object",
+      "required": [
+        "annotationId",
+        "anchorId",
+        "documentVersionId",
+        "revision",
+        "deleted",
+        "tags",
+        "createdAtMs",
+        "updatedAtMs"
+      ],
+      "properties": {
+        "annotationId": {
+          "$ref": "https://github.com/GGMU2006/PDF-and-ebook-readers/contracts/common.schema.json#/$defs/uuid"
+        },
+        "anchorId": {
+          "$ref": "https://github.com/GGMU2006/PDF-and-ebook-readers/contracts/common.schema.json#/$defs/uuid"
+        },
+        "documentVersionId": {
+          "$ref": "https://github.com/GGMU2006/PDF-and-ebook-readers/contracts/common.schema.json#/$defs/uuid"
+        },
+        "revision": { "type": "integer", "minimum": 1 },
+        "deleted": { "type": "boolean" },
+        "tags": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 },
+          "uniqueItems": true
+        },
+        "createdAtMs": {
+          "$ref": "https://github.com/GGMU2006/PDF-and-ebook-readers/contracts/common.schema.json#/$defs/epochMillis"
+        },
+        "updatedAtMs": {
+          "$ref": "https://github.com/GGMU2006/PDF-and-ebook-readers/contracts/common.schema.json#/$defs/epochMillis"
+        }
+      }
+    },
+    "highlight": {
+      "type": "object",
+      "allOf": [{ "$ref": "#/$defs/base" }],
+      "required": ["type", "payload"],
+      "properties": {
+        "type": { "const": "highlight" },
+        "payload": {
+          "type": "object",
+          "required": ["colorArgb"],
+          "additionalProperties": false,
+          "properties": {
+            "colorArgb": {
+              "$ref": "https://github.com/GGMU2006/PDF-and-ebook-readers/contracts/common.schema.json#/$defs/colorArgb"
+            }
+          }
+        }
+      },
+      "unevaluatedProperties": false
+    },
+    "note": {
+      "type": "object",
+      "allOf": [{ "$ref": "#/$defs/base" }],
+      "required": ["type", "payload"],
+      "properties": {
+        "type": { "const": "note" },
+        "payload": {
+          "type": "object",
+          "required": ["text"],
+          "additionalProperties": false,
+          "properties": {
+            "text": { "type": "string", "minLength": 1 }
+          }
+        }
+      },
+      "unevaluatedProperties": false
+    },
+    "ink": {
+      "type": "object",
+      "allOf": [{ "$ref": "#/$defs/base" }],
+      "required": ["type", "payload"],
+      "properties": {
+        "type": { "const": "ink" },
+        "payload": {
+          "type": "object",
+          "required": ["strokeIds"],
+          "additionalProperties": false,
+          "properties": {
+            "strokeIds": {
+              "type": "array",
+              "minItems": 1,
+              "uniqueItems": true,
+              "items": {
+                "$ref": "https://github.com/GGMU2006/PDF-and-ebook-readers/contracts/common.schema.json#/$defs/uuid"
+              }
+            }
+          }
+        }
+      },
+      "unevaluatedProperties": false
+    },
+    "region": {
+      "type": "object",
+      "allOf": [{ "$ref": "#/$defs/base" }],
+      "required": ["type", "payload"],
+      "properties": {
+        "type": { "const": "region" },
+        "payload": {
+          "type": "object",
+          "required": ["quads", "colorArgb"],
+          "additionalProperties": false,
+          "properties": {
+            "quads": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "$ref": "https://github.com/GGMU2006/PDF-and-ebook-readers/contracts/common.schema.json#/$defs/quad"
+              }
+            },
+            "colorArgb": {
+              "$ref": "https://github.com/GGMU2006/PDF-and-ebook-readers/contracts/common.schema.json#/$defs/colorArgb"
+            }
+          }
+        }
+      },
+      "unevaluatedProperties": false
+    }
+  }
+}

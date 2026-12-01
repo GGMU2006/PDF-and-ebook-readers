@@ -1,0 +1,17 @@
+{
+  "valid": [
+    { "file": "anchor.pdf.json", "schema": "anchor.schema.json" },
+    { "file": "anchor.epub.json", "schema": "anchor.schema.json" },
+    { "file": "annotation.note.json", "schema": "annotation.schema.json" },
+    { "file": "annotation.ink.json", "schema": "annotation.schema.json" },
+    { "file": "stroke.pen.json", "schema": "stroke.schema.json" },
+    { "file": "readerpack.manifest.json", "schema": "readerpack-manifest.schema.json" }
+  ],
+  "invalid": [
+    { "file": "invalid/anchor-unknown-field.json", "schema": "anchor.schema.json" },
+    { "file": "invalid/annotation-note-missing-text.json", "schema": "annotation.schema.json" },
+    { "file": "invalid/stroke-pressure-out-of-range.json", "schema": "stroke.schema.json" },
+    { "file": "invalid/manifest-higher-protocol.json", "schema": "readerpack-manifest.schema.json" },
+    { "file": "invalid/manifest-path-traversal.json", "schema": "readerpack-manifest.schema.json" }
+  ]
+}

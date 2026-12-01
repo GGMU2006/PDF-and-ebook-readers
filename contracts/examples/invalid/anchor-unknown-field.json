@@ -1,0 +1,16 @@
+{
+  "anchorId": "0f3a7d2e-9b1c-4a5f-8e6d-1c2b3a4d5e6f",
+  "documentVersionId": "6f0c2f5e-8a4d-4f7b-9d3e-2b1a4c5d6e7f",
+  "kind": "pdf",
+  "pageIndex": 0,
+  "quads": [
+    [
+      { "x": 72.0, "y": 700.0 },
+      { "x": 523.28, "y": 700.0 },
+      { "x": 523.28, "y": 688.0 },
+      { "x": 72.0, "y": 688.0 }
+    ]
+  ],
+  "createdAtMs": 1796083200000,
+  "unexpectedField": true
+}

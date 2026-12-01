@@ -1,0 +1,16 @@
+{
+  "formatVersion": 1,
+  "strokeId": "4d5e6f70-8a9b-4c0d-9e1f-2a3b4c5d6e7f",
+  "documentVersionId": "6f0c2f5e-8a4d-4f7b-9d3e-2b1a4c5d6e7f",
+  "pageIndex": 0,
+  "brush": {
+    "kind": "pen",
+    "colorArgb": "#FF1E1E1E",
+    "widthPt": 1.8,
+    "opacity": 1.0
+  },
+  "samples": [
+    { "x": 120.0, "y": 640.0, "pressure": 1.5, "relativeMs": 0 },
+    { "x": 123.5, "y": 638.0, "pressure": 0.55, "relativeMs": 8 }
+  ]
+}

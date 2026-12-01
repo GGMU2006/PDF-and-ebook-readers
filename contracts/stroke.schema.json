@@ -1,0 +1,58 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/GGMU2006/PDF-and-ebook-readers/contracts/stroke.schema.json",
+  "title": "Stroke (protocol v1)",
+  "description": "One ink stroke in PDF user-space coordinates. Screen pixels and device pixels are never stored.",
+  "type": "object",
+  "required": [
+    "formatVersion",
+    "strokeId",
+    "documentVersionId",
+    "pageIndex",
+    "brush",
+    "samples"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "formatVersion": { "const": 1 },
+    "strokeId": {
+      "$ref": "https://github.com/GGMU2006/PDF-and-ebook-readers/contracts/common.schema.json#/$defs/uuid"
+    },
+    "documentVersionId": {
+      "$ref": "https://github.com/GGMU2006/PDF-and-ebook-readers/contracts/common.schema.json#/$defs/uuid"
+    },
+    "pageIndex": {
+      "$ref": "https://github.com/GGMU2006/PDF-and-ebook-readers/contracts/common.schema.json#/$defs/pageIndex"
+    },
+    "brush": {
+      "type": "object",
+      "required": ["kind", "colorArgb", "widthPt", "opacity"],
+      "additionalProperties": false,
+      "properties": {
+        "kind": { "enum": ["pen", "highlighter"] },
+        "colorArgb": {
+          "$ref": "https://github.com/GGMU2006/PDF-and-ebook-readers/contracts/common.schema.json#/$defs/colorArgb"
+        },
+        "widthPt": { "type": "number", "exclusiveMinimum": 0 },
+        "opacity": { "type": "number", "minimum": 0, "maximum": 1 }
+      }
+    },
+    "samples": {
+      "type": "array",
+      "minItems": 2,
+      "items": {
+        "type": "object",
+        "required": ["x", "y", "pressure", "relativeMs"],
+        "additionalProperties": false,
+        "properties": {
+          "x": { "type": "number" },
+          "y": { "type": "number" },
+          "pressure": { "type": "number", "minimum": 0, "maximum": 1 },
+          "relativeMs": { "type": "integer", "minimum": 0 },
+          "tiltX": { "type": "number" },
+          "tiltY": { "type": "number" }
+        }
+      }
+    }
+  }
+}

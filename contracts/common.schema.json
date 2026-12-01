@@ -1,0 +1,53 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/GGMU2006/PDF-and-ebook-readers/contracts/common.schema.json",
+  "title": "Common definitions (protocol v1)",
+  "$defs": {
+    "uuid": {
+      "type": "string",
+      "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-5][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$"
+    },
+    "sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "pageIndex": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Zero-based page index. UI page numbers are pageIndex + 1."
+    },
+    "epochMillis": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "UTC epoch milliseconds."
+    },
+    "point": {
+      "type": "object",
+      "required": ["x", "y"],
+      "additionalProperties": false,
+      "properties": {
+        "x": { "type": "number" },
+        "y": { "type": "number" }
+      },
+      "description": "A point in PDF user space (y grows upwards, 1 unit = 1/72 inch at UserUnit=1)."
+    },
+    "quad": {
+      "type": "array",
+      "minItems": 4,
+      "maxItems": 4,
+      "items": { "$ref": "#/$defs/point" },
+      "description": "Four points describing one quad in PDF user space, in order."
+    },
+    "colorArgb": {
+      "type": "string",
+      "pattern": "^#[0-9a-fA-F]{8}$",
+      "description": "8-digit ARGB color, for example #FFE53935."
+    },
+    "relativePath": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^(?!/)(?!.*(^|/)\\.\\.(/|$)).*$",
+      "description": "Relative path inside a readerpack; no absolute paths or parent traversal."
+    }
+  }
+}

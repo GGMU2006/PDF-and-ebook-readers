@@ -1,0 +1,59 @@
+# Dart / Flutter
+.dart_tool/
+.pub-cache/
+.packages
+.flutter-plugins
+.flutter-plugins-dependencies
+build/
+coverage/
+*.iml
+.idea/
+.vscode/
+*.log
+
+# Flutter generated platform output
+**/android/local.properties
+**/android/.gradle/
+**/android/app/debug/
+**/android/app/profile/
+**/android/app/release/
+**/windows/flutter/ephemeral/
+**/windows/runner/Release/
+**/windows/runner/Debug/
+
+# Android signing material (never commit)
+key.properties
+*.jks
+*.keystore
+*.p12
+
+# Node / TypeScript
+node_modules/
+.pnpm-store/
+pnpm-debug.log*
+npm-debug.log*
+coverage/
+
+# OS / editor noise
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Secrets and local user data
+.env
+.env.*
+!.env.example
+secrets/
+*.pem
+*.key
+books/
+library/
+*.readerpack
+
+# Build artifacts (release packages belong in GitHub Releases, not git)
+*.apk
+*.aab
+*.ipa
+*.msix
+*.appx
+*.dmg

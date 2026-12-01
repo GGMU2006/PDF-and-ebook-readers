@@ -1,0 +1,14 @@
+{
+  "annotationId": "3c4d5e6f-7a8b-4c9d-8e0f-1a2b3c4d5e6f",
+  "anchorId": "0f3a7d2e-9b1c-4a5f-8e6d-1c2b3a4d5e6f",
+  "documentVersionId": "6f0c2f5e-8a4d-4f7b-9d3e-2b1a4c5d6e7f",
+  "type": "ink",
+  "revision": 1,
+  "deleted": false,
+  "tags": [],
+  "createdAtMs": 1796083200000,
+  "updatedAtMs": 1796083200000,
+  "payload": {
+    "strokeIds": ["4d5e6f70-8a9b-4c0d-9e1f-2a3b4c5d6e7f"]
+  }
+}

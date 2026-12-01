@@ -1,0 +1,56 @@
+# AGENTS.md
+
+本仓库的 agent 交接规则。设计基线是根目录 `README.md`；当前实现状态与证据看 `docs/handoff.md` 和 `docs/compatibility.md`。
+
+## 仓库根
+
+`F:\Projects\PDF Reader\PDF-and-ebook-readers`
+
+父目录 `F:\Projects\PDF Reader` 有一个空 `.git`，不要在那里执行 `git add`/`git commit`/`git push`，也不要把内层仓库作为嵌套仓库加入外层。
+
+## 开始任何任务前
+
+1. 读 `README.md` 的相关章节（设计基线，不是已验证结果）。
+2. 读 `docs/handoff.md`（当前完成项、证据、已知问题、下一步）。
+3. 涉及坐标/协议/导出/数据迁移时读 `docs/adr/`。
+4. 涉及设备/格式兼容时读 `docs/compatibility.md`。
+5. 区分“设计”“已实现”“实测通过”；不要把后两者混写。
+
+## 常用命令
+
+```powershell
+$env:JAVA_HOME='F:\SDK\jdk21'
+$env:ANDROID_HOME='F:\SDK\android-sdk'
+$env:PATH="F:\SDK\flutter\bin;F:\SDK\jdk21\bin;F:\SDK\android-sdk\platform-tools;$env:PATH"
+
+flutter pub get
+dart run melos analyze
+dart run melos test          # Windows 本机需要 VS C++ 工具链；否则用 CI
+dart format --output=none --set-exit-if-changed packages apps/reader/lib apps/reader/test tool
+pnpm install --frozen-lockfile
+pnpm check
+dart run tool/generate_fixtures.dart --check
+flutter build apk --release --target-platform android-arm64
+```
+
+## 不可违反的约束
+
+- `domain` 不依赖 Flutter/WebView/厂商 SDK；`reader_pdf` 是唯一接触 pdfrx/PDFium 的 Dart 包；UI 不直接调用 FFI。
+- 持久化坐标必须是 PDF 用户坐标；不得保存屏幕像素、设备像素或 PDFium 临时字符索引。
+- `contracts/versions.json` 是协议版本单一事实来源；改 Schema 必须同步正反例、Dart 编解码测试，并说明版本影响。
+- 不提交用户书籍、真实论文库、数据库、API Key、`.env`、keystore/签名证书、构建产物。
+- 不把“能打开”当成导出/兼容性验证通过；坐标/导出必须跨引擎重开核对。
+- 不为了“优化”顺手更换主框架、删除兼容层或重写笔迹格式；架构变化先写 ADR。
+- 不自动接受未知的新协议版本；不静默丢弃未知字段。
+- 修改数据/导出/坐标时，必须补迁移、旧样本和失败恢复路径。
+
+## Git 约定
+
+- `main` 保持可构建；功能用短分支，提交信息用 conventional commits：`feat:`/`fix:`/`docs:`/`test:`/`refactor:`/`chore:`。
+- 首次初始化提交已在 `main`；之后每个任务一个完整提交，不把无关改动混在一起。
+- 不提交构建产物；APK 放 GitHub Releases 或本地交付，不入源码分支。
+- 推送失败时记录具体错误，不伪造成功。
+
+## 任务结束必须更新
+
+`docs/handoff.md`：完成项、文件/提交、实际执行的检查、未执行原因、已知问题、下一项最小可做任务。必要时更新 `docs/compatibility.md` 和 ADR 状态。

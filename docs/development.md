@@ -1,0 +1,126 @@
+# Development
+
+本文件记录可复现的开发环境与命令。所有版本均为 M0 实测值；升级工具链时同步更新本文件和锁文件。
+
+## 仓库位置
+
+项目根是内层仓库：
+
+```text
+F:\Projects\PDF Reader\PDF-and-ebook-readers
+```
+
+父目录 `F:\Projects\PDF Reader` 也有一个空 `.git`。**不要**在父目录执行 `git add`／`git commit`；所有 Git 操作都在内层仓库进行。
+
+## 工具链（实测）
+
+| 组件 | 版本 | 位置/说明 |
+| --- | --- | --- |
+| Windows | 11 24H2，build 26100 | AMD64 |
+| Flutter | 3.50.1 stable（2026-11-20） | `F:\SDK\flutter`，zip SHA-256 `33c1e3d4dd08f1136ddb9c7976cfd2b0ab20296f1565b78ba176a4cbb4e140eb` |
+| Dart | 3.14.0 | Flutter 自带 |
+| JDK | Temurin 21.0.13.1+2 (LTS) | `F:\SDK\jdk21` |
+| Android SDK | cmdline-tools latest；platform-tools；platforms android-35/36；build-tools 36.0.0；NDK 28.2.13676358 | `F:\SDK\android-sdk` |
+| Node.js | 24.18.0 | 系统安装 |
+| pnpm | 12.25.1 | 用户 npm 前缀（`C:\Users\<user>\AppData\Roaming\npm`） |
+| Git | 2.55.0.windows.3 | 系统安装 |
+| pdfrx | 3.2.0 | `packages/reader_pdf` |
+| Melos | 8.10.1 | 根 workspace dev dependency |
+
+用户级环境变量已设置：`ANDROID_HOME`、`ANDROID_SDK_ROOT`、`JAVA_HOME`，并把 Flutter/JDK/Android 工具目录加入用户 PATH。**DSH 会话进程不会自动继承新环境变量**，命令中请用绝对路径或显式设置：
+
+```powershell
+$env:JAVA_HOME='F:\SDK\jdk21'
+$env:ANDROID_HOME='F:\SDK\android-sdk'
+$env:ANDROID_SDK_ROOT='F:\SDK\android-sdk'
+$env:PATH="F:\SDK\flutter\bin;F:\SDK\jdk21\bin;F:\SDK\android-sdk\platform-tools;F:\SDK\android-sdk\cmdline-tools\latest\bin;$env:PATH"
+```
+
+Android SDK 许可已通过 `sdkmanager --licenses` 接受。若在另一台机器复现，需要重新接受许可。
+
+## 安装步骤（新机器）
+
+1. 下载并解压 Flutter 3.50.1 到 `F:\SDK\flutter`，校验 SHA-256（见上表）。
+2. 下载 Temurin 21 JDK，解压到 `F:\SDK\jdk21`。
+3. 解压 Android cmdline-tools 到 `F:\SDK\android-sdk\cmdline-tools\latest`，接受许可并安装：
+   `platform-tools platforms;android-36 build-tools;36.0.0 ndk;28.2.13676358 cmake;3.22.1`
+4. 安装 Node 24 与 pnpm 12.25.1。
+5. `flutter config --no-analytics --android-sdk F:\SDK\android-sdk --jdk-dir F:\SDK\jdk21`。
+6. 在仓库根执行 `flutter pub get` 和 `pnpm install`。
+
+## 常用命令
+
+```powershell
+# 依赖（在仓库根）
+flutter pub get
+pnpm install --frozen-lockfile
+
+# 静态检查（零问题，含 info/warning）
+dart run melos analyze
+dart analyze tool
+
+# 测试
+dart test packages/domain
+dart test packages/ink
+# Flutter 测试需要 Windows C++ 工具链编译 pdfrx 的 native asset；
+# 未安装 Visual Studio 时本机无法运行，CI 在 Linux 上运行：
+dart run melos test
+
+# 格式
+dart format --output=none --set-exit-if-changed packages apps/reader/lib apps/reader/test tool
+
+# 合同
+pnpm check
+
+# Fixture 确定性
+dart run tool/generate_fixtures.dart --check
+
+# APK
+flutter build apk --release --target-platform android-arm64
+```
+
+`dart` 可执行文件是 `F:\SDK\flutter\bin\cache\dart-sdk\bin\dart.exe`；`flutter` 是 `F:\SDK\flutter\bin\flutter.bat`。
+
+## 本机限制
+
+- **没有 Visual Studio / Windows C++ 工具链**：`flutter test` 在 Windows 主机上会因 pdfrx 的 native asset（pdfium gate 库）编译失败。`melos analyze`、Android APK 构建不受影响；Flutter 单元/Widget 测试改在 CI Linux 上执行。为提前核对 Widget 逻辑，M0 曾用未提交的临时 `pdfrx` stub 运行 app/reader_pdf 测试（app 19、reader_pdf 3 通过）；该 stub 不是发布依赖，也不能替代 CI 的真实依赖结果。
+- 控制台首次 `flutter pub get` 可能提示插件需要 symlink/Developer Mode（并有非零退出码，但依赖仍解析成功）。当前无 Windows 桌面开发计划；如要开发 Windows 客户端，需要启用 Developer Mode 并安装 VS C++ 工具链。
+- 本机曾遇到 Kotlin 增量缓存关闭失败（`Could not close incremental caches`），已在 `apps/reader/android/gradle.properties` 设置 `kotlin.incremental=false`。若问题消失，可在独立 PR 中重新评估。
+- 没有检测到 Android 设备或 adb 连接；APK 需要手动安装到平板。
+
+## APK 安装（平板）
+
+1. `flutter build apk --release --target-platform android-arm64`。
+2. 产物：`apps/reader/build/app/outputs/flutter-apk/app-release.apk`。
+3. 通过文件传输或 `adb install -r <apk>` 安装；需要允许安装未知来源应用。
+4. Release APK 当前使用 Flutter 模板的 debug 签名，仅用于内测，不可作为正式分发包。
+5. 首次运行后打开“G0 诊断与报告”，运行 PDF 探测并复制报告。
+
+## 离线模式
+
+M0 应用不包含网络权限、AI 配置或远程请求；无需 API Key，断网可运行。应用只读取打包的 fixture，写入诊断报告到应用目录。
+
+## 依赖与许可证
+
+| 依赖 | 许可证 |
+| --- | --- |
+| Flutter / Dart | BSD-3-Clause |
+| pdfrx / pdfium_dart | MIT |
+| PDFium（pdfium-binaries） | BSD-3-Clause |
+| uuid | MIT |
+| device_info_plus | BSD-3-Clause |
+| path_provider | BSD-3-Clause |
+| Melos | MIT |
+| Ajv | MIT |
+
+发布前仍需生成完整依赖/字体清单并逐项复核；上表不替代正式许可证审计。
+
+## 常见问题
+
+| 现象 | 处理 |
+| --- | --- |
+| `pnpm.ps1` 无法加载（执行策略） | 使用 `pnpm.cmd`，或 `Set-ExecutionPolicy -Scope Process Bypass` |
+| `flutter pub get` 提示 symlink/Developer Mode | 仅影响 Windows 桌面插件；安装 APK 不需要，先忽略并记录 |
+| `pdfium_dart` native asset 编译失败 | Windows 主机缺 C++ 工具链；在 CI Linux 运行测试，或安装 VS Build Tools 后重试 |
+| Kotlin incremental cache 关闭失败 | 已禁用 Kotlin 增量编译；仍有问题则 `flutter clean` 后重试 |
+| Gradle 首次下载很慢 | 正常；依赖缓存在用户 `.gradle` |

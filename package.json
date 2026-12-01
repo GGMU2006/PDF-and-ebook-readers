@@ -1,0 +1,17 @@
+{
+  "name": "pdf-and-ebook-readers-tooling",
+  "private": true,
+  "type": "module",
+  "description": "Repository-level tooling for schemas and future web runtime packages.",
+  "packageManager": "pnpm@12.25.1",
+  "engines": {
+    "node": ">=24.18.0 <25"
+  },
+  "scripts": {
+    "check": "pnpm run check:contracts",
+    "check:contracts": "node tool/contracts/validate.mjs"
+  },
+  "devDependencies": {
+    "ajv": "8.20.0"
+  }
+}

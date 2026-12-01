@@ -1,0 +1,79 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/GGMU2006/PDF-and-ebook-readers/contracts/anchor.schema.json",
+  "title": "Anchor (protocol v1)",
+  "description": "A source location in a document version. PDF anchors use PDF user space; EPUB anchors use CFI plus text context.",
+  "oneOf": [
+    { "$ref": "#/$defs/pdfAnchor" },
+    { "$ref": "#/$defs/epubAnchor" }
+  ],
+  "$defs": {
+    "pdfAnchor": {
+      "type": "object",
+      "required": [
+        "anchorId",
+        "documentVersionId",
+        "kind",
+        "pageIndex",
+        "quads",
+        "createdAtMs"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "anchorId": {
+          "$ref": "https://github.com/GGMU2006/PDF-and-ebook-readers/contracts/common.schema.json#/$defs/uuid"
+        },
+        "documentVersionId": {
+          "$ref": "https://github.com/GGMU2006/PDF-and-ebook-readers/contracts/common.schema.json#/$defs/uuid"
+        },
+        "kind": { "const": "pdf" },
+        "pageIndex": {
+          "$ref": "https://github.com/GGMU2006/PDF-and-ebook-readers/contracts/common.schema.json#/$defs/pageIndex"
+        },
+        "quads": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "https://github.com/GGMU2006/PDF-and-ebook-readers/contracts/common.schema.json#/$defs/quad"
+          }
+        },
+        "quote": { "type": "string" },
+        "contextBefore": { "type": "string" },
+        "contextAfter": { "type": "string" },
+        "createdAtMs": {
+          "$ref": "https://github.com/GGMU2006/PDF-and-ebook-readers/contracts/common.schema.json#/$defs/epochMillis"
+        }
+      }
+    },
+    "epubAnchor": {
+      "type": "object",
+      "required": [
+        "anchorId",
+        "documentVersionId",
+        "kind",
+        "spineHref",
+        "cfiRange",
+        "exactQuote",
+        "createdAtMs"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "anchorId": {
+          "$ref": "https://github.com/GGMU2006/PDF-and-ebook-readers/contracts/common.schema.json#/$defs/uuid"
+        },
+        "documentVersionId": {
+          "$ref": "https://github.com/GGMU2006/PDF-and-ebook-readers/contracts/common.schema.json#/$defs/uuid"
+        },
+        "kind": { "const": "epub" },
+        "spineHref": { "type": "string", "minLength": 1 },
+        "cfiRange": { "type": "string", "minLength": 1 },
+        "exactQuote": { "type": "string", "minLength": 1 },
+        "prefix": { "type": "string" },
+        "suffix": { "type": "string" },
+        "createdAtMs": {
+          "$ref": "https://github.com/GGMU2006/PDF-and-ebook-readers/contracts/common.schema.json#/$defs/epochMillis"
+        }
+      }
+    }
+  }
+}

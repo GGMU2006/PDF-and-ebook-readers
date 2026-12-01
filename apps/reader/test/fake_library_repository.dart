@@ -1,0 +1,62 @@
+import 'dart:io';
+
+import 'package:storage/storage.dart';
+
+/// In-memory [LibraryRepository] for widget tests; no SQLite or file picker.
+final class FakeLibraryRepository implements LibraryRepository {
+  FakeLibraryRepository({List<LibraryEntry> entries = const <LibraryEntry>[]})
+    : _entries = List<LibraryEntry>.of(entries);
+
+  final List<LibraryEntry> _entries;
+  final Map<String, int> _pages = <String, int>{};
+  bool closed = false;
+
+  @override
+  Future<List<LibraryEntry>> listDocuments() async =>
+      List<LibraryEntry>.unmodifiable(_entries);
+
+  @override
+  Future<LibraryEntry> importPdf({
+    required File sourceFile,
+    required String title,
+    required int pageCount,
+  }) async {
+    throw UnimplementedError('not used in widget tests');
+  }
+
+  @override
+  Future<int?> lastPageFor(String documentVersionId) async =>
+      _pages[documentVersionId];
+
+  @override
+  Future<void> saveReadingState(String documentVersionId, int pageIndex) async {
+    _pages[documentVersionId] = pageIndex;
+  }
+
+  @override
+  Future<void> close() async {
+    closed = true;
+  }
+}
+
+LibraryEntry testEntry({
+  String title = 'Test Book',
+  int pageCount = 12,
+  int lastPageIndex = 3,
+}) {
+  final now = DateTime.utc(2026, 12, 2);
+  return LibraryEntry(
+    documentId: '11111111-1111-4111-8111-111111111111',
+    versionId: '22222222-2222-4222-8222-222222222222',
+    title: title,
+    format: 'pdf',
+    pageCount: pageCount,
+    sizeBytes: 1024,
+    sha256: List<String>.filled(64, 'a').join(),
+    storedPath: 'test.pdf',
+    filePath: r'F:\tmp\test.pdf',
+    importedAt: now,
+    updatedAt: now,
+    lastPageIndex: lastPageIndex,
+  );
+}

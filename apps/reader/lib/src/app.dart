@@ -1,14 +1,20 @@
 import 'package:material_ui/material_ui.dart';
 
-import 'home_screen.dart';
+import 'library_screen.dart';
 import 'telemetry.dart';
 
 /// Root widget. [telemetry] can be injected by tests; otherwise the app owns it.
 class ReaderApp extends StatefulWidget {
-  const ReaderApp({super.key, this.startupError, this.telemetry});
+  const ReaderApp({
+    super.key,
+    this.startupError,
+    this.telemetry,
+    this.libraryRepositoryFactory,
+  });
 
   final Object? startupError;
   final TelemetryRecorder? telemetry;
+  final LibraryRepositoryFactory? libraryRepositoryFactory;
 
   @override
   State<ReaderApp> createState() => _ReaderAppState();
@@ -44,9 +50,10 @@ class _ReaderAppState extends State<ReaderApp> {
         colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF3F51B5)),
         useMaterial3: true,
       ),
-      home: HomeScreen(
+      home: LibraryScreen(
         telemetry: _telemetry,
         startupError: widget.startupError,
+        repositoryFactory: widget.libraryRepositoryFactory,
       ),
     );
   }

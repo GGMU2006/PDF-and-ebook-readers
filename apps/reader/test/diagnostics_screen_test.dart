@@ -19,8 +19,12 @@ void main() {
     expect(find.text('环境'), findsOneWidget);
     expect(find.text('输入与帧'), findsOneWidget);
     expect(find.text('PDF 探测'), findsOneWidget);
+    expect(find.text('打开并渲染内置 PDF'), findsOneWidget);
+
+    // The report actions are below the fold on the default 800x600 test
+    // surface; scrolling also verifies the page is usable on small screens.
+    await tester.scrollUntilVisible(find.text('复制 JSON'), 300);
     expect(find.text('复制 JSON'), findsOneWidget);
     expect(find.text('保存 JSON'), findsOneWidget);
-    expect(find.text('打开并渲染内置 PDF'), findsOneWidget);
   });
 }

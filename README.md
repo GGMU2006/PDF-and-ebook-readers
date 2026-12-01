@@ -12,7 +12,7 @@
 
 快速阅读：产品范围看第 1–2 节；技术实现看第 3–10 节；Git 与更新看第 11 节；开发启动、验收和交接看第 12–14 节。
 
-> **M0 实现状态（2026-12-02）**：已建立 Flutter/Dart 工程底座、协议 Schema、`domain`/`ink`/`reader_pdf` 包与“G0 验证”版客户端；CI（Contracts + Dart/Flutter）通过，release ARM64 APK 已构建。首轮真机（MatePad Air / HarmonyOS 4.2 / Android API 31 / M-Pencil 3）反馈“跟手、压感明显、无误触翻页、笔迹原位”，但 PDF 几何探测与长时验收仍待补；`0.1.1+2` 修复诊断统计并自动运行 PDF 探测。详见 [`docs/handoff.md`](docs/handoff.md) 和 [`docs/compatibility.md`](docs/compatibility.md)。**G0 尚未全部通过**：手写长时/延迟验收、PDF 导出、EPUB、持久化、Windows 客户端和浏览器插件仍未实现或未验证。
+> **M0 实现状态（2026-12-02）**：已建立 Flutter/Dart 工程底座、协议 Schema、`domain`/`ink`/`reader_pdf` 包与“G0 验证”版客户端；CI（Contracts + Dart/Flutter）通过，release ARM64 APK 已构建。两轮真机（MatePad Air / HarmonyOS 4.2 / Android API 31 / M-Pencil 3）反馈手写跟手、压感明显、无误触翻页、笔迹原位；0.1.1+2 的自动 PDF 探测确认内置 3 页几何（含 `/Rotate 90`）与 fixture 清单一致。**尚未完成**：30 分钟长时手写/延迟验收、系统 WebView 验证、任意 PDF 原生几何抽取、PDF 导出、EPUB、持久化、Windows 客户端和浏览器插件。详见 [`docs/handoff.md`](docs/handoff.md) 和 [`docs/compatibility.md`](docs/compatibility.md)。
 
 ## 0. 本轮落地的工程约定
 

@@ -1,12 +1,12 @@
 # Handoff
 
-> 状态：M0 实现完成；0.1.1+2 诊断修复包已构建且 CI 通过；首轮真机短时反馈积极，G0 尚未全部通过。
+> 状态：M0 实现完成；0.1.1+2 已真机验证自动 PDF 探测与 3 页几何（含旋转 90°）；长时手写验收与 WebView 版本仍待补。
 > 更新日期：2026-12-02。
 > 本文件描述实际完成项；设计基线见根 `README.md`。
 
 ## 当前阶段
 
-M0：工程底座 + G0 验证工具。G0-1/G0-2 已有首轮真机正向反馈，但缺 30 分钟长时掌触、高速摄像延迟和 PDF 几何探测；G0-3 导出未实现。代码已推送到 `origin/main`。
+M0：工程底座 + G0 验证工具。G0-1/G0-2 有短时真机正向证据；0.1.1+2 的 PDF 探测确认 3 页引擎尺寸/旋转与 fixture 清单一致（含 `/Rotate 90`），G0-3 的 fixture 几何部分通过，但任意 PDF 原生几何抽取与 PDF 导出仍未实现。长时手写与 WebView 未验证。
 
 ## 提交
 
@@ -31,7 +31,8 @@ M0：工程底座 + G0 验证工具。G0-1/G0-2 已有首轮真机正向反馈�
 - `packages/reader_pdf`：pdfrx 适配层、`PageFit`。
 - `apps/reader`：3 页 PDF 样本、压感手写/荧光笔/整笔橡皮/撤销重做/清空/仅手写笔、G0 诊断 JSON。
 - 0.1.1+2 修复：压感统计只取已接受的 move；最近指针日志保留 down/up/cancel、move 按 1/8 采样；诊断页自动运行 PDF 探测。
-- 首轮真机（0.1.0+1，MatePad Air / HarmonyOS 4.2 / Android API 31 / 120 Hz / M-Pencil 3）：41 条笔迹、13,965 采样点；主观反馈跟手、压感明显、无误触翻页、笔迹在原位。详见 `docs/compatibility.md`。
+- 首轮真机（0.1.0+1，MatePad Air / HarmonyOS 4.2 / Android API 31 / 120 Hz / M-Pencil 3）：41 条笔迹、13,965 采样点；主观反馈跟手、压感明显、无误触翻页、笔迹在原位。
+- 第二轮真机（0.1.1+2）：自动 PDF 探测 open 25 ms / render 14 ms（800 px）；3 页几何全部匹配，page 3 `/Rotate 90` 为 842×595；17,900 指针事件、123 条笔迹、14,930 采样，压感 0.014–0.9999；最近日志保留 down/up；详见 `docs/compatibility.md`。报告通过 MTP 拉取。
 - release ARM64 APK：
   - 0.1.1+2：23,904,094 bytes，SHA-256 `0F2B5B1A48BD1D31527FE7DAF61ABC274877D6784DA0513239FD73EC7C013752`
   - 本地交付：`F:\Projects\PDF Reader\artifacts\PDF-Reader-0.1.1-m0-arm64.apk`
@@ -48,7 +49,8 @@ M0：工程底座 + G0 验证工具。G0-1/G0-2 已有首轮真机正向反馈�
 | Fixture 确定性 | `dart run tool/generate_fixtures.dart --check` | 4 文件一致 |
 | Flutter 测试（本机） | 临时 pdfrx stub + `flutter test` | app 21 个、reader_pdf 3 个通过；stub 不提交 |
 | Flutter 测试（CI） | `dart run melos test`（ubuntu-latest） | 0.1.0+1：[run #3](https://github.com/GGMU2006/PDF-and-ebook-readers/actions/runs/46689288222)；0.1.1+2：[run #6](https://github.com/GGMU2006/PDF-and-ebook-readers/actions/runs/46694770519) **通过**（app 21） |
-| 首轮真机 | 0.1.0+1 + 诊断 JSON | MatePad Air / HarmonyOS 4.2 / API 31 / 120 Hz；41 strokes / 13,965 samples；帧 p95 total 12.4 ms；主观正向；缺 pdfProbe |
+| 首轮真机 | 0.1.0+1 + 诊断 JSON | 41 strokes / 13,965 samples；帧 p95 total 12.4 ms；主观正向 |
+| 第二轮真机 | 0.1.1+2 + 自动 PDF 探测 | 3 页几何匹配（含 90°）；open 25 ms / render 14 ms；17,900 指针事件 / 123 笔迹；压感 0.014–0.9999；无崩溃 |
 | APK | `flutter build apk --release --target-platform android-arm64` | 0.1.1+2 成功；22.8 MB；哈希见上 |
 | 推送 | `git push -u origin main` | 成功；远端随本轮提交更新 |
 
@@ -57,17 +59,16 @@ M0：工程底座 + G0 验证工具。G0-1/G0-2 已有首轮真机正向反馈�
 1. Windows 主机没有 Visual Studio C++ 工具链，真实 pdfrx 依赖下本机 `flutter test` 因 native asset（pdfium gate 库）失败；真实依赖测试在 CI Linux 运行。
 2. 本机 Widget 逻辑曾用未提交的临时 `pdfrx` stub 验证；它不替代真实依赖 CI，也不进入发布构建。
 3. pdfrx 3.2.0 不暴露原始 MediaBox/CropBox/UserUnit；M0 使用 fixture 清单，任意 PDF 几何抽取未实现。
-4. 首轮真机报告缺 `pdfProbe` 与 WebView 版本；0.1.1+2 会自动跑探测，仍需用户重发报告。
+4. 0.1.1+2 真机报告已补齐 `pdfProbe`；几何通过，但仅限内置 fixture。WebView 版本仍未知。
 5. 尚未做 30 分钟长时掌触、断笔/拖尾观察和高速摄像延迟测量；暂不能宣布 G0-2 全部通过。
 6. 笔记不持久化、无导出、无 EPUB/AI/Windows/插件。
 7. 0.1.1+2 release 仍为 debug 签名，仅内测。
 
 ## 下一项最小任务
 
-1. 安装 0.1.1+2，进入“G0 诊断与报告”（自动 PDF 探测），复制新 JSON；补充 WebView 版本。
-2. 如条件允许，完成 30 分钟连续书写与掌触测试；记录断笔、拖尾、误画/误翻页。
-3. 根据新报告确认每页引擎尺寸/旋转与 fixture 是否一致；之后补 PDFium 原生几何抽取。
-4. 再进入存储/导入/持久化里程碑。
+1. 补 30 分钟连续书写与掌触测试（断笔、拖尾、误画/误翻页、发热/掉帧），补系统 WebView 版本。
+2. 用新报告确认 fixture 几何结论并记录；之后补 PDFium 原生 MediaBox/CropBox/UserUnit 抽取，覆盖任意 PDF。
+3. 再进入存储/导入/持久化里程碑；PDF 导出仍属后续。
 
 ## 运行方式
 

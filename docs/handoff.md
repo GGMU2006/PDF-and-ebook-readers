@@ -1,6 +1,6 @@
 # Handoff
 
-> 状态：M0 实现完成；0.1.1+2 诊断修复包已构建；首轮真机短时反馈积极，G0 尚未全部通过。
+> 状态：M0 实现完成；0.1.1+2 诊断修复包已构建且 CI 通过；首轮真机短时反馈积极，G0 尚未全部通过。
 > 更新日期：2026-12-02。
 > 本文件描述实际完成项；设计基线见根 `README.md`。
 
@@ -47,7 +47,7 @@ M0：工程底座 + G0 验证工具。G0-1/G0-2 已有首轮真机正向反馈�
 | 全 workspace 分析 | `dart run melos analyze` | 4 包零问题（--fatal-infos --fatal-warnings） |
 | Fixture 确定性 | `dart run tool/generate_fixtures.dart --check` | 4 文件一致 |
 | Flutter 测试（本机） | 临时 pdfrx stub + `flutter test` | app 21 个、reader_pdf 3 个通过；stub 不提交 |
-| Flutter 测试（CI） | `dart run melos test`（ubuntu-latest） | 0.1.0+1 阶段 [run #3](https://github.com/GGMU2006/PDF-and-ebook-readers/actions/runs/46689288222) 通过；0.1.1+2 结果见 Actions |
+| Flutter 测试（CI） | `dart run melos test`（ubuntu-latest） | 0.1.0+1：[run #3](https://github.com/GGMU2006/PDF-and-ebook-readers/actions/runs/46689288222)；0.1.1+2：[run #6](https://github.com/GGMU2006/PDF-and-ebook-readers/actions/runs/46694770519) **通过**（app 21） |
 | 首轮真机 | 0.1.0+1 + 诊断 JSON | MatePad Air / HarmonyOS 4.2 / API 31 / 120 Hz；41 strokes / 13,965 samples；帧 p95 total 12.4 ms；主观正向；缺 pdfProbe |
 | APK | `flutter build apk --release --target-platform android-arm64` | 0.1.1+2 成功；22.8 MB；哈希见上 |
 | 推送 | `git push -u origin main` | 成功；远端随本轮提交更新 |

@@ -15,6 +15,7 @@
 | 本机 Dart 测试 | domain 30、ink 7 通过 | `dart test` |
 | 本机 Flutter 测试 | **真实依赖未执行**（Windows 缺 VS C++，pdfrx native asset 无法编译）；使用临时 stub 时 app 21 + reader_pdf 3 通过 | `flutter test` 日志 |
 | Flutter 测试（CI） | **通过**：domain 30 + ink 7 + app 19 + reader_pdf 3（0.1.0+1 阶段） | [run #3](https://github.com/GGMU2006/PDF-and-ebook-readers/actions/runs/46689288222) |
+| Flutter 测试（CI，0.1.1+2） | **通过**：domain 30 + ink 7 + app 21 + reader_pdf 3（新增遥测测试） | [run #6](https://github.com/GGMU2006/PDF-and-ebook-readers/actions/runs/46694770519) |
 | 首轮真机 APK | 0.1.0+1 / versionCode 1；23,904,090 bytes；SHA-256 `AD813FCC25023C7ABA60F30EF1AA487CB90E5D9B829222DFB1FC3DB2D6FDD077` | 用户平板实测 |
 | 修复版 APK | 0.1.1+2 / versionCode 2；23,904,094 bytes；SHA-256 `0F2B5B1A48BD1D31527FE7DAF61ABC274877D6784DA0513239FD73EC7C013752` | `flutter build apk --release --target-platform android-arm64` |
 | APK 身份 | `com.ggmu2006.pdfreader`，versionName 0.1.1 / code 2，minSdk 24，targetSdk 36，label “PDF Reader” | `aapt2 dump badging` |

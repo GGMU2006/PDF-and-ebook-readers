@@ -1,0 +1,561 @@
+import 'dart:async';
+import 'dart:math' as math;
+import 'dart:ui' as ui;
+
+import 'package:domain/domain.dart';
+import 'package:flutter/gestures.dart';
+import 'package:flutter/scheduler.dart';
+import 'package:ink/ink.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:reader_pdf/reader_pdf.dart';
+
+import 'ink_controller.dart';
+import 'telemetry.dart';
+
+/// Pointer readout shown at the bottom of the page canvas.
+final class PointerReadout {
+  const PointerReadout({
+    required this.pdfPoint,
+    required this.pressure,
+    required this.kind,
+    required this.strokeCount,
+    required this.pageIndex,
+  });
+
+  final PdfPoint pdfPoint;
+  final double pressure;
+  final PointerDeviceKind kind;
+  final int strokeCount;
+  final int pageIndex;
+}
+
+/// Renders one PDF page with an interactive ink layer.
+class PageCanvas extends StatefulWidget {
+  const PageCanvas({
+    super.key,
+    required this.pageIndex,
+    required this.pageSize,
+    required this.geometry,
+    required this.loadPageImage,
+    required this.controller,
+    required this.telemetry,
+  });
+
+  static const Key canvasKey = ValueKey<String>('g0-page-canvas');
+
+  final int pageIndex;
+
+  /// Expected display size in points (from the fixture manifest).
+  final ui.Size pageSize;
+  final PageGeometry geometry;
+
+  /// Loads a page bitmap at approximately [pixelWidth] pixels wide.
+  final Future<ui.Image> Function(int pixelWidth) loadPageImage;
+  final InkController controller;
+  final TelemetryRecorder telemetry;
+
+  @override
+  State<PageCanvas> createState() => _PageCanvasState();
+}
+
+class _PageCanvasState extends State<PageCanvas> {
+  final ValueNotifier<PointerReadout?> _readout =
+      ValueNotifier<PointerReadout?>(null);
+
+  ui.Image? _image;
+  int? _imagePage;
+  int? _requestedPixelWidth;
+  bool _loading = false;
+  String? _imageError;
+  PageFit? _fit;
+
+  int? _activePointer;
+  PointerDeviceKind? _activeKind;
+  bool _stylusInFlight = false;
+
+  @override
+  void didUpdateWidget(PageCanvas oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.pageIndex != widget.pageIndex) {
+      _activePointer = null;
+      _activeKind = null;
+      _stylusInFlight = false;
+      _image?.dispose();
+      _image = null;
+      _imagePage = null;
+      _requestedPixelWidth = null;
+      _imageError = null;
+      _loading = false;
+      _readout.value = null;
+    }
+  }
+
+  @override
+  void dispose() {
+    _image?.dispose();
+    _readout.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final viewport = Size(constraints.maxWidth, constraints.maxHeight);
+        final PageFit fit;
+        try {
+          fit = PageFit.contain(
+            viewport: viewport,
+            pageSize: widget.pageSize,
+            padding: 12,
+          );
+        } on ArgumentError {
+          return const Center(child: Text('视口过小'));
+        }
+        _fit = fit;
+        _maybeRequestImage(fit, context);
+
+        return Listener(
+          key: PageCanvas.canvasKey,
+          behavior: HitTestBehavior.opaque,
+          onPointerDown: _onPointerDown,
+          onPointerMove: _onPointerMove,
+          onPointerUp: _onPointerUp,
+          onPointerCancel: _onPointerCancel,
+          child: Stack(
+            fit: StackFit.expand,
+            children: <Widget>[
+              CustomPaint(
+                painter: _PagePainter(
+                  image: _image,
+                  fit: fit,
+                  geometry: widget.geometry,
+                  controller: widget.controller,
+                  pageIndex: widget.pageIndex,
+                ),
+              ),
+              if (_loading && _image == null)
+                const Center(child: CircularProgressIndicator()),
+              if (_imageError != null)
+                _ErrorOverlay(
+                  message: _imageError!,
+                  onRetry: () {
+                    setState(() {
+                      _imageError = null;
+                      _requestedPixelWidth = null;
+                    });
+                  },
+                ),
+              Positioned(
+                left: 12,
+                bottom: 12,
+                right: 12,
+                child: ValueListenableBuilder<PointerReadout?>(
+                  valueListenable: _readout,
+                  builder: (context, value, child) {
+                    if (value == null) {
+                      return _ReadoutText(
+                        text:
+                            '页面 ${widget.pageIndex + 1} · '
+                            '${widget.pageSize.width.toStringAsFixed(1)} × '
+                            '${widget.pageSize.height.toStringAsFixed(1)} pt',
+                      );
+                    }
+                    final point = value.pdfPoint;
+                    return _ReadoutText(
+                      text:
+                          'PDF ${point.x.toStringAsFixed(1)}, '
+                          '${point.y.toStringAsFixed(1)} pt · '
+                          'p=${value.pressure.toStringAsFixed(2)} · '
+                          '${value.kind.name} · 笔迹 ${value.strokeCount}',
+                    );
+                  },
+                ),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  void _maybeRequestImage(PageFit fit, BuildContext context) {
+    final devicePixelRatio = MediaQuery.devicePixelRatioOf(context);
+    final targetWidth = (fit.renderedSize.width * devicePixelRatio)
+        .round()
+        .clamp(1, 4096);
+    final needsImage =
+        _imageError == null &&
+        (_image == null ||
+            _imagePage != widget.pageIndex ||
+            _requestedPixelWidth == null ||
+            (_requestedPixelWidth! - targetWidth).abs() > 64);
+    if (!needsImage || _loading) return;
+    _loading = true;
+    SchedulerBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      unawaited(_loadImage(targetWidth));
+    });
+  }
+
+  Future<void> _loadImage(int pixelWidth) async {
+    final pageAtRequest = widget.pageIndex;
+    try {
+      final image = await widget.loadPageImage(pixelWidth);
+      if (!mounted || pageAtRequest != widget.pageIndex) {
+        image.dispose();
+        return;
+      }
+      setState(() {
+        _image?.dispose();
+        _image = image;
+        _imagePage = pageAtRequest;
+        _requestedPixelWidth = pixelWidth;
+        _imageError = null;
+        _loading = false;
+      });
+    } catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _imageError = error is AppFailure
+            ? '${error.code.code}: ${error.message}'
+            : '$error';
+        _loading = false;
+        _requestedPixelWidth = null;
+      });
+    }
+  }
+
+  void _onPointerDown(PointerDownEvent event) {
+    final fit = _fit;
+    if (fit == null) return;
+    final isStylus =
+        event.kind == PointerDeviceKind.stylus ||
+        event.kind == PointerDeviceKind.invertedStylus;
+    final inside = fit.containsViewPoint(event.localPosition);
+    final pdfPoint = inside ? _toPdf(event.localPosition, fit) : null;
+    final rejection = _rejectionReason(event, isStylus);
+    _logPointer(
+      phase: 'down',
+      event: event,
+      accepted: rejection == null && inside,
+      pdfPoint: pdfPoint,
+    );
+    if (rejection != null || !inside || pdfPoint == null) return;
+    if (_activePointer != null) return;
+    if (isStylus) _stylusInFlight = true;
+
+    if (widget.controller.tool == InkTool.eraser) {
+      _activePointer = event.pointer;
+      _activeKind = event.kind;
+      widget.controller.eraseAt(widget.pageIndex, pdfPoint);
+      _updateReadout(pdfPoint, event);
+      return;
+    }
+
+    _activePointer = event.pointer;
+    _activeKind = event.kind;
+    widget.controller.beginStroke(
+      pageIndex: widget.pageIndex,
+      point: pdfPoint,
+      pressure: event.pressure,
+      tiltX: _tiltX(event),
+      tiltY: _tiltY(event),
+    );
+    _updateReadout(pdfPoint, event);
+  }
+
+  void _onPointerMove(PointerMoveEvent event) {
+    final fit = _fit;
+    if (fit == null) return;
+    if (event.pointer != _activePointer) return;
+    final inside = fit.containsViewPoint(event.localPosition);
+    final pdfPoint = inside ? _toPdf(event.localPosition, fit) : null;
+    _logPointer(
+      phase: 'move',
+      event: event,
+      accepted: inside,
+      pdfPoint: pdfPoint,
+    );
+    if (pdfPoint == null) return;
+    if (widget.controller.tool == InkTool.eraser) {
+      widget.controller.eraseAt(widget.pageIndex, pdfPoint);
+    } else if (widget.controller.isDrawing) {
+      widget.controller.appendSample(
+        point: pdfPoint,
+        pressure: event.pressure,
+        tiltX: _tiltX(event),
+        tiltY: _tiltY(event),
+      );
+    }
+    _updateReadout(pdfPoint, event);
+  }
+
+  void _onPointerUp(PointerUpEvent event) {
+    _finishPointer(event, cancelled: false);
+  }
+
+  void _onPointerCancel(PointerCancelEvent event) {
+    _finishPointer(event, cancelled: true);
+  }
+
+  void _finishPointer(PointerEvent event, {required bool cancelled}) {
+    if (event.pointer != _activePointer) return;
+    _logPointer(
+      phase: cancelled ? 'cancel' : 'up',
+      event: event,
+      accepted: true,
+      pdfPoint: null,
+    );
+    if (widget.controller.tool != InkTool.eraser) {
+      if (cancelled) {
+        widget.controller.cancelStroke();
+      } else {
+        widget.controller.endStroke();
+      }
+    }
+    if (_activeKind == PointerDeviceKind.stylus ||
+        _activeKind == PointerDeviceKind.invertedStylus) {
+      _stylusInFlight = false;
+    }
+    _activePointer = null;
+    _activeKind = null;
+  }
+
+  String? _rejectionReason(PointerDownEvent event, bool isStylus) {
+    final allowed =
+        isStylus ||
+        event.kind == PointerDeviceKind.touch ||
+        event.kind == PointerDeviceKind.mouse;
+    if (!allowed) return 'device';
+    if (!isStylus && widget.controller.penOnly) return 'pen-only';
+    if (!isStylus && _stylusInFlight) return 'palm';
+    return null;
+  }
+
+  PdfPoint _toPdf(Offset localPosition, PageFit fit) {
+    final display = fit.viewToDisplay(localPosition);
+    final user = widget.geometry.toUser(PdfPoint(display.dx, display.dy));
+    return widget.geometry.clampToPage(user);
+  }
+
+  void _updateReadout(PdfPoint point, PointerEvent event) {
+    _readout.value = PointerReadout(
+      pdfPoint: point,
+      pressure: event.pressure,
+      kind: event.kind,
+      strokeCount: widget.controller.totalStrokes,
+      pageIndex: widget.pageIndex,
+    );
+  }
+
+  void _logPointer({
+    required String phase,
+    required PointerEvent event,
+    required bool accepted,
+    required PdfPoint? pdfPoint,
+  }) {
+    widget.telemetry.recordPointer(
+      PointerLogEntry(
+        timestampMs: widget.telemetry.uptimeMs,
+        phase: phase,
+        kind: event.kind.name,
+        accepted: accepted,
+        pressure: event.pressure,
+        tilt: event.tilt,
+        orientation: event.orientation,
+        buttons: event.buttons,
+        viewPoint: event.localPosition,
+        pageIndex: widget.pageIndex,
+        pdfPoint: pdfPoint,
+      ),
+    );
+  }
+
+  double _tiltX(PointerEvent event) {
+    return event.tilt * math.cos(event.orientation);
+  }
+
+  double _tiltY(PointerEvent event) {
+    return event.tilt * math.sin(event.orientation);
+  }
+}
+
+class _ReadoutText extends StatelessWidget {
+  const _ReadoutText({required this.text});
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    return IgnorePointer(
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+        decoration: BoxDecoration(
+          color: Theme.of(context).colorScheme.surface.withValues(alpha: 0.88),
+          borderRadius: BorderRadius.circular(8),
+          border: Border.all(
+            color: Theme.of(context).colorScheme.outlineVariant,
+          ),
+        ),
+        child: Text(
+          text,
+          maxLines: 2,
+          overflow: TextOverflow.ellipsis,
+          style: Theme.of(context).textTheme.bodySmall,
+        ),
+      ),
+    );
+  }
+}
+
+class _ErrorOverlay extends StatelessWidget {
+  const _ErrorOverlay({required this.message, required this.onRetry});
+
+  final String message;
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    return ColoredBox(
+      color: Theme.of(context).colorScheme.surface.withValues(alpha: 0.92),
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 420),
+          child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: <Widget>[
+                Icon(
+                  Icons.error_outline,
+                  color: Theme.of(context).colorScheme.error,
+                  size: 32,
+                ),
+                const SizedBox(height: 8),
+                Text('页面渲染失败', style: Theme.of(context).textTheme.titleMedium),
+                const SizedBox(height: 8),
+                Text(message, textAlign: TextAlign.center),
+                const SizedBox(height: 16),
+                FilledButton(onPressed: onRetry, child: const Text('重试')),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _PagePainter extends CustomPainter {
+  _PagePainter({
+    required this.image,
+    required this.fit,
+    required this.geometry,
+    required this.controller,
+    required this.pageIndex,
+  }) : super(repaint: controller);
+
+  final ui.Image? image;
+  final PageFit fit;
+  final PageGeometry geometry;
+  final InkController controller;
+  final int pageIndex;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final background = Paint()..color = const Color(0xFFE9E7E2);
+    canvas.drawRect(Offset.zero & size, background);
+
+    final pageRect = fit.displayRect;
+    final shadow = Paint()
+      ..color = const Color(0x33000000)
+      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 8);
+    canvas.drawRect(pageRect.shift(const Offset(0, 3)), shadow);
+
+    final pageBackground = Paint()..color = const Color(0xFFFFFFFF);
+    canvas.drawRect(pageRect, pageBackground);
+    if (image != null) {
+      canvas.drawImageRect(
+        image!,
+        Rect.fromLTWH(0, 0, image!.width.toDouble(), image!.height.toDouble()),
+        pageRect,
+        Paint()..filterQuality = FilterQuality.medium,
+      );
+    }
+
+    canvas.save();
+    canvas.clipRect(pageRect);
+    for (final stroke in controller.strokesForPage(pageIndex)) {
+      _paintSamples(canvas, stroke.brush, stroke.samples);
+    }
+    if (controller.activePageIndex == pageIndex) {
+      _paintSamples(
+        canvas,
+        controller.activeBrush ?? Brush.pen(),
+        controller.activeSamples,
+      );
+    }
+    canvas.restore();
+
+    canvas.drawRect(
+      pageRect,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1
+        ..color = const Color(0x22000000),
+    );
+  }
+
+  void _paintSamples(Canvas canvas, Brush brush, List<StrokeSample> samples) {
+    if (samples.isEmpty) return;
+    final baseColor = Color(brush.argbColor);
+    final alpha = (brush.opacity * ((brush.argbColor >> 24) & 0xFF) / 255)
+        .clamp(0.0, 1.0)
+        .toDouble();
+    final paint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round
+      ..color = baseColor.withValues(alpha: alpha)
+      ..isAntiAlias = true;
+    if (samples.length == 1) {
+      final point = _viewPoint(samples.single.point);
+      paint.style = PaintingStyle.fill;
+      canvas.drawCircle(
+        point,
+        math.max(0.5, brush.widthPt * fit.scale / 2),
+        paint,
+      );
+      return;
+    }
+    for (var index = 1; index < samples.length; index++) {
+      final previous = samples[index - 1];
+      final current = samples[index];
+      final pressure = (previous.pressure + current.pressure) / 2;
+      paint.strokeWidth = math.max(
+        0.5,
+        brush.widthPt * pressureWidthFactor(pressure) * fit.scale,
+      );
+      canvas.drawLine(
+        _viewPoint(previous.point),
+        _viewPoint(current.point),
+        paint,
+      );
+    }
+  }
+
+  Offset _viewPoint(PdfPoint userPoint) {
+    final display = geometry.toDisplay(userPoint);
+    return fit.displayToView(Offset(display.x, display.y));
+  }
+
+  @override
+  bool shouldRepaint(covariant _PagePainter oldDelegate) {
+    return oldDelegate.image != image ||
+        oldDelegate.fit.scale != fit.scale ||
+        oldDelegate.fit.left != fit.left ||
+        oldDelegate.fit.top != fit.top ||
+        oldDelegate.pageIndex != pageIndex;
+  }
+}

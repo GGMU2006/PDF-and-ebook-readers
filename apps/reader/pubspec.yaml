@@ -1,0 +1,29 @@
+name: pdfreader
+description: "PDF and ebook reader with pressure-sensitive ink notes (M0 G0 harness)."
+publish_to: 'none'
+version: 0.1.0+1
+
+environment:
+  sdk: ^3.14.0
+
+resolution: workspace
+
+dependencies:
+  flutter:
+    sdk: flutter
+  material_ui: ^1.1.0
+  device_info_plus: ^13.3.0
+  path_provider: ^2.1.6
+  domain: ^0.1.0
+  ink: ^0.1.0
+  reader_pdf: ^0.1.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/fixtures/

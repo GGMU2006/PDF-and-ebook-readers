@@ -1,0 +1,137 @@
+import 'package:domain/domain.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:ink/ink.dart';
+import 'package:pdfreader/src/ink_controller.dart';
+
+const String _documentVersionId = '6f0c2f5e-8a4d-4f7b-9d3e-2b1a4c5d6e7f';
+
+InkController _controller({void Function(Stroke)? onStroke}) {
+  return InkController(
+    documentVersionId: _documentVersionId,
+    pageCount: 3,
+    onStrokeCommitted: onStroke,
+  );
+}
+
+void _draw(InkController controller, int pageIndex) {
+  controller.beginStroke(
+    pageIndex: pageIndex,
+    point: const PdfPoint(100, 100),
+    pressure: 0.5,
+  );
+  controller.appendSample(point: const PdfPoint(120, 110), pressure: 0.7);
+  controller.endStroke();
+}
+
+void main() {
+  test('commits a stroke with samples and calls the callback', () {
+    Stroke? committed;
+    final controller = _controller(onStroke: (stroke) => committed = stroke);
+    _draw(controller, 0);
+    expect(controller.totalStrokes, 1);
+    final stroke = controller.strokesForPage(0).single;
+    expect(stroke.samples, hasLength(2));
+    expect(committed?.strokeId, stroke.strokeId);
+    expect(stroke.documentVersionId, _documentVersionId);
+  });
+
+  test('a tap becomes a two-sample dot', () {
+    final controller = _controller();
+    controller.beginStroke(
+      pageIndex: 0,
+      point: const PdfPoint(10, 20),
+      pressure: 0.4,
+    );
+    controller.endStroke();
+    expect(controller.strokesForPage(0).single.samples, hasLength(2));
+  });
+
+  test('undo/redo works per page and does not affect another page', () {
+    final controller = _controller();
+    _draw(controller, 0);
+    _draw(controller, 1);
+    expect(controller.totalStrokes, 2);
+
+    controller.undo();
+    expect(controller.strokesForPage(1), isEmpty);
+    expect(controller.strokesForPage(0), hasLength(1));
+
+    controller.undo();
+    expect(controller.totalStrokes, 0);
+
+    controller.redo();
+    controller.redo();
+    expect(controller.strokesForPage(0), hasLength(1));
+    expect(controller.strokesForPage(1), hasLength(1));
+  });
+
+  test('new edit clears the redo stack', () {
+    final controller = _controller();
+    _draw(controller, 0);
+    controller.undo();
+    expect(controller.canRedo, isTrue);
+    _draw(controller, 0);
+    expect(controller.canRedo, isFalse);
+  });
+
+  test('eraser removes the topmost hit stroke and undo restores it', () {
+    final controller = _controller();
+    _draw(controller, 0);
+    expect(controller.eraseAt(0, const PdfPoint(1000, 1000)), isFalse);
+    expect(controller.eraseAt(0, const PdfPoint(110, 105)), isTrue);
+    expect(controller.strokesForPage(0), isEmpty);
+    controller.undo();
+    expect(controller.strokesForPage(0), hasLength(1));
+  });
+
+  test('clear page is undoable', () {
+    final controller = _controller();
+    _draw(controller, 0);
+    _draw(controller, 1);
+    controller.clearPage(0);
+    expect(controller.strokesForPage(0), isEmpty);
+    expect(controller.strokesForPage(1), hasLength(1));
+    controller.undo();
+    expect(controller.strokesForPage(0), hasLength(1));
+  });
+
+  test('changing page cancels the active stroke', () {
+    final controller = _controller();
+    controller.beginStroke(
+      pageIndex: 0,
+      point: const PdfPoint(1, 2),
+      pressure: 0.5,
+    );
+    expect(controller.isDrawing, isTrue);
+    controller.setCurrentPage(1);
+    expect(controller.isDrawing, isFalse);
+    expect(controller.totalStrokes, 0);
+    expect(controller.currentPage, 1);
+  });
+
+  test('pen-only and tool state are settable', () {
+    final controller = _controller();
+    expect(controller.penOnly, isTrue);
+    controller.setPenOnly(false);
+    expect(controller.penOnly, isFalse);
+    controller.setTool(InkTool.highlighter);
+    expect(controller.tool, InkTool.highlighter);
+    _draw(controller, 0);
+    expect(
+      controller.strokesForPage(0).single.brush.kind,
+      BrushKind.highlighter,
+    );
+  });
+
+  test('rejects out-of-range page indices', () {
+    final controller = _controller();
+    expect(
+      () => controller.beginStroke(
+        pageIndex: 99,
+        point: const PdfPoint(1, 2),
+        pressure: 0.5,
+      ),
+      throwsRangeError,
+    );
+  });
+}

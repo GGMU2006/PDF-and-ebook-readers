@@ -4,6 +4,8 @@ enum FailureCode {
   pdfOpen('E_PDF_OPEN'),
   pdfRender('E_PDF_RENDER'),
   diagSave('E_DIAG_SAVE'),
+  storage('E_STORAGE'),
+  fileMissing('E_FILE_MISSING'),
   pluginUnavailable('E_PLUGIN_UNAVAILABLE'),
   invalidArgument('E_INVALID_ARGUMENT');
 

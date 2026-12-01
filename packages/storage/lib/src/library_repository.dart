@@ -1,0 +1,310 @@
+import 'dart:io';
+
+import 'package:crypto/crypto.dart';
+import 'package:domain/domain.dart';
+import 'package:drift/drift.dart';
+import 'package:path/path.dart' as p;
+import 'package:path_provider/path_provider.dart';
+
+import 'reader_database.dart';
+
+/// A library row joined with its current version and reading state.
+final class LibraryEntry {
+  const LibraryEntry({
+    required this.documentId,
+    required this.versionId,
+    required this.title,
+    required this.format,
+    required this.pageCount,
+    required this.sizeBytes,
+    required this.sha256,
+    required this.storedPath,
+    required this.filePath,
+    required this.importedAt,
+    required this.updatedAt,
+    required this.lastPageIndex,
+  });
+
+  final String documentId;
+  final String versionId;
+  final String title;
+  final String format;
+  final int pageCount;
+  final int sizeBytes;
+  final String sha256;
+  final String storedPath;
+  final String filePath;
+  final DateTime importedAt;
+  final DateTime updatedAt;
+  final int lastPageIndex;
+}
+
+/// Storage operations needed by the library UI; fakeable in widget tests.
+abstract interface class LibraryRepository {
+  Future<List<LibraryEntry>> listDocuments();
+
+  /// Copies [sourceFile] into the managed library and creates a version row.
+  /// The same content hash is never imported twice.
+  Future<LibraryEntry> importPdf({
+    required File sourceFile,
+    required String title,
+    required int pageCount,
+  });
+
+  Future<int?> lastPageFor(String documentVersionId);
+
+  Future<void> saveReadingState(String documentVersionId, int pageIndex);
+
+  Future<void> close();
+}
+
+/// Drift implementation. Files live under [libraryRoot]; DB rows store the
+/// relative file name so moving the app data directory does not corrupt links.
+final class DriftLibraryRepository implements LibraryRepository {
+  DriftLibraryRepository({
+    required this.database,
+    required this.libraryRoot,
+    DateTime Function()? clock,
+    this.importerVersion = 'm1',
+  }) : _clock = clock ?? DateTime.now;
+
+  factory DriftLibraryRepository.forTesting({
+    required ReaderDatabase database,
+    required Directory libraryRoot,
+    DateTime Function()? clock,
+  }) {
+    return DriftLibraryRepository(
+      database: database,
+      libraryRoot: libraryRoot,
+      clock: clock,
+    );
+  }
+
+  static Future<DriftLibraryRepository> openDefault() async {
+    final documents = await getApplicationDocumentsDirectory();
+    final root = Directory(p.join(documents.path, 'library'));
+    await root.create(recursive: true);
+    return DriftLibraryRepository(
+      database: ReaderDatabase.open(),
+      libraryRoot: root,
+    );
+  }
+
+  final ReaderDatabase database;
+  final Directory libraryRoot;
+  final String importerVersion;
+  final DateTime Function() _clock;
+
+  @override
+  Future<List<LibraryEntry>> listDocuments() async {
+    final docs = await (database.select(
+      database.documents,
+    )..orderBy([(table) => OrderingTerm.desc(table.updatedAt)])).get();
+    final entries = <LibraryEntry>[];
+    for (final document in docs) {
+      final version =
+          await (database.select(database.documentVersions)
+                ..where((table) => table.documentId.equals(document.id))
+                ..orderBy([(table) => OrderingTerm.desc(table.createdAt)])
+                ..limit(1))
+              .getSingleOrNull();
+      if (version != null) {
+        entries.add(await _entryForVersion(version));
+      }
+    }
+    return entries;
+  }
+
+  @override
+  Future<LibraryEntry> importPdf({
+    required File sourceFile,
+    required String title,
+    required int pageCount,
+  }) async {
+    if (!await sourceFile.exists()) {
+      throw const AppFailure(FailureCode.invalidArgument, '要导入的 PDF 不存在');
+    }
+    if (pageCount <= 0) {
+      throw const AppFailure(FailureCode.invalidArgument, 'PDF 页数无效');
+    }
+    final normalizedTitle = title.trim().isEmpty ? '未命名 PDF' : title.trim();
+    final sourceSize = await sourceFile.length();
+    final sha256Hex = await _sha256OfFile(sourceFile);
+
+    final existing =
+        await (database.select(database.documentVersions)
+              ..where((table) => table.sha256.equals(sha256Hex))
+              ..limit(1))
+            .getSingleOrNull();
+    if (existing != null) {
+      return await _entryForVersion(existing);
+    }
+
+    await libraryRoot.create(recursive: true);
+    final tempFile = File(
+      p.join(libraryRoot.path, '.import-${newEntityId()}.tmp'),
+    );
+    final storedPath = '$sha256Hex.pdf';
+    final finalFile = File(p.join(libraryRoot.path, storedPath));
+    var createdFile = false;
+    var committed = false;
+    try {
+      await sourceFile.copy(tempFile.path);
+      final copiedSize = await tempFile.length();
+      if (copiedSize != sourceSize) {
+        throw const AppFailure(
+          FailureCode.invalidArgument,
+          '导入时文件大小不一致，可能已被修改',
+        );
+      }
+      final copiedHash = await _sha256OfFile(tempFile);
+      if (copiedHash != sha256Hex) {
+        throw const AppFailure(
+          FailureCode.invalidArgument,
+          '导入时文件内容哈希不一致，可能已被修改',
+        );
+      }
+      if (await finalFile.exists()) {
+        await tempFile.delete();
+      } else {
+        await tempFile.rename(finalFile.path);
+        createdFile = true;
+      }
+
+      final now = _clock();
+      final documentId = newEntityId();
+      final versionId = newEntityId();
+      await database.transaction(() async {
+        await database
+            .into(database.documents)
+            .insert(
+              DocumentsCompanion.insert(
+                id: documentId,
+                title: normalizedTitle,
+                format: 'pdf',
+                createdAt: now,
+                updatedAt: now,
+              ),
+            );
+        await database
+            .into(database.documentVersions)
+            .insert(
+              DocumentVersionsCompanion.insert(
+                id: versionId,
+                documentId: documentId,
+                sha256: sha256Hex,
+                sizeBytes: sourceSize,
+                format: 'pdf',
+                pageCount: pageCount,
+                storedPath: storedPath,
+                importerVersion: importerVersion,
+                createdAt: now,
+              ),
+            );
+        await database
+            .into(database.libraryAssets)
+            .insert(
+              LibraryAssetsCompanion.insert(
+                id: newEntityId(),
+                sha256: sha256Hex,
+                relativePath: 'library/$storedPath',
+                mediaType: 'application/pdf',
+                sizeBytes: sourceSize,
+                createdAt: now,
+              ),
+            );
+      });
+      committed = true;
+      final version = await (database.select(
+        database.documentVersions,
+      )..where((table) => table.id.equals(versionId))).getSingle();
+      return await _entryForVersion(version);
+    } catch (error) {
+      if (!committed && createdFile && await finalFile.exists()) {
+        await finalFile.delete();
+      }
+      if (await tempFile.exists()) {
+        await tempFile.delete();
+      }
+      if (error is AppFailure) rethrow;
+      throw AppFailure(
+        FailureCode.invalidArgument,
+        '导入 PDF 失败：$error',
+        cause: error,
+      );
+    }
+  }
+
+  @override
+  Future<int?> lastPageFor(String documentVersionId) async {
+    final state =
+        await (database.select(database.readingStates)..where(
+              (table) => table.documentVersionId.equals(documentVersionId),
+            ))
+            .getSingleOrNull();
+    return state?.pageIndex;
+  }
+
+  @override
+  Future<void> saveReadingState(String documentVersionId, int pageIndex) async {
+    if (pageIndex < 0) {
+      throw const AppFailure(FailureCode.invalidArgument, '阅读页索引不能为负');
+    }
+    final version = await (database.select(
+      database.documentVersions,
+    )..where((table) => table.id.equals(documentVersionId))).getSingleOrNull();
+    if (version == null) {
+      throw const AppFailure(FailureCode.invalidArgument, '文档版本不存在');
+    }
+    final now = _clock();
+    await database.transaction(() async {
+      await database
+          .into(database.readingStates)
+          .insertOnConflictUpdate(
+            ReadingStatesCompanion.insert(
+              documentVersionId: documentVersionId,
+              pageIndex: pageIndex,
+              updatedAt: now,
+            ),
+          );
+      await (database.update(database.documents)
+            ..where((table) => table.id.equals(version.documentId)))
+          .write(DocumentsCompanion(updatedAt: Value<DateTime>(now)));
+    });
+  }
+
+  Future<LibraryEntry> _entryForVersion(DocumentVersion version) async {
+    final document = await (database.select(
+      database.documents,
+    )..where((table) => table.id.equals(version.documentId))).getSingleOrNull();
+    if (document == null) {
+      throw const AppFailure(FailureCode.invalidArgument, '文档记录缺失');
+    }
+    final state =
+        await (database.select(database.readingStates)
+              ..where((table) => table.documentVersionId.equals(version.id)))
+            .getSingleOrNull();
+    return LibraryEntry(
+      documentId: document.id,
+      versionId: version.id,
+      title: document.title,
+      format: document.format,
+      pageCount: version.pageCount,
+      sizeBytes: version.sizeBytes,
+      sha256: version.sha256,
+      storedPath: version.storedPath,
+      filePath: p.join(libraryRoot.path, version.storedPath),
+      importedAt: version.createdAt,
+      updatedAt: document.updatedAt,
+      lastPageIndex: state?.pageIndex ?? 0,
+    );
+  }
+
+  @override
+  Future<void> close() => database.close();
+
+  Future<String> _sha256OfFile(File file) async {
+    final digest = await sha256.bind(file.openRead()).first;
+    return digest.toString();
+  }
+}

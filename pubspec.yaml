@@ -8,6 +8,7 @@ workspace:
   - packages/domain
   - packages/ink
   - packages/reader_pdf
+  - packages/storage
   - apps/reader
 
 dev_dependencies:

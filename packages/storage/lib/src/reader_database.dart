@@ -45,6 +45,33 @@ class LibraryAssets extends Table {
   Set<Column<Object>> get primaryKey => <Column<Object>>{id};
 }
 
+/// PDF user-space geometry for one page, captured at import time.
+///
+/// Coordinates are PDF points; [PageGeometries.userUnit] is currently assumed
+/// to be 1 because PDFium exposes no public UserUnit getter.
+@DataClassName('PageGeometryRow')
+class PageGeometries extends Table {
+  TextColumn get documentVersionId =>
+      text().references(DocumentVersions, #id, onDelete: KeyAction.cascade)();
+  IntColumn get pageIndex => integer()();
+  RealColumn get mediaLeft => real()();
+  RealColumn get mediaBottom => real()();
+  RealColumn get mediaRight => real()();
+  RealColumn get mediaTop => real()();
+  RealColumn get cropLeft => real()();
+  RealColumn get cropBottom => real()();
+  RealColumn get cropRight => real()();
+  RealColumn get cropTop => real()();
+  IntColumn get rotationDegrees => integer()();
+  RealColumn get userUnit => real()();
+
+  @override
+  Set<Column<Object>> get primaryKey => <Column<Object>>{
+    documentVersionId,
+    pageIndex,
+  };
+}
+
 /// Last semantic reading position for one document version.
 class ReadingStates extends Table {
   TextColumn get documentVersionId =>
@@ -57,7 +84,13 @@ class ReadingStates extends Table {
 }
 
 @DriftDatabase(
-  tables: <Type>[Documents, DocumentVersions, LibraryAssets, ReadingStates],
+  tables: <Type>[
+    Documents,
+    DocumentVersions,
+    LibraryAssets,
+    PageGeometries,
+    ReadingStates,
+  ],
 )
 class ReaderDatabase extends _$ReaderDatabase {
   ReaderDatabase(super.executor);
@@ -66,10 +99,18 @@ class ReaderDatabase extends _$ReaderDatabase {
   ReaderDatabase.open() : super(driftDatabase(name: 'reader'));
 
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => 2;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
+    onCreate: (m) async {
+      await m.createAll();
+    },
+    onUpgrade: (m, from, to) async {
+      if (from < 2) {
+        await m.createTable(pageGeometries);
+      }
+    },
     beforeOpen: (details) async {
       await customStatement('PRAGMA foreign_keys = ON');
     },

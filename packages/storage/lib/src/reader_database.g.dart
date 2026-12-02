@@ -1342,6 +1342,738 @@ class LibraryAssetsCompanion extends UpdateCompanion<LibraryAsset> {
   }
 }
 
+class $PageGeometriesTable extends PageGeometries
+    with TableInfo<$PageGeometriesTable, PageGeometryRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $PageGeometriesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _documentVersionIdMeta = const VerificationMeta(
+    'documentVersionId',
+  );
+  @override
+  late final GeneratedColumn<String> documentVersionId =
+      GeneratedColumn<String>(
+        'document_version_id',
+        aliasedName,
+        false,
+        type: DriftSqlType.string,
+        requiredDuringInsert: true,
+        defaultConstraints: GeneratedColumn.constraintIsAlways(
+          'REFERENCES document_versions (id) ON DELETE CASCADE',
+        ),
+      );
+  static const VerificationMeta _pageIndexMeta = const VerificationMeta(
+    'pageIndex',
+  );
+  @override
+  late final GeneratedColumn<int> pageIndex = GeneratedColumn<int>(
+    'page_index',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _mediaLeftMeta = const VerificationMeta(
+    'mediaLeft',
+  );
+  @override
+  late final GeneratedColumn<double> mediaLeft = GeneratedColumn<double>(
+    'media_left',
+    aliasedName,
+    false,
+    type: DriftSqlType.double,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _mediaBottomMeta = const VerificationMeta(
+    'mediaBottom',
+  );
+  @override
+  late final GeneratedColumn<double> mediaBottom = GeneratedColumn<double>(
+    'media_bottom',
+    aliasedName,
+    false,
+    type: DriftSqlType.double,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _mediaRightMeta = const VerificationMeta(
+    'mediaRight',
+  );
+  @override
+  late final GeneratedColumn<double> mediaRight = GeneratedColumn<double>(
+    'media_right',
+    aliasedName,
+    false,
+    type: DriftSqlType.double,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _mediaTopMeta = const VerificationMeta(
+    'mediaTop',
+  );
+  @override
+  late final GeneratedColumn<double> mediaTop = GeneratedColumn<double>(
+    'media_top',
+    aliasedName,
+    false,
+    type: DriftSqlType.double,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _cropLeftMeta = const VerificationMeta(
+    'cropLeft',
+  );
+  @override
+  late final GeneratedColumn<double> cropLeft = GeneratedColumn<double>(
+    'crop_left',
+    aliasedName,
+    false,
+    type: DriftSqlType.double,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _cropBottomMeta = const VerificationMeta(
+    'cropBottom',
+  );
+  @override
+  late final GeneratedColumn<double> cropBottom = GeneratedColumn<double>(
+    'crop_bottom',
+    aliasedName,
+    false,
+    type: DriftSqlType.double,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _cropRightMeta = const VerificationMeta(
+    'cropRight',
+  );
+  @override
+  late final GeneratedColumn<double> cropRight = GeneratedColumn<double>(
+    'crop_right',
+    aliasedName,
+    false,
+    type: DriftSqlType.double,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _cropTopMeta = const VerificationMeta(
+    'cropTop',
+  );
+  @override
+  late final GeneratedColumn<double> cropTop = GeneratedColumn<double>(
+    'crop_top',
+    aliasedName,
+    false,
+    type: DriftSqlType.double,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _rotationDegreesMeta = const VerificationMeta(
+    'rotationDegrees',
+  );
+  @override
+  late final GeneratedColumn<int> rotationDegrees = GeneratedColumn<int>(
+    'rotation_degrees',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _userUnitMeta = const VerificationMeta(
+    'userUnit',
+  );
+  @override
+  late final GeneratedColumn<double> userUnit = GeneratedColumn<double>(
+    'user_unit',
+    aliasedName,
+    false,
+    type: DriftSqlType.double,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    documentVersionId,
+    pageIndex,
+    mediaLeft,
+    mediaBottom,
+    mediaRight,
+    mediaTop,
+    cropLeft,
+    cropBottom,
+    cropRight,
+    cropTop,
+    rotationDegrees,
+    userUnit,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'page_geometries';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<PageGeometryRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('document_version_id')) {
+      context.handle(
+        _documentVersionIdMeta,
+        documentVersionId.isAcceptableOrUnknown(
+          data['document_version_id']!,
+          _documentVersionIdMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_documentVersionIdMeta);
+    }
+    if (data.containsKey('page_index')) {
+      context.handle(
+        _pageIndexMeta,
+        pageIndex.isAcceptableOrUnknown(data['page_index']!, _pageIndexMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_pageIndexMeta);
+    }
+    if (data.containsKey('media_left')) {
+      context.handle(
+        _mediaLeftMeta,
+        mediaLeft.isAcceptableOrUnknown(data['media_left']!, _mediaLeftMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_mediaLeftMeta);
+    }
+    if (data.containsKey('media_bottom')) {
+      context.handle(
+        _mediaBottomMeta,
+        mediaBottom.isAcceptableOrUnknown(
+          data['media_bottom']!,
+          _mediaBottomMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_mediaBottomMeta);
+    }
+    if (data.containsKey('media_right')) {
+      context.handle(
+        _mediaRightMeta,
+        mediaRight.isAcceptableOrUnknown(data['media_right']!, _mediaRightMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_mediaRightMeta);
+    }
+    if (data.containsKey('media_top')) {
+      context.handle(
+        _mediaTopMeta,
+        mediaTop.isAcceptableOrUnknown(data['media_top']!, _mediaTopMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_mediaTopMeta);
+    }
+    if (data.containsKey('crop_left')) {
+      context.handle(
+        _cropLeftMeta,
+        cropLeft.isAcceptableOrUnknown(data['crop_left']!, _cropLeftMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_cropLeftMeta);
+    }
+    if (data.containsKey('crop_bottom')) {
+      context.handle(
+        _cropBottomMeta,
+        cropBottom.isAcceptableOrUnknown(data['crop_bottom']!, _cropBottomMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_cropBottomMeta);
+    }
+    if (data.containsKey('crop_right')) {
+      context.handle(
+        _cropRightMeta,
+        cropRight.isAcceptableOrUnknown(data['crop_right']!, _cropRightMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_cropRightMeta);
+    }
+    if (data.containsKey('crop_top')) {
+      context.handle(
+        _cropTopMeta,
+        cropTop.isAcceptableOrUnknown(data['crop_top']!, _cropTopMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_cropTopMeta);
+    }
+    if (data.containsKey('rotation_degrees')) {
+      context.handle(
+        _rotationDegreesMeta,
+        rotationDegrees.isAcceptableOrUnknown(
+          data['rotation_degrees']!,
+          _rotationDegreesMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_rotationDegreesMeta);
+    }
+    if (data.containsKey('user_unit')) {
+      context.handle(
+        _userUnitMeta,
+        userUnit.isAcceptableOrUnknown(data['user_unit']!, _userUnitMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_userUnitMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {documentVersionId, pageIndex};
+  @override
+  PageGeometryRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return PageGeometryRow(
+      documentVersionId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}document_version_id'],
+      )!,
+      pageIndex: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}page_index'],
+      )!,
+      mediaLeft: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}media_left'],
+      )!,
+      mediaBottom: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}media_bottom'],
+      )!,
+      mediaRight: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}media_right'],
+      )!,
+      mediaTop: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}media_top'],
+      )!,
+      cropLeft: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}crop_left'],
+      )!,
+      cropBottom: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}crop_bottom'],
+      )!,
+      cropRight: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}crop_right'],
+      )!,
+      cropTop: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}crop_top'],
+      )!,
+      rotationDegrees: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}rotation_degrees'],
+      )!,
+      userUnit: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}user_unit'],
+      )!,
+    );
+  }
+
+  @override
+  $PageGeometriesTable createAlias(String alias) {
+    return $PageGeometriesTable(attachedDatabase, alias);
+  }
+}
+
+class PageGeometryRow extends DataClass implements Insertable<PageGeometryRow> {
+  final String documentVersionId;
+  final int pageIndex;
+  final double mediaLeft;
+  final double mediaBottom;
+  final double mediaRight;
+  final double mediaTop;
+  final double cropLeft;
+  final double cropBottom;
+  final double cropRight;
+  final double cropTop;
+  final int rotationDegrees;
+  final double userUnit;
+  const PageGeometryRow({
+    required this.documentVersionId,
+    required this.pageIndex,
+    required this.mediaLeft,
+    required this.mediaBottom,
+    required this.mediaRight,
+    required this.mediaTop,
+    required this.cropLeft,
+    required this.cropBottom,
+    required this.cropRight,
+    required this.cropTop,
+    required this.rotationDegrees,
+    required this.userUnit,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['document_version_id'] = Variable<String>(documentVersionId);
+    map['page_index'] = Variable<int>(pageIndex);
+    map['media_left'] = Variable<double>(mediaLeft);
+    map['media_bottom'] = Variable<double>(mediaBottom);
+    map['media_right'] = Variable<double>(mediaRight);
+    map['media_top'] = Variable<double>(mediaTop);
+    map['crop_left'] = Variable<double>(cropLeft);
+    map['crop_bottom'] = Variable<double>(cropBottom);
+    map['crop_right'] = Variable<double>(cropRight);
+    map['crop_top'] = Variable<double>(cropTop);
+    map['rotation_degrees'] = Variable<int>(rotationDegrees);
+    map['user_unit'] = Variable<double>(userUnit);
+    return map;
+  }
+
+  PageGeometriesCompanion toCompanion(bool nullToAbsent) {
+    return PageGeometriesCompanion(
+      documentVersionId: Value(documentVersionId),
+      pageIndex: Value(pageIndex),
+      mediaLeft: Value(mediaLeft),
+      mediaBottom: Value(mediaBottom),
+      mediaRight: Value(mediaRight),
+      mediaTop: Value(mediaTop),
+      cropLeft: Value(cropLeft),
+      cropBottom: Value(cropBottom),
+      cropRight: Value(cropRight),
+      cropTop: Value(cropTop),
+      rotationDegrees: Value(rotationDegrees),
+      userUnit: Value(userUnit),
+    );
+  }
+
+  factory PageGeometryRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return PageGeometryRow(
+      documentVersionId: serializer.fromJson<String>(json['documentVersionId']),
+      pageIndex: serializer.fromJson<int>(json['pageIndex']),
+      mediaLeft: serializer.fromJson<double>(json['mediaLeft']),
+      mediaBottom: serializer.fromJson<double>(json['mediaBottom']),
+      mediaRight: serializer.fromJson<double>(json['mediaRight']),
+      mediaTop: serializer.fromJson<double>(json['mediaTop']),
+      cropLeft: serializer.fromJson<double>(json['cropLeft']),
+      cropBottom: serializer.fromJson<double>(json['cropBottom']),
+      cropRight: serializer.fromJson<double>(json['cropRight']),
+      cropTop: serializer.fromJson<double>(json['cropTop']),
+      rotationDegrees: serializer.fromJson<int>(json['rotationDegrees']),
+      userUnit: serializer.fromJson<double>(json['userUnit']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'documentVersionId': serializer.toJson<String>(documentVersionId),
+      'pageIndex': serializer.toJson<int>(pageIndex),
+      'mediaLeft': serializer.toJson<double>(mediaLeft),
+      'mediaBottom': serializer.toJson<double>(mediaBottom),
+      'mediaRight': serializer.toJson<double>(mediaRight),
+      'mediaTop': serializer.toJson<double>(mediaTop),
+      'cropLeft': serializer.toJson<double>(cropLeft),
+      'cropBottom': serializer.toJson<double>(cropBottom),
+      'cropRight': serializer.toJson<double>(cropRight),
+      'cropTop': serializer.toJson<double>(cropTop),
+      'rotationDegrees': serializer.toJson<int>(rotationDegrees),
+      'userUnit': serializer.toJson<double>(userUnit),
+    };
+  }
+
+  PageGeometryRow copyWith({
+    String? documentVersionId,
+    int? pageIndex,
+    double? mediaLeft,
+    double? mediaBottom,
+    double? mediaRight,
+    double? mediaTop,
+    double? cropLeft,
+    double? cropBottom,
+    double? cropRight,
+    double? cropTop,
+    int? rotationDegrees,
+    double? userUnit,
+  }) => PageGeometryRow(
+    documentVersionId: documentVersionId ?? this.documentVersionId,
+    pageIndex: pageIndex ?? this.pageIndex,
+    mediaLeft: mediaLeft ?? this.mediaLeft,
+    mediaBottom: mediaBottom ?? this.mediaBottom,
+    mediaRight: mediaRight ?? this.mediaRight,
+    mediaTop: mediaTop ?? this.mediaTop,
+    cropLeft: cropLeft ?? this.cropLeft,
+    cropBottom: cropBottom ?? this.cropBottom,
+    cropRight: cropRight ?? this.cropRight,
+    cropTop: cropTop ?? this.cropTop,
+    rotationDegrees: rotationDegrees ?? this.rotationDegrees,
+    userUnit: userUnit ?? this.userUnit,
+  );
+  PageGeometryRow copyWithCompanion(PageGeometriesCompanion data) {
+    return PageGeometryRow(
+      documentVersionId: data.documentVersionId.present
+          ? data.documentVersionId.value
+          : this.documentVersionId,
+      pageIndex: data.pageIndex.present ? data.pageIndex.value : this.pageIndex,
+      mediaLeft: data.mediaLeft.present ? data.mediaLeft.value : this.mediaLeft,
+      mediaBottom: data.mediaBottom.present
+          ? data.mediaBottom.value
+          : this.mediaBottom,
+      mediaRight: data.mediaRight.present
+          ? data.mediaRight.value
+          : this.mediaRight,
+      mediaTop: data.mediaTop.present ? data.mediaTop.value : this.mediaTop,
+      cropLeft: data.cropLeft.present ? data.cropLeft.value : this.cropLeft,
+      cropBottom: data.cropBottom.present
+          ? data.cropBottom.value
+          : this.cropBottom,
+      cropRight: data.cropRight.present ? data.cropRight.value : this.cropRight,
+      cropTop: data.cropTop.present ? data.cropTop.value : this.cropTop,
+      rotationDegrees: data.rotationDegrees.present
+          ? data.rotationDegrees.value
+          : this.rotationDegrees,
+      userUnit: data.userUnit.present ? data.userUnit.value : this.userUnit,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('PageGeometryRow(')
+          ..write('documentVersionId: $documentVersionId, ')
+          ..write('pageIndex: $pageIndex, ')
+          ..write('mediaLeft: $mediaLeft, ')
+          ..write('mediaBottom: $mediaBottom, ')
+          ..write('mediaRight: $mediaRight, ')
+          ..write('mediaTop: $mediaTop, ')
+          ..write('cropLeft: $cropLeft, ')
+          ..write('cropBottom: $cropBottom, ')
+          ..write('cropRight: $cropRight, ')
+          ..write('cropTop: $cropTop, ')
+          ..write('rotationDegrees: $rotationDegrees, ')
+          ..write('userUnit: $userUnit')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    documentVersionId,
+    pageIndex,
+    mediaLeft,
+    mediaBottom,
+    mediaRight,
+    mediaTop,
+    cropLeft,
+    cropBottom,
+    cropRight,
+    cropTop,
+    rotationDegrees,
+    userUnit,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is PageGeometryRow &&
+          other.documentVersionId == this.documentVersionId &&
+          other.pageIndex == this.pageIndex &&
+          other.mediaLeft == this.mediaLeft &&
+          other.mediaBottom == this.mediaBottom &&
+          other.mediaRight == this.mediaRight &&
+          other.mediaTop == this.mediaTop &&
+          other.cropLeft == this.cropLeft &&
+          other.cropBottom == this.cropBottom &&
+          other.cropRight == this.cropRight &&
+          other.cropTop == this.cropTop &&
+          other.rotationDegrees == this.rotationDegrees &&
+          other.userUnit == this.userUnit);
+}
+
+class PageGeometriesCompanion extends UpdateCompanion<PageGeometryRow> {
+  final Value<String> documentVersionId;
+  final Value<int> pageIndex;
+  final Value<double> mediaLeft;
+  final Value<double> mediaBottom;
+  final Value<double> mediaRight;
+  final Value<double> mediaTop;
+  final Value<double> cropLeft;
+  final Value<double> cropBottom;
+  final Value<double> cropRight;
+  final Value<double> cropTop;
+  final Value<int> rotationDegrees;
+  final Value<double> userUnit;
+  final Value<int> rowid;
+  const PageGeometriesCompanion({
+    this.documentVersionId = const Value.absent(),
+    this.pageIndex = const Value.absent(),
+    this.mediaLeft = const Value.absent(),
+    this.mediaBottom = const Value.absent(),
+    this.mediaRight = const Value.absent(),
+    this.mediaTop = const Value.absent(),
+    this.cropLeft = const Value.absent(),
+    this.cropBottom = const Value.absent(),
+    this.cropRight = const Value.absent(),
+    this.cropTop = const Value.absent(),
+    this.rotationDegrees = const Value.absent(),
+    this.userUnit = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  PageGeometriesCompanion.insert({
+    required String documentVersionId,
+    required int pageIndex,
+    required double mediaLeft,
+    required double mediaBottom,
+    required double mediaRight,
+    required double mediaTop,
+    required double cropLeft,
+    required double cropBottom,
+    required double cropRight,
+    required double cropTop,
+    required int rotationDegrees,
+    required double userUnit,
+    this.rowid = const Value.absent(),
+  }) : documentVersionId = Value(documentVersionId),
+       pageIndex = Value(pageIndex),
+       mediaLeft = Value(mediaLeft),
+       mediaBottom = Value(mediaBottom),
+       mediaRight = Value(mediaRight),
+       mediaTop = Value(mediaTop),
+       cropLeft = Value(cropLeft),
+       cropBottom = Value(cropBottom),
+       cropRight = Value(cropRight),
+       cropTop = Value(cropTop),
+       rotationDegrees = Value(rotationDegrees),
+       userUnit = Value(userUnit);
+  static Insertable<PageGeometryRow> custom({
+    Expression<String>? documentVersionId,
+    Expression<int>? pageIndex,
+    Expression<double>? mediaLeft,
+    Expression<double>? mediaBottom,
+    Expression<double>? mediaRight,
+    Expression<double>? mediaTop,
+    Expression<double>? cropLeft,
+    Expression<double>? cropBottom,
+    Expression<double>? cropRight,
+    Expression<double>? cropTop,
+    Expression<int>? rotationDegrees,
+    Expression<double>? userUnit,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (documentVersionId != null) 'document_version_id': documentVersionId,
+      if (pageIndex != null) 'page_index': pageIndex,
+      if (mediaLeft != null) 'media_left': mediaLeft,
+      if (mediaBottom != null) 'media_bottom': mediaBottom,
+      if (mediaRight != null) 'media_right': mediaRight,
+      if (mediaTop != null) 'media_top': mediaTop,
+      if (cropLeft != null) 'crop_left': cropLeft,
+      if (cropBottom != null) 'crop_bottom': cropBottom,
+      if (cropRight != null) 'crop_right': cropRight,
+      if (cropTop != null) 'crop_top': cropTop,
+      if (rotationDegrees != null) 'rotation_degrees': rotationDegrees,
+      if (userUnit != null) 'user_unit': userUnit,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  PageGeometriesCompanion copyWith({
+    Value<String>? documentVersionId,
+    Value<int>? pageIndex,
+    Value<double>? mediaLeft,
+    Value<double>? mediaBottom,
+    Value<double>? mediaRight,
+    Value<double>? mediaTop,
+    Value<double>? cropLeft,
+    Value<double>? cropBottom,
+    Value<double>? cropRight,
+    Value<double>? cropTop,
+    Value<int>? rotationDegrees,
+    Value<double>? userUnit,
+    Value<int>? rowid,
+  }) {
+    return PageGeometriesCompanion(
+      documentVersionId: documentVersionId ?? this.documentVersionId,
+      pageIndex: pageIndex ?? this.pageIndex,
+      mediaLeft: mediaLeft ?? this.mediaLeft,
+      mediaBottom: mediaBottom ?? this.mediaBottom,
+      mediaRight: mediaRight ?? this.mediaRight,
+      mediaTop: mediaTop ?? this.mediaTop,
+      cropLeft: cropLeft ?? this.cropLeft,
+      cropBottom: cropBottom ?? this.cropBottom,
+      cropRight: cropRight ?? this.cropRight,
+      cropTop: cropTop ?? this.cropTop,
+      rotationDegrees: rotationDegrees ?? this.rotationDegrees,
+      userUnit: userUnit ?? this.userUnit,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (documentVersionId.present) {
+      map['document_version_id'] = Variable<String>(documentVersionId.value);
+    }
+    if (pageIndex.present) {
+      map['page_index'] = Variable<int>(pageIndex.value);
+    }
+    if (mediaLeft.present) {
+      map['media_left'] = Variable<double>(mediaLeft.value);
+    }
+    if (mediaBottom.present) {
+      map['media_bottom'] = Variable<double>(mediaBottom.value);
+    }
+    if (mediaRight.present) {
+      map['media_right'] = Variable<double>(mediaRight.value);
+    }
+    if (mediaTop.present) {
+      map['media_top'] = Variable<double>(mediaTop.value);
+    }
+    if (cropLeft.present) {
+      map['crop_left'] = Variable<double>(cropLeft.value);
+    }
+    if (cropBottom.present) {
+      map['crop_bottom'] = Variable<double>(cropBottom.value);
+    }
+    if (cropRight.present) {
+      map['crop_right'] = Variable<double>(cropRight.value);
+    }
+    if (cropTop.present) {
+      map['crop_top'] = Variable<double>(cropTop.value);
+    }
+    if (rotationDegrees.present) {
+      map['rotation_degrees'] = Variable<int>(rotationDegrees.value);
+    }
+    if (userUnit.present) {
+      map['user_unit'] = Variable<double>(userUnit.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('PageGeometriesCompanion(')
+          ..write('documentVersionId: $documentVersionId, ')
+          ..write('pageIndex: $pageIndex, ')
+          ..write('mediaLeft: $mediaLeft, ')
+          ..write('mediaBottom: $mediaBottom, ')
+          ..write('mediaRight: $mediaRight, ')
+          ..write('mediaTop: $mediaTop, ')
+          ..write('cropLeft: $cropLeft, ')
+          ..write('cropBottom: $cropBottom, ')
+          ..write('cropRight: $cropRight, ')
+          ..write('cropTop: $cropTop, ')
+          ..write('rotationDegrees: $rotationDegrees, ')
+          ..write('userUnit: $userUnit, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 class $ReadingStatesTable extends ReadingStates
     with TableInfo<$ReadingStatesTable, ReadingState> {
   @override
@@ -1632,6 +2364,7 @@ abstract class _$ReaderDatabase extends GeneratedDatabase {
     this,
   );
   late final $LibraryAssetsTable libraryAssets = $LibraryAssetsTable(this);
+  late final $PageGeometriesTable pageGeometries = $PageGeometriesTable(this);
   late final $ReadingStatesTable readingStates = $ReadingStatesTable(this);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
@@ -1641,6 +2374,7 @@ abstract class _$ReaderDatabase extends GeneratedDatabase {
     documents,
     documentVersions,
     libraryAssets,
+    pageGeometries,
     readingStates,
   ];
   @override
@@ -1651,6 +2385,13 @@ abstract class _$ReaderDatabase extends GeneratedDatabase {
         limitUpdateKind: UpdateKind.delete,
       ),
       result: [TableUpdate('document_versions', kind: UpdateKind.delete)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'document_versions',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('page_geometries', kind: UpdateKind.delete)],
     ),
     WritePropagation(
       on: TableUpdateQuery.onTableName(
@@ -2024,6 +2765,26 @@ final class $$DocumentVersionsTableReferences
     );
   }
 
+  static MultiTypedResultKey<$PageGeometriesTable, List<PageGeometryRow>>
+  _pageGeometriesRefsTable(_$ReaderDatabase db) =>
+      MultiTypedResultKey.fromTable(
+        db.pageGeometries,
+        aliasName:
+            'document_versions__id__page_geometries__document_version_id',
+      );
+
+  $$PageGeometriesTableProcessedTableManager get pageGeometriesRefs {
+    final manager = $$PageGeometriesTableTableManager($_db, $_db.pageGeometries)
+        .filter(
+          (f) => f.documentVersionId.id.sqlEquals($_itemColumn<String>('id')!),
+        );
+
+    final cache = $_typedResult.readTableOrNull(_pageGeometriesRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
   static MultiTypedResultKey<$ReadingStatesTable, List<ReadingState>>
   _readingStatesRefsTable(_$ReaderDatabase db) => MultiTypedResultKey.fromTable(
     db.readingStates,
@@ -2113,6 +2874,31 @@ class $$DocumentVersionsTableFilterComposer
           ),
     );
     return composer;
+  }
+
+  Expression<bool> pageGeometriesRefs(
+    Expression<bool> Function($$PageGeometriesTableFilterComposer f) f,
+  ) {
+    final $$PageGeometriesTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.pageGeometries,
+      getReferencedColumn: (t) => t.documentVersionId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$PageGeometriesTableFilterComposer(
+            $db: $db,
+            $table: $db.pageGeometries,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
   }
 
   Expression<bool> readingStatesRefs(
@@ -2274,6 +3060,31 @@ class $$DocumentVersionsTableAnnotationComposer
     return composer;
   }
 
+  Expression<T> pageGeometriesRefs<T extends Object>(
+    Expression<T> Function($$PageGeometriesTableAnnotationComposer a) f,
+  ) {
+    final $$PageGeometriesTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.pageGeometries,
+      getReferencedColumn: (t) => t.documentVersionId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$PageGeometriesTableAnnotationComposer(
+            $db: $db,
+            $table: $db.pageGeometries,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
   Expression<T> readingStatesRefs<T extends Object>(
     Expression<T> Function($$ReadingStatesTableAnnotationComposer a) f,
   ) {
@@ -2313,7 +3124,11 @@ class $$DocumentVersionsTableTableManager
           $$DocumentVersionsTableUpdateCompanionBuilder,
           (DocumentVersion, $$DocumentVersionsTableReferences),
           DocumentVersion,
-          PrefetchHooks Function({bool documentId, bool readingStatesRefs})
+          PrefetchHooks Function({
+            bool documentId,
+            bool pageGeometriesRefs,
+            bool readingStatesRefs,
+          })
         > {
   $$DocumentVersionsTableTableManager(
     _$ReaderDatabase db,
@@ -2385,10 +3200,15 @@ class $$DocumentVersionsTableTableManager
               )
               .toList(),
           prefetchHooksCallback:
-              ({documentId = false, readingStatesRefs = false}) {
+              ({
+                documentId = false,
+                pageGeometriesRefs = false,
+                readingStatesRefs = false,
+              }) {
                 return PrefetchHooks(
                   db: db,
                   explicitlyWatchedTables: [
+                    if (pageGeometriesRefs) db.pageGeometries,
                     if (readingStatesRefs) db.readingStates,
                   ],
                   addJoins:
@@ -2423,6 +3243,26 @@ class $$DocumentVersionsTableTableManager
                       },
                   getPrefetchedDataCallback: (items) async {
                     return [
+                      if (pageGeometriesRefs)
+                        await $_getPrefetchedDataByColumns<
+                          DocumentVersion,
+                          $DocumentVersionsTable,
+                          PageGeometryRow,
+                          $PageGeometriesTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$DocumentVersionsTableReferences
+                              ._pageGeometriesRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$DocumentVersionsTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).pageGeometriesRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'document_version_id',
+                          typedResults: items,
+                        ),
                       if (readingStatesRefs)
                         await $_getPrefetchedDataByColumns<
                           DocumentVersion,
@@ -2463,7 +3303,11 @@ typedef $$DocumentVersionsTableProcessedTableManager =
       $$DocumentVersionsTableUpdateCompanionBuilder,
       (DocumentVersion, $$DocumentVersionsTableReferences),
       DocumentVersion,
-      PrefetchHooks Function({bool documentId, bool readingStatesRefs})
+      PrefetchHooks Function({
+        bool documentId,
+        bool pageGeometriesRefs,
+        bool readingStatesRefs,
+      })
     >;
 typedef $$LibraryAssetsTableCreateCompanionBuilder =
     LibraryAssetsCompanion Function({
@@ -2696,6 +3540,475 @@ typedef $$LibraryAssetsTableProcessedTableManager =
       ),
       LibraryAsset,
       PrefetchHooks Function()
+    >;
+typedef $$PageGeometriesTableCreateCompanionBuilder =
+    PageGeometriesCompanion Function({
+      required String documentVersionId,
+      required int pageIndex,
+      required double mediaLeft,
+      required double mediaBottom,
+      required double mediaRight,
+      required double mediaTop,
+      required double cropLeft,
+      required double cropBottom,
+      required double cropRight,
+      required double cropTop,
+      required int rotationDegrees,
+      required double userUnit,
+      Value<int> rowid,
+    });
+typedef $$PageGeometriesTableUpdateCompanionBuilder =
+    PageGeometriesCompanion Function({
+      Value<String> documentVersionId,
+      Value<int> pageIndex,
+      Value<double> mediaLeft,
+      Value<double> mediaBottom,
+      Value<double> mediaRight,
+      Value<double> mediaTop,
+      Value<double> cropLeft,
+      Value<double> cropBottom,
+      Value<double> cropRight,
+      Value<double> cropTop,
+      Value<int> rotationDegrees,
+      Value<double> userUnit,
+      Value<int> rowid,
+    });
+
+final class $$PageGeometriesTableReferences
+    extends
+        BaseReferences<
+          _$ReaderDatabase,
+          $PageGeometriesTable,
+          PageGeometryRow
+        > {
+  $$PageGeometriesTableReferences(
+    super.$_db,
+    super.$_table,
+    super.$_typedResult,
+  );
+
+  static $DocumentVersionsTable _documentVersionIdTable(_$ReaderDatabase db) =>
+      db.documentVersions.createAlias(
+        'page_geometries__document_version_id__document_versions__id',
+      );
+
+  $$DocumentVersionsTableProcessedTableManager get documentVersionId {
+    final $_column = $_itemColumn<String>('document_version_id')!;
+
+    final manager = $$DocumentVersionsTableTableManager(
+      $_db,
+      $_db.documentVersions,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_documentVersionIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$PageGeometriesTableFilterComposer
+    extends Composer<_$ReaderDatabase, $PageGeometriesTable> {
+  $$PageGeometriesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get pageIndex => $composableBuilder(
+    column: $table.pageIndex,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get mediaLeft => $composableBuilder(
+    column: $table.mediaLeft,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get mediaBottom => $composableBuilder(
+    column: $table.mediaBottom,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get mediaRight => $composableBuilder(
+    column: $table.mediaRight,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get mediaTop => $composableBuilder(
+    column: $table.mediaTop,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get cropLeft => $composableBuilder(
+    column: $table.cropLeft,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get cropBottom => $composableBuilder(
+    column: $table.cropBottom,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get cropRight => $composableBuilder(
+    column: $table.cropRight,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get cropTop => $composableBuilder(
+    column: $table.cropTop,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get rotationDegrees => $composableBuilder(
+    column: $table.rotationDegrees,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get userUnit => $composableBuilder(
+    column: $table.userUnit,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$DocumentVersionsTableFilterComposer get documentVersionId {
+    final $$DocumentVersionsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.documentVersionId,
+      referencedTable: $db.documentVersions,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$DocumentVersionsTableFilterComposer(
+            $db: $db,
+            $table: $db.documentVersions,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$PageGeometriesTableOrderingComposer
+    extends Composer<_$ReaderDatabase, $PageGeometriesTable> {
+  $$PageGeometriesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get pageIndex => $composableBuilder(
+    column: $table.pageIndex,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get mediaLeft => $composableBuilder(
+    column: $table.mediaLeft,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get mediaBottom => $composableBuilder(
+    column: $table.mediaBottom,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get mediaRight => $composableBuilder(
+    column: $table.mediaRight,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get mediaTop => $composableBuilder(
+    column: $table.mediaTop,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get cropLeft => $composableBuilder(
+    column: $table.cropLeft,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get cropBottom => $composableBuilder(
+    column: $table.cropBottom,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get cropRight => $composableBuilder(
+    column: $table.cropRight,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get cropTop => $composableBuilder(
+    column: $table.cropTop,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get rotationDegrees => $composableBuilder(
+    column: $table.rotationDegrees,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get userUnit => $composableBuilder(
+    column: $table.userUnit,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$DocumentVersionsTableOrderingComposer get documentVersionId {
+    final $$DocumentVersionsTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.documentVersionId,
+      referencedTable: $db.documentVersions,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$DocumentVersionsTableOrderingComposer(
+            $db: $db,
+            $table: $db.documentVersions,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$PageGeometriesTableAnnotationComposer
+    extends Composer<_$ReaderDatabase, $PageGeometriesTable> {
+  $$PageGeometriesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get pageIndex =>
+      $composableBuilder(column: $table.pageIndex, builder: (column) => column);
+
+  GeneratedColumn<double> get mediaLeft =>
+      $composableBuilder(column: $table.mediaLeft, builder: (column) => column);
+
+  GeneratedColumn<double> get mediaBottom => $composableBuilder(
+    column: $table.mediaBottom,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<double> get mediaRight => $composableBuilder(
+    column: $table.mediaRight,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<double> get mediaTop =>
+      $composableBuilder(column: $table.mediaTop, builder: (column) => column);
+
+  GeneratedColumn<double> get cropLeft =>
+      $composableBuilder(column: $table.cropLeft, builder: (column) => column);
+
+  GeneratedColumn<double> get cropBottom => $composableBuilder(
+    column: $table.cropBottom,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<double> get cropRight =>
+      $composableBuilder(column: $table.cropRight, builder: (column) => column);
+
+  GeneratedColumn<double> get cropTop =>
+      $composableBuilder(column: $table.cropTop, builder: (column) => column);
+
+  GeneratedColumn<int> get rotationDegrees => $composableBuilder(
+    column: $table.rotationDegrees,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<double> get userUnit =>
+      $composableBuilder(column: $table.userUnit, builder: (column) => column);
+
+  $$DocumentVersionsTableAnnotationComposer get documentVersionId {
+    final $$DocumentVersionsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.documentVersionId,
+      referencedTable: $db.documentVersions,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$DocumentVersionsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.documentVersions,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$PageGeometriesTableTableManager
+    extends
+        RootTableManager<
+          _$ReaderDatabase,
+          $PageGeometriesTable,
+          PageGeometryRow,
+          $$PageGeometriesTableFilterComposer,
+          $$PageGeometriesTableOrderingComposer,
+          $$PageGeometriesTableAnnotationComposer,
+          $$PageGeometriesTableCreateCompanionBuilder,
+          $$PageGeometriesTableUpdateCompanionBuilder,
+          (PageGeometryRow, $$PageGeometriesTableReferences),
+          PageGeometryRow,
+          PrefetchHooks Function({bool documentVersionId})
+        > {
+  $$PageGeometriesTableTableManager(
+    _$ReaderDatabase db,
+    $PageGeometriesTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$PageGeometriesTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$PageGeometriesTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$PageGeometriesTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> documentVersionId = const Value.absent(),
+                Value<int> pageIndex = const Value.absent(),
+                Value<double> mediaLeft = const Value.absent(),
+                Value<double> mediaBottom = const Value.absent(),
+                Value<double> mediaRight = const Value.absent(),
+                Value<double> mediaTop = const Value.absent(),
+                Value<double> cropLeft = const Value.absent(),
+                Value<double> cropBottom = const Value.absent(),
+                Value<double> cropRight = const Value.absent(),
+                Value<double> cropTop = const Value.absent(),
+                Value<int> rotationDegrees = const Value.absent(),
+                Value<double> userUnit = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => PageGeometriesCompanion(
+                documentVersionId: documentVersionId,
+                pageIndex: pageIndex,
+                mediaLeft: mediaLeft,
+                mediaBottom: mediaBottom,
+                mediaRight: mediaRight,
+                mediaTop: mediaTop,
+                cropLeft: cropLeft,
+                cropBottom: cropBottom,
+                cropRight: cropRight,
+                cropTop: cropTop,
+                rotationDegrees: rotationDegrees,
+                userUnit: userUnit,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String documentVersionId,
+                required int pageIndex,
+                required double mediaLeft,
+                required double mediaBottom,
+                required double mediaRight,
+                required double mediaTop,
+                required double cropLeft,
+                required double cropBottom,
+                required double cropRight,
+                required double cropTop,
+                required int rotationDegrees,
+                required double userUnit,
+                Value<int> rowid = const Value.absent(),
+              }) => PageGeometriesCompanion.insert(
+                documentVersionId: documentVersionId,
+                pageIndex: pageIndex,
+                mediaLeft: mediaLeft,
+                mediaBottom: mediaBottom,
+                mediaRight: mediaRight,
+                mediaTop: mediaTop,
+                cropLeft: cropLeft,
+                cropBottom: cropBottom,
+                cropRight: cropRight,
+                cropTop: cropTop,
+                rotationDegrees: rotationDegrees,
+                userUnit: userUnit,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$PageGeometriesTable, PageGeometryRow>(table),
+                  $$PageGeometriesTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({documentVersionId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (documentVersionId) {
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.documentVersionId,
+                        referencedTable: $$PageGeometriesTableReferences
+                            ._documentVersionIdTable(db),
+                        referencedColumn: $$PageGeometriesTableReferences
+                            ._documentVersionIdTable(db)
+                            .id,
+                      ) as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$PageGeometriesTableProcessedTableManager =
+    ProcessedTableManager<
+      _$ReaderDatabase,
+      $PageGeometriesTable,
+      PageGeometryRow,
+      $$PageGeometriesTableFilterComposer,
+      $$PageGeometriesTableOrderingComposer,
+      $$PageGeometriesTableAnnotationComposer,
+      $$PageGeometriesTableCreateCompanionBuilder,
+      $$PageGeometriesTableUpdateCompanionBuilder,
+      (PageGeometryRow, $$PageGeometriesTableReferences),
+      PageGeometryRow,
+      PrefetchHooks Function({bool documentVersionId})
     >;
 typedef $$ReadingStatesTableCreateCompanionBuilder =
     ReadingStatesCompanion Function({
@@ -2993,6 +4306,8 @@ class $ReaderDatabaseManager {
       $$DocumentVersionsTableTableManager(_db, _db.documentVersions);
   $$LibraryAssetsTableTableManager get libraryAssets =>
       $$LibraryAssetsTableTableManager(_db, _db.libraryAssets);
+  $$PageGeometriesTableTableManager get pageGeometries =>
+      $$PageGeometriesTableTableManager(_db, _db.pageGeometries);
   $$ReadingStatesTableTableManager get readingStates =>
       $$ReadingStatesTableTableManager(_db, _db.readingStates);
 }

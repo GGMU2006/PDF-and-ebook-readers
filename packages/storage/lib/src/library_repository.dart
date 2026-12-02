@@ -49,11 +49,21 @@ abstract interface class LibraryRepository {
     required File sourceFile,
     required String title,
     required int pageCount,
+    List<PageGeometry>? pageGeometries,
   });
 
   Future<int?> lastPageFor(String documentVersionId);
 
   Future<void> saveReadingState(String documentVersionId, int pageIndex);
+
+  /// Replaces all stored page geometries for [documentVersionId].
+  Future<void> savePageGeometries(
+    String documentVersionId,
+    List<PageGeometry> pages,
+  );
+
+  /// Page geometries in page-index order; empty when not extracted yet.
+  Future<List<PageGeometry>> pageGeometriesFor(String documentVersionId);
 
   Future<void> close();
 }
@@ -120,12 +130,16 @@ final class DriftLibraryRepository implements LibraryRepository {
     required File sourceFile,
     required String title,
     required int pageCount,
+    List<PageGeometry>? pageGeometries,
   }) async {
     if (!await sourceFile.exists()) {
       throw const AppFailure(FailureCode.invalidArgument, '要导入的 PDF 不存在');
     }
     if (pageCount <= 0) {
       throw const AppFailure(FailureCode.invalidArgument, 'PDF 页数无效');
+    }
+    if (pageGeometries != null && pageGeometries.length != pageCount) {
+      throw const AppFailure(FailureCode.invalidArgument, '页面几何数量与页数不一致');
     }
     final normalizedTitle = title.trim().isEmpty ? '未命名 PDF' : title.trim();
     final sourceSize = await sourceFile.length();
@@ -213,6 +227,9 @@ final class DriftLibraryRepository implements LibraryRepository {
                 createdAt: now,
               ),
             );
+        if (pageGeometries != null) {
+          await _insertPageGeometries(versionId, pageGeometries);
+        }
       });
       committed = true;
       final version = await (database.select(
@@ -271,6 +288,86 @@ final class DriftLibraryRepository implements LibraryRepository {
             ..where((table) => table.id.equals(version.documentId)))
           .write(DocumentsCompanion(updatedAt: Value<DateTime>(now)));
     });
+  }
+
+  @override
+  Future<void> savePageGeometries(
+    String documentVersionId,
+    List<PageGeometry> pages,
+  ) async {
+    if (pages.isEmpty) {
+      throw const AppFailure(FailureCode.invalidArgument, '页面几何不能为空');
+    }
+    final version = await (database.select(
+      database.documentVersions,
+    )..where((table) => table.id.equals(documentVersionId))).getSingleOrNull();
+    if (version == null) {
+      throw const AppFailure(FailureCode.invalidArgument, '文档版本不存在');
+    }
+    await database.transaction(() async {
+      await (database.delete(database.pageGeometries)..where(
+            (table) => table.documentVersionId.equals(documentVersionId),
+          ))
+          .go();
+      await _insertPageGeometries(documentVersionId, pages);
+    });
+  }
+
+  @override
+  Future<List<PageGeometry>> pageGeometriesFor(String documentVersionId) async {
+    final rows =
+        await (database.select(database.pageGeometries)
+              ..where(
+                (table) => table.documentVersionId.equals(documentVersionId),
+              )
+              ..orderBy([(table) => OrderingTerm.asc(table.pageIndex)]))
+            .get();
+    return <PageGeometry>[
+      for (final row in rows)
+        PageGeometry(
+          mediaBox: PdfRect.fromLTRB(
+            left: row.mediaLeft,
+            bottom: row.mediaBottom,
+            right: row.mediaRight,
+            top: row.mediaTop,
+          ),
+          cropBox: PdfRect.fromLTRB(
+            left: row.cropLeft,
+            bottom: row.cropBottom,
+            right: row.cropRight,
+            top: row.cropTop,
+          ),
+          rotation: PageRotation.fromDegrees(row.rotationDegrees),
+          userUnit: row.userUnit,
+        ),
+    ];
+  }
+
+  Future<void> _insertPageGeometries(
+    String documentVersionId,
+    List<PageGeometry> pages,
+  ) async {
+    for (var index = 0; index < pages.length; index++) {
+      final page = pages[index];
+      await database
+          .into(database.pageGeometries)
+          .insert(
+            PageGeometriesCompanion.insert(
+              documentVersionId: documentVersionId,
+              pageIndex: index,
+              mediaLeft: page.mediaBox.left,
+              mediaBottom: page.mediaBox.bottom,
+              mediaRight: page.mediaBox.right,
+              mediaTop: page.mediaBox.top,
+              cropLeft: page.cropBox.left,
+              cropBottom: page.cropBox.bottom,
+              cropRight: page.cropBox.right,
+              cropTop: page.cropBox.top,
+              rotationDegrees: page.rotation.degrees,
+              userUnit: page.userUnit,
+            ),
+          );
+    }
   }
 
   Future<LibraryEntry> _entryForVersion(DocumentVersion version) async {

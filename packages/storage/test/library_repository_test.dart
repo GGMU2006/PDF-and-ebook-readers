@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:domain/domain.dart';
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
@@ -75,6 +76,39 @@ void main() {
 
     final listed = await repository.listDocuments();
     expect(listed.single.lastPageIndex, 7);
+  });
+
+  test('stores and replaces page geometries for a version', () async {
+    final source = await sourcePdf(<int>[9, 8, 7]);
+    final portrait = PageGeometry.standard(width: 595, height: 842);
+    final rotated = PageGeometry(
+      mediaBox: PdfRect.fromLTRB(left: 0, bottom: 0, right: 595, top: 842),
+      cropBox: PdfRect.fromLTRB(left: 10, bottom: 20, right: 585, top: 822),
+      rotation: PageRotation.clockwise90,
+      userUnit: 1,
+    );
+    final entry = await repository.importPdf(
+      sourceFile: source,
+      title: 'Geometry test',
+      pageCount: 2,
+      pageGeometries: <PageGeometry>[portrait, rotated],
+    );
+
+    final stored = await repository.pageGeometriesFor(entry.versionId);
+    expect(stored, hasLength(2));
+    expect(stored[0].displaySize.width, 595);
+    expect(stored[0].displaySize.height, 842);
+    expect(stored[1].rotation, PageRotation.clockwise90);
+    expect(stored[1].displaySize.width, 802);
+    expect(stored[1].displaySize.height, 575);
+
+    final replacement = PageGeometry.standard(width: 300, height: 400);
+    await repository.savePageGeometries(entry.versionId, <PageGeometry>[
+      replacement,
+    ]);
+    final replaced = await repository.pageGeometriesFor(entry.versionId);
+    expect(replaced, hasLength(1));
+    expect(replaced.single.displaySize.width, 300);
   });
 
   test('rejects missing files and invalid page counts', () async {

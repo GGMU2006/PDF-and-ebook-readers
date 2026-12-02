@@ -46,9 +46,7 @@ final class FakeLibraryRepository implements LibraryRepository {
   }
 
   @override
-  Future<List<PageGeometry>> pageGeometriesFor(
-    String documentVersionId,
-  ) async {
+  Future<List<PageGeometry>> pageGeometriesFor(String documentVersionId) async {
     return List<PageGeometry>.of(
       _geometries[documentVersionId] ?? const <PageGeometry>[],
     );

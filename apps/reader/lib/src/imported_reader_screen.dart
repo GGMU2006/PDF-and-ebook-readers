@@ -79,8 +79,16 @@ class _ImportedReaderScreenState extends State<ImportedReaderScreen> {
       }
       handle = await PdfrxDocumentHandle.openFile(widget.entry.filePath);
       for (var index = 0; index < geometries.length; index++) {
+        final geometry = geometries[index];
+        if ((geometry.userUnit - 1).abs() > 0.001) {
+          throw AppFailure(
+            FailureCode.pdfRender,
+            '第 ${index + 1} 页 UserUnit=${geometry.userUnit.toStringAsFixed(3)}，'
+            '当前渲染链路暂不支持非 1 的 UserUnit',
+          );
+        }
         final engine = handle.pageSize(index);
-        final display = geometries[index].displaySize;
+        final display = geometry.displaySize;
         if ((engine.widthPt - display.width).abs() > 0.5 ||
             (engine.heightPt - display.height).abs() > 0.5) {
           throw AppFailure(

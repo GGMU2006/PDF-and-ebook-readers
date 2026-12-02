@@ -1,4 +1,6 @@
+import 'dart:convert';
 import 'dart:ffi' as ffi;
+import 'dart:io';
 
 import 'package:domain/domain.dart';
 import 'package:ffi/ffi.dart';
@@ -7,11 +9,13 @@ import 'package:pdfium_dart/pdfium_dart.dart';
 /// Extracts page geometry from the original PDF user space.
 ///
 /// Call after [initializePdfEngine] (pdfrx initializes PDFium once for the
-/// process). UserUnit is inferred from the engine page size versus the raw
-/// CropBox because PDFium exposes no public UserUnit getter.
+/// process). UserUnit is scanned from uncompressed page dictionaries because
+/// PDFium exposes no public UserUnit getter; compressed-only values fall back
+/// to 1.
 Future<List<PageGeometry>> readPdfPageGeometries(String filePath) async {
   final pdfium = getPdfium();
   final path = filePath.toNativeUtf8();
+  final scannedUserUnits = await _scanUserUnits(filePath);
   FPDF_DOCUMENT? document;
   try {
     document = pdfium.FPDF_LoadDocument(path.cast<ffi.Char>(), ffi.nullptr);
@@ -22,6 +26,10 @@ Future<List<PageGeometry>> readPdfPageGeometries(String filePath) async {
     if (pageCount <= 0) {
       throw const AppFailure(FailureCode.pdfOpen, 'PDF 没有页面');
     }
+    final uniqueUserUnits = scannedUserUnits.toSet();
+    final fallbackUserUnit = uniqueUserUnits.length == 1
+        ? uniqueUserUnits.single
+        : 1.0;
     final result = <PageGeometry>[];
     for (var index = 0; index < pageCount; index++) {
       final page = pdfium.FPDF_LoadPage(document, index);
@@ -29,7 +37,10 @@ Future<List<PageGeometry>> readPdfPageGeometries(String filePath) async {
         throw AppFailure(FailureCode.pdfRender, 'PDFium 无法加载第 ${index + 1} 页');
       }
       try {
-        result.add(_readPageGeometry(pdfium, page));
+        final userUnit = scannedUserUnits.length == pageCount
+            ? scannedUserUnits[index]
+            : fallbackUserUnit;
+        result.add(_readPageGeometry(pdfium, page, userUnit));
       } finally {
         pdfium.FPDF_ClosePage(page);
       }
@@ -44,60 +55,31 @@ Future<List<PageGeometry>> readPdfPageGeometries(String filePath) async {
   }
 }
 
-PageGeometry _readPageGeometry(PDFium pdfium, FPDF_PAGE page) {
+/// Best-effort scan of `/UserUnit` in the PDF file. Many PDFs keep page
+/// dictionaries uncompressed; compressed object streams are not decoded here.
+Future<List<double>> _scanUserUnits(String filePath) async {
+  final bytes = await File(filePath).readAsBytes();
+  final text = latin1.decode(bytes, allowInvalid: true);
+  final matches = RegExp(r'/UserUnit\s+([0-9]*\.?[0-9]+)').allMatches(text);
+  return <double>[
+    for (final match in matches)
+      if (double.tryParse(match.group(1)!) case final value?)
+        if (value.isFinite && value > 0 && value <= 100) value,
+  ];
+}
+
+PageGeometry _readPageGeometry(PDFium pdfium, FPDF_PAGE page, double userUnit) {
   final media = _readBox(pdfium: pdfium, page: page, crop: false);
   final crop = _readBox(pdfium: pdfium, page: page, crop: true);
   final rawRotation = pdfium.FPDFPage_GetRotation(page);
   final rotation = PageRotation.fromDegrees((rawRotation % 4) * 90);
   final (mediaBox, cropBox) = _chooseBoxes(pdfium, page, media, crop);
-  final userUnit = _inferUserUnit(pdfium, page, cropBox, rotation);
   return PageGeometry(
     mediaBox: mediaBox,
     cropBox: cropBox,
     rotation: rotation,
     userUnit: userUnit,
   );
-}
-
-/// PDFium has no public UserUnit getter. Infer it by comparing the engine's
-/// reported page size with the raw CropBox, trying both unrotated and rotated
-/// interpretations (PDFium versions differ on whether width/height include
-/// rotation). A ratio of 1 is the default.
-double _inferUserUnit(
-  PDFium pdfium,
-  FPDF_PAGE page,
-  PdfRect cropBox,
-  PageRotation rotation,
-) {
-  final engineWidth = pdfium.FPDF_GetPageWidthF(page);
-  final engineHeight = pdfium.FPDF_GetPageHeightF(page);
-  if (!engineWidth.isFinite ||
-      !engineHeight.isFinite ||
-      engineWidth <= 0 ||
-      engineHeight <= 0) {
-    return 1;
-  }
-  final rotated =
-      rotation == PageRotation.clockwise90 ||
-      rotation == PageRotation.clockwise270;
-  final displayWidth = rotated ? cropBox.height : cropBox.width;
-  final displayHeight = rotated ? cropBox.width : cropBox.height;
-  final candidates = <(double, double)>[
-    (engineWidth / cropBox.width, engineHeight / cropBox.height),
-    (engineWidth / displayWidth, engineHeight / displayHeight),
-  ];
-  for (final candidate in candidates) {
-    final x = candidate.$1;
-    final y = candidate.$2;
-    if (!x.isFinite || !y.isFinite || x <= 0 || y <= 0) continue;
-    final average = (x + y) / 2;
-    if (average < 0.01 || average > 100) continue;
-    final tolerance = average * 0.01;
-    if ((x - y).abs() <= tolerance) {
-      return (average - 1).abs() < 0.0001 ? 1 : average;
-    }
-  }
-  return 1;
 }
 
 (PdfRect, PdfRect) _chooseBoxes(

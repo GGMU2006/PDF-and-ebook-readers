@@ -17,11 +17,11 @@
 | Flutter 测试（CI） | **通过**：domain 30 + ink 7 + app 19 + reader_pdf 3（0.1.0+1 阶段） | [run #3](https://github.com/GGMU2006/PDF-and-ebook-readers/actions/runs/46689288222) |
 | Flutter 测试（CI，0.1.1+2） | **通过**：domain 30 + ink 7 + app 21 + reader_pdf 3（新增遥测测试） | [run #6](https://github.com/GGMU2006/PDF-and-ebook-readers/actions/runs/46694770519) |
 | Flutter 测试（CI，M1 0.2.0+3） | **通过**：domain 30 + ink 7 + app 22 + reader_pdf 3 + storage 4 = 66 | [run #10](https://github.com/GGMU2006/PDF-and-ebook-readers/actions/runs/46706257422) |
-| Flutter 测试（CI，M2 0.3.0+4） | **通过**：domain 30 + ink 7 + app 22 + reader_pdf 4 + storage 5 = 68 | [run #16](https://github.com/GGMU2006/PDF-and-ebook-readers/actions/runs/46817495237) |
+| Flutter 测试（CI，M2 0.3.0+4） | **通过**：domain 30 + ink 7 + app 22 + reader_pdf 5 + storage 6 = 70 | [run #20](https://github.com/GGMU2006/PDF-and-ebook-readers/actions/runs/46819049189) |
 | 首轮真机 APK | 0.1.0+1 / versionCode 1；23,904,090 bytes；SHA-256 `AD813FCC25023C7ABA60F30EF1AA487CB90E5D9B829222DFB1FC3DB2D6FDD077` | 用户平板实测 |
 | 修复版 APK | 0.1.1+2 / versionCode 2；23,904,094 bytes；SHA-256 `0F2B5B1A48BD1D31527FE7DAF61ABC274877D6784DA0513239FD73EC7C013752` | `flutter build apk --release --target-platform android-arm64` |
 | M1 APK | 0.2.0+3 / versionCode 3；27,050,995 bytes；SHA-256 `DAD3ED57917232F0F811765A9188C1716A0095CDCA38705482AAD5DE45381649`；含 libsqlite3/pdfium；无 INTERNET | 构建 + `aapt2`/`tar -tf` |
-| M2 预览 APK | 0.3.0+4 / versionCode 4；26,395,615 bytes；SHA-256 `38D6D97CEC28830C688E1DC75499A3061A67F122B3C903AA4BD0FEF80506FB76`；含 libsqlite3/pdfium；无 INTERNET | 构建；真机待装 |
+| M2 预览 APK | 0.3.0+4 / versionCode 4；26,395,615 bytes；SHA-256 `18D5A76D66BB9F5E23B6AF803F57D3CD86CF5817AA308EA9DD9CA69199577177`；含 libsqlite3/pdfium；无 INTERNET | 构建；真机待装 |
 | APK 身份 | `com.ggmu2006.pdfreader`，versionName 0.3.0 / code 4，minSdk 24，targetSdk 36，label “PDF Reader” | `aapt2 dump badging` |
 | APK 权限/资源 | 无 INTERNET 权限；`assets/flutter_assets/assets/fixtures/g0-basic.pdf`、`libpdfium.so`、`libpdfrx_pdfium_gate.so` 存在 | `aapt2 dump permissions`、`tar -tf` |
 
@@ -93,13 +93,14 @@ M2 预览通过 `pdfium_dart` FFI 抽取导入 PDF 的 MediaBox/CropBox/旋转�
 | 项目 | 状态 |
 | --- | --- |
 | 3 页 fixture 的 MediaBox/CropBox/旋转抽取 | **CI 通过**（`pdf_page_geometry_test`） |
-| schema v1→v2 迁移 | 代码实现，CI 仅覆盖 v2 新建/读写；真实 v1 库待真机 |
+| UserUnit 明文扫描 | **CI 通过**（最小 `/UserUnit 2` PDF）；压缩对象流/非 1 页面待真机 |
+| schema v1→v2 迁移 | **CI 通过**（手工 v1 SQLite + 打开 v2）；真实 M1 库待真机 |
 | 导入 PDF 手写/翻页/阅读位置 | 待真机 |
 | M1 旧文档懒抽取几何 | 待真机 |
 | 原生显示尺寸 vs pdfrx 渲染尺寸检查 | 待真机（超 0.5pt 拒绝手写） |
 | 0.3.0+4 APK 安装 | 待真机 |
 
-已知边界：UserUnit 暂按 1（PDFium 无公开 getter）；笔迹不持久化；单页视图无缩放/双页；备份/删除/恢复未实现。
+已知边界：UserUnit 只扫描明文页字典，非 1 页面当前拒绝手写；笔迹不持久化；单页视图无缩放/双页；备份/删除/恢复未实现。
 
 ## G0 状态矩阵
 
@@ -123,7 +124,7 @@ M2 预览通过 `pdfium_dart` FFI 抽取导入 PDF 的 MediaBox/CropBox/旋转�
 7. 真机目前只有短时会话（首轮约 5.4 分钟；第二轮报告未记录独立时长）；G0-2 的 30 分钟长时掌触、断笔/拖尾与高速摄像延迟验收仍未做。
 8. WebView 版本已登记为 Huawei WebView 114.0.5.302；尚未做 EPUB/复杂 HTML/MathML/脚注的 WebView 兼容性实测，不能仅凭版本号判断 EPUB 支持范围。
 9. M1 已由用户手动测试并反馈“没问题”，但没有逐项日志/截图；重复导入去重、文件缺失、进程重启恢复等边界仍未单独记录。
-10. M2 预览未真机验证；UserUnit 按 1 假设，复杂 CropBox/旋转/异常 PDF 可能被尺寸检查拒绝；导入 PDF 笔迹只在内存；schema v1→v2 迁移未在真实 M1 数据库上演练；备份/删除/恢复未实现。
+10. M2 预览未真机验证；UserUnit 只扫描明文页字典，压缩对象流可能缺失，非 1 页面当前拒绝手写；导入 PDF 笔迹只在内存；schema v1→v2 有 CI 合成库迁移测试，但未在真实 M1 数据库上演练；备份/删除/恢复未实现。
 
 ## 剩余真机操作
 

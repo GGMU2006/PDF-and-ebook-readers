@@ -14,7 +14,7 @@
 
 快速阅读：产品范围看第 1–2 节；技术实现看第 3–10 节；Git 与更新看第 11 节；开发启动、验收和交接看第 12–14 节。
 
-> **M2 预览状态（2026-12-02）**：M0 的 PDF/手写/坐标验证已通过（MatePad Air / HarmonyOS 4.2 / API 31 / M-Pencil 3；3 页 fixture 几何含 `/Rotate 90` 一致）；M1 书库/导入/SQLite/阅读位置已由用户手测通过。M2 预览已实现 **PDFium 原生 MediaBox/CropBox/旋转抽取、Drift schema v2 与 v1→v2 迁移、导入 PDF 使用真实几何手写**（笔迹暂存内存，阅读位置持久化），版本 `0.3.0+4`，CI run #16 通过（68 tests）。**尚未完成**：M2 真机验证、UserUnit/CropBox 复杂 PDF 的实机覆盖、导入 PDF 笔迹持久化、备份/删除/恢复、30 分钟长时手写验收、EPUB/WebView、PDF 导出、Windows 客户端和浏览器插件。UserUnit 暂按 1 处理（PDFium 无公开 getter）。详见 [`docs/handoff.md`](docs/handoff.md) 和 [`docs/compatibility.md`](docs/compatibility.md)。
+> **M2 预览状态（2026-12-02）**：M0 的 PDF/手写/坐标验证已通过（MatePad Air / HarmonyOS 4.2 / API 31 / M-Pencil 3；3 页 fixture 几何含 `/Rotate 90` 一致）；M1 书库/导入/SQLite/阅读位置已由用户手测通过。M2 预览已实现 **PDFium 原生 MediaBox/CropBox/旋转抽取、UserUnit 明文页字典扫描、Drift schema v2 与 v1→v2 迁移、导入 PDF 使用真实几何手写**（笔迹暂存内存，阅读位置持久化），版本 `0.3.0+4`，CI run #20 通过（70 tests）。**尚未完成**：M2 真机验证、UserUnit≠1 的渲染/手写支持（当前只存储并拒绝手写）、压缩对象流中的 UserUnit、导入 PDF 笔迹持久化、备份/删除/恢复、30 分钟长时手写验收、EPUB/WebView、PDF 导出、Windows 客户端和浏览器插件。详见 [`docs/handoff.md`](docs/handoff.md) 和 [`docs/compatibility.md`](docs/compatibility.md)。
 
 ## 0. 本轮落地的工程约定
 

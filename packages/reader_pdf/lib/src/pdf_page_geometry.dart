@@ -7,8 +7,8 @@ import 'package:pdfium_dart/pdfium_dart.dart';
 /// Extracts page geometry from the original PDF user space.
 ///
 /// Call after [initializePdfEngine] (pdfrx initializes PDFium once for the
-/// process). UserUnit has no public PDFium getter; this extractor currently
-/// assumes the PDF default of 1 and records that limitation in the docs.
+/// process). UserUnit is inferred from the engine page size versus the raw
+/// CropBox because PDFium exposes no public UserUnit getter.
 Future<List<PageGeometry>> readPdfPageGeometries(String filePath) async {
   final pdfium = getPdfium();
   final path = filePath.toNativeUtf8();
@@ -50,7 +50,54 @@ PageGeometry _readPageGeometry(PDFium pdfium, FPDF_PAGE page) {
   final rawRotation = pdfium.FPDFPage_GetRotation(page);
   final rotation = PageRotation.fromDegrees((rawRotation % 4) * 90);
   final (mediaBox, cropBox) = _chooseBoxes(pdfium, page, media, crop);
-  return PageGeometry(mediaBox: mediaBox, cropBox: cropBox, rotation: rotation);
+  final userUnit = _inferUserUnit(pdfium, page, cropBox, rotation);
+  return PageGeometry(
+    mediaBox: mediaBox,
+    cropBox: cropBox,
+    rotation: rotation,
+    userUnit: userUnit,
+  );
+}
+
+/// PDFium has no public UserUnit getter. Infer it by comparing the engine's
+/// reported page size with the raw CropBox, trying both unrotated and rotated
+/// interpretations (PDFium versions differ on whether width/height include
+/// rotation). A ratio of 1 is the default.
+double _inferUserUnit(
+  PDFium pdfium,
+  FPDF_PAGE page,
+  PdfRect cropBox,
+  PageRotation rotation,
+) {
+  final engineWidth = pdfium.FPDF_GetPageWidthF(page);
+  final engineHeight = pdfium.FPDF_GetPageHeightF(page);
+  if (!engineWidth.isFinite ||
+      !engineHeight.isFinite ||
+      engineWidth <= 0 ||
+      engineHeight <= 0) {
+    return 1;
+  }
+  final rotated =
+      rotation == PageRotation.clockwise90 ||
+      rotation == PageRotation.clockwise270;
+  final displayWidth = rotated ? cropBox.height : cropBox.width;
+  final displayHeight = rotated ? cropBox.width : cropBox.height;
+  final candidates = <(double, double)>[
+    (engineWidth / cropBox.width, engineHeight / cropBox.height),
+    (engineWidth / displayWidth, engineHeight / displayHeight),
+  ];
+  for (final candidate in candidates) {
+    final x = candidate.$1;
+    final y = candidate.$2;
+    if (!x.isFinite || !y.isFinite || x <= 0 || y <= 0) continue;
+    final average = (x + y) / 2;
+    if (average < 0.01 || average > 100) continue;
+    final tolerance = average * 0.01;
+    if ((x - y).abs() <= tolerance) {
+      return (average - 1).abs() < 0.0001 ? 1 : average;
+    }
+  }
+  return 1;
 }
 
 (PdfRect, PdfRect) _chooseBoxes(

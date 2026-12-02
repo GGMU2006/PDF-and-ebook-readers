@@ -40,4 +40,4 @@
 
 ## 当前实现（M0/M1）
 
-`packages/domain` 已实现 `PageGeometry`、仿射变换、PDF/EPUB 锚点模型与契约 JSON 编解码；fixture 第 3 页带 `/Rotate 90`，0.1.1+2 真机 PDF 探测确认 3 页引擎尺寸/旋转与清单一致。M1 的导入 PDF 先以 pdfrx 内置只读视图打开并持久化阅读页，**尚未**对任意 PDF 启用基于 PDF 用户坐标的手写；在补上 MediaBox/CropBox/UserUnit 抽取前不把引擎显示尺寸当作 PDF 用户坐标。文字选择/高亮仍未实现。
+`packages/domain` 已实现 `PageGeometry`、仿射变换、PDF/EPUB 锚点模型与契约 JSON 编解码；fixture 第 3 页带 `/Rotate 90`，0.1.1+2 真机 PDF 探测确认 3 页引擎尺寸/旋转与清单一致。M2 预览已用 `pdfium_dart` FFI 读取导入 PDF 的 MediaBox/CropBox/旋转并存入 schema v2，导入 PDF 可基于真实几何手写；UserUnit 暂按 1（PDFium 无公开 getter），打开时若原生几何与 pdfrx 渲染尺寸超过 0.5pt 不一致则拒绝手写。文字选择/高亮仍未实现。

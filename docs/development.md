@@ -25,8 +25,9 @@ F:\Projects\PDF Reader\PDF-and-ebook-readers
 | pnpm | 12.25.1 | 用户 npm 前缀（`C:\Users\<user>\AppData\Roaming\npm`） |
 | Git | 2.55.0.windows.3 | 系统安装 |
 | pdfrx | 3.2.0 | `packages/reader_pdf` |
-| Drift / drift_flutter | 2.35.4 / 0.3.1 | `packages/storage` |
+| Drift / drift_flutter | 2.35.4 / 0.3.1 | `packages/storage`，schema v2 |
 | SQLite（sqlite3 native assets） | sqlite3 3.9.2 | 随 APK 构建 |
+| pdfium_dart / ffi | 0.4.4 / 2.2.0 | `packages/reader_pdf` 原生页面几何抽取 |
 | file_selector | 1.1.0 | `apps/reader`，Android SAF 文件选择 |
 | PDFium | `chromium/8125`（`bblanchon/pdfium-binaries`，pdfium_dart 0.4.4 固定并校验归档 SHA-256） | 构建时下载并打包进 APK |
 | Melos | 8.10.1 | 根 workspace dev dependency |
@@ -92,7 +93,7 @@ flutter build apk --release --target-platform android-arm64
 
 ## 本机限制
 
-- **没有 Visual Studio / Windows C++ 工具链**：`flutter test` 在 Windows 主机上会因 pdfrx 与 sqlite3 的 native asset 编译失败。真实依赖的 Flutter 测试在 CI Linux 运行；`melos analyze`、Android APK 构建不受影响。M0 曾用未提交的临时 `pdfrx` stub 验证部分 Widget；M1 起 storage/app 测试依赖 sqlite3 native assets，本机不运行，统一在 CI 验证（M1 run #10：66 tests）。
+- **没有 Visual Studio / Windows C++ 工具链**：`flutter test` 在 Windows 主机上会因 pdfrx 与 sqlite3 的 native asset 编译失败。真实依赖的 Flutter 测试在 CI Linux 运行；`melos analyze`、Android APK 构建不受影响。M0 曾用未提交的临时 `pdfrx` stub 验证部分 Widget；M1 起 storage/app 测试依赖 sqlite3 native assets，本机不运行，统一在 CI 验证（M2 run #16：68 tests）。`reader_pdf` 的几何测试直接调用 `FPDF_InitLibrary`，避免 pdfrx 初始化依赖 path_provider 插件。
 - 控制台首次 `flutter pub get` 可能提示插件需要 symlink/Developer Mode（并有非零退出码，但依赖仍解析成功）。当前无 Windows 桌面开发计划；如要开发 Windows 客户端，需要启用 Developer Mode 并安装 VS C++ 工具链。
 - 本机曾遇到 Kotlin 增量缓存关闭失败（`Could not close incremental caches`），已在 `apps/reader/android/gradle.properties` 设置 `kotlin.incremental=false`。若问题消失，可在独立 PR 中重新评估。
 - 没有检测到 Android 设备或 adb 连接；APK 需要手动安装到平板。
@@ -111,9 +112,10 @@ M1 应用不包含网络权限、AI 配置或远程请求；无需 API Key，断
 
 ## 数据位置（Android）
 
-- SQLite：由 `drift_flutter` 放在应用私有支持目录，卸载应用会清除。
+- SQLite：由 `drift_flutter` 放在应用私有支持目录，卸载应用会清除；schema v2 新增页面几何表，v1 数据在打开时自动迁移。
 - 导入 PDF：`getApplicationDocumentsDirectory()/library/<sha256>.pdf`，不可变副本；不覆盖用户原文件。
-- 备份/导出尚未实现；M1 不提供跨设备迁移。
+- 页面几何：导入时用 PDFium 读取 MediaBox/CropBox/旋转并随版本存入 SQLite；M1 旧文档在打开时懒抽取。
+- 备份/导出尚未实现；M2 预览的笔迹也不持久化。
 
 ## 依赖与许可证
 

@@ -17,10 +17,12 @@
 | Flutter 测试（CI） | **通过**：domain 30 + ink 7 + app 19 + reader_pdf 3（0.1.0+1 阶段） | [run #3](https://github.com/GGMU2006/PDF-and-ebook-readers/actions/runs/46689288222) |
 | Flutter 测试（CI，0.1.1+2） | **通过**：domain 30 + ink 7 + app 21 + reader_pdf 3（新增遥测测试） | [run #6](https://github.com/GGMU2006/PDF-and-ebook-readers/actions/runs/46694770519) |
 | Flutter 测试（CI，M1 0.2.0+3） | **通过**：domain 30 + ink 7 + app 22 + reader_pdf 3 + storage 4 = 66 | [run #10](https://github.com/GGMU2006/PDF-and-ebook-readers/actions/runs/46706257422) |
+| Flutter 测试（CI，M2 0.3.0+4） | **通过**：domain 30 + ink 7 + app 22 + reader_pdf 4 + storage 5 = 68 | [run #16](https://github.com/GGMU2006/PDF-and-ebook-readers/actions/runs/46817495237) |
 | 首轮真机 APK | 0.1.0+1 / versionCode 1；23,904,090 bytes；SHA-256 `AD813FCC25023C7ABA60F30EF1AA487CB90E5D9B829222DFB1FC3DB2D6FDD077` | 用户平板实测 |
 | 修复版 APK | 0.1.1+2 / versionCode 2；23,904,094 bytes；SHA-256 `0F2B5B1A48BD1D31527FE7DAF61ABC274877D6784DA0513239FD73EC7C013752` | `flutter build apk --release --target-platform android-arm64` |
 | M1 APK | 0.2.0+3 / versionCode 3；27,050,995 bytes；SHA-256 `DAD3ED57917232F0F811765A9188C1716A0095CDCA38705482AAD5DE45381649`；含 libsqlite3/pdfium；无 INTERNET | 构建 + `aapt2`/`tar -tf` |
-| APK 身份 | `com.ggmu2006.pdfreader`，versionName 0.2.0 / code 3，minSdk 24，targetSdk 36，label “PDF Reader” | `aapt2 dump badging` |
+| M2 预览 APK | 0.3.0+4 / versionCode 4；26,395,615 bytes；SHA-256 `38D6D97CEC28830C688E1DC75499A3061A67F122B3C903AA4BD0FEF80506FB76`；含 libsqlite3/pdfium；无 INTERNET | 构建；真机待装 |
+| APK 身份 | `com.ggmu2006.pdfreader`，versionName 0.3.0 / code 4，minSdk 24，targetSdk 36，label “PDF Reader” | `aapt2 dump badging` |
 | APK 权限/资源 | 无 INTERNET 权限；`assets/flutter_assets/assets/fixtures/g0-basic.pdf`、`libpdfium.so`、`libpdfrx_pdfium_gate.so` 存在 | `aapt2 dump permissions`、`tar -tf` |
 
 ## 目标设备登记
@@ -33,7 +35,7 @@
 | 屏幕 | 逻辑 1244.44 × 817.78，DPR 2.25，刷新率约 120 Hz（物理约 2800 × 1840） |
 | 系统 WebView 版本 | Huawei WebView **114.0.5.302**（设置 → 应用和服务 → 应用管理 → Huawei WebView） |
 | 手写笔 | HUAWEI M-Pencil 3 |
-| 是否可安装 APK | 是；0.1.0+1、0.1.1+2、0.2.0+3 release 内测包均安装并运行 |
+| 是否可安装 APK | 是；0.1.0+1、0.1.1+2、0.2.0+3 release 内测包均安装并运行；0.3.0+4 待安装 |
 
 ## 首轮真机反馈（0.1.0+1，2026-12-02）
 
@@ -82,7 +84,22 @@ M1 新增书库、PDF 导入、SQLite 持久化与阅读位置恢复。代码与
 | 重复导入同一文件去重、文件被删除/缺失等边界 | 未单独记录 |
 | SQLite native asset（libsqlite3） | APK 已打包；CI 仓库测试通过；用户手测未报错 |
 
-已知边界：导入 PDF 仅只读查看，暂不支持手写；schemaVersion=1 无迁移/备份/删除；阅读位置只保存 PDF 页索引。
+已知边界（M1 阶段）：导入 PDF 仅只读查看；schemaVersion=1 无迁移/备份/删除；阅读位置只保存 PDF 页索引。M2 预览已改为原生几何 + 手写。
+
+## M2 预览（原生几何 + 导入 PDF 手写，待真机）
+
+M2 预览通过 `pdfium_dart` FFI 抽取导入 PDF 的 MediaBox/CropBox/旋转，存入 Drift schema v2；导入 PDF 改为真实几何 + `PageCanvas`/`InkController` 手写，笔迹暂存内存。
+
+| 项目 | 状态 |
+| --- | --- |
+| 3 页 fixture 的 MediaBox/CropBox/旋转抽取 | **CI 通过**（`pdf_page_geometry_test`） |
+| schema v1→v2 迁移 | 代码实现，CI 仅覆盖 v2 新建/读写；真实 v1 库待真机 |
+| 导入 PDF 手写/翻页/阅读位置 | 待真机 |
+| M1 旧文档懒抽取几何 | 待真机 |
+| 原生显示尺寸 vs pdfrx 渲染尺寸检查 | 待真机（超 0.5pt 拒绝手写） |
+| 0.3.0+4 APK 安装 | 待真机 |
+
+已知边界：UserUnit 暂按 1（PDFium 无公开 getter）；笔迹不持久化；单页视图无缩放/双页；备份/删除/恢复未实现。
 
 ## G0 状态矩阵
 
@@ -105,13 +122,14 @@ M1 新增书库、PDF 导入、SQLite 持久化与阅读位置恢复。代码与
 6. 本机 Windows 缺 VS C++ 工具链；真实 pdfrx 依赖的 Flutter 测试在 CI Linux 运行（0.1.1+2 的 [run #6](https://github.com/GGMU2006/PDF-and-ebook-readers/actions/runs/46694770519) 通过）。临时 stub 只用于本机 Widget 逻辑自测，未提交。
 7. 真机目前只有短时会话（首轮约 5.4 分钟；第二轮报告未记录独立时长）；G0-2 的 30 分钟长时掌触、断笔/拖尾与高速摄像延迟验收仍未做。
 8. WebView 版本已登记为 Huawei WebView 114.0.5.302；尚未做 EPUB/复杂 HTML/MathML/脚注的 WebView 兼容性实测，不能仅凭版本号判断 EPUB 支持范围。
-9. M1 已由用户手动测试并反馈“没问题”，但没有逐项日志/截图；重复导入去重、文件缺失、进程重启恢复等边界仍未单独记录。导入 PDF 只读、无手写；数据库无迁移/备份/删除，卸载应用会清除数据。
+9. M1 已由用户手动测试并反馈“没问题”，但没有逐项日志/截图；重复导入去重、文件缺失、进程重启恢复等边界仍未单独记录。
+10. M2 预览未真机验证；UserUnit 按 1 假设，复杂 CropBox/旋转/异常 PDF 可能被尺寸检查拒绝；导入 PDF 笔迹只在内存；schema v1→v2 迁移未在真实 M1 数据库上演练；备份/删除/恢复未实现。
 
 ## 剩余真机操作
 
-0.1.1+2 的短时书写、自动 PDF 探测与报告拉取已完成；WebView 版本已登记；M1 已由用户手测通过。仍建议补：
+0.1.1+2 的短时书写、自动 PDF 探测与报告拉取已完成；WebView 版本已登记；M1 已由用户手测通过。M2 预览（0.3.0+4）还需：
 
-1. M1 边界记录（可选）：重复导入同一文件、文件缺失、强制结束进程后重开恢复页码；如均正常，后续可不再重复。
+1. 安装 0.3.0+4，导入一个自有 PDF，写几笔、翻页、退出重开确认阅读位置；打开一个 M1 时期导入的 PDF，确认 v2 迁移与懒抽取。
 2. 30 分钟连续书写，期间手掌自然放置；记录断笔、拖尾、掌触误画/误翻页、发热与掉帧。
 3. EPUB 阶段用实际样本验证 Huawei WebView 114.0.5.302 的排版/脚注/MathML 支持；本轮 PDF/手写不依赖 WebView。
 4. 暂停条件：出现无法取消的掌触墨迹、已保存笔迹丢失、坐标明显错位或 PDF 页尺寸/旋转不匹配时，停止扩展功能，先修 G0-2/G0-3。

@@ -4,6 +4,7 @@ import 'package:domain/domain.dart';
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
+import 'package:sqlite3/sqlite3.dart' as sqlite;
 import 'package:storage/storage.dart';
 
 void main() {
@@ -136,5 +137,121 @@ void main() {
       repository.saveReadingState('00000000-0000-4000-8000-000000000000', 1),
       throwsA(isA<Exception>()),
     );
+  });
+
+  test('migrates a v1 database to v2 and preserves library rows', () async {
+    final path = p.join(temp.path, 'v1.sqlite');
+    final raw = sqlite.sqlite3.open(path);
+    raw.execute('PRAGMA user_version = 1');
+    raw.execute('''
+      CREATE TABLE documents (
+        id TEXT NOT NULL PRIMARY KEY,
+        title TEXT NOT NULL,
+        format TEXT NOT NULL,
+        created_at INTEGER NOT NULL,
+        updated_at INTEGER NOT NULL
+      )
+    ''');
+    raw.execute('''
+      CREATE TABLE document_versions (
+        id TEXT NOT NULL PRIMARY KEY,
+        document_id TEXT NOT NULL REFERENCES documents(id) ON DELETE CASCADE,
+        sha256 TEXT NOT NULL,
+        size_bytes INTEGER NOT NULL,
+        format TEXT NOT NULL,
+        page_count INTEGER NOT NULL,
+        stored_path TEXT NOT NULL,
+        importer_version TEXT NOT NULL,
+        created_at INTEGER NOT NULL
+      )
+    ''');
+    raw.execute('''
+      CREATE TABLE library_assets (
+        id TEXT NOT NULL PRIMARY KEY,
+        sha256 TEXT NOT NULL,
+        relative_path TEXT NOT NULL,
+        media_type TEXT NOT NULL,
+        size_bytes INTEGER NOT NULL,
+        created_at INTEGER NOT NULL
+      )
+    ''');
+    raw.execute('''
+      CREATE TABLE reading_states (
+        document_version_id TEXT NOT NULL PRIMARY KEY
+          REFERENCES document_versions(id) ON DELETE CASCADE,
+        page_index INTEGER NOT NULL,
+        updated_at INTEGER NOT NULL
+      )
+    ''');
+    raw.execute(
+      'INSERT INTO documents (id, title, format, created_at, updated_at) '
+      'VALUES (?, ?, ?, ?, ?)',
+      <Object?>[
+        '11111111-1111-4111-8111-111111111111',
+        'M1 book',
+        'pdf',
+        100,
+        100,
+      ],
+    );
+    raw.execute(
+      'INSERT INTO document_versions '
+      '(id, document_id, sha256, size_bytes, format, page_count, stored_path, '
+      'importer_version, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
+      <Object?>[
+        '22222222-2222-4222-8222-222222222222',
+        '11111111-1111-4111-8111-111111111111',
+        List<String>.filled(64, 'a').join(),
+        123,
+        'pdf',
+        3,
+        'a.pdf',
+        'm1',
+        100,
+      ],
+    );
+    raw.execute(
+      'INSERT INTO reading_states '
+      '(document_version_id, page_index, updated_at) VALUES (?, ?, ?)',
+      <Object?>['22222222-2222-4222-8222-222222222222', 2, 100],
+    );
+    raw.close();
+
+    final migrated = ReaderDatabase(NativeDatabase(File(path)));
+    final migratedRepository = DriftLibraryRepository.forTesting(
+      database: migrated,
+      libraryRoot: Directory(p.join(temp.path, 'migrated-library')),
+    );
+    try {
+      final documents = await migrated.select(migrated.documents).get();
+      expect(documents, hasLength(1));
+      expect(documents.single.title, 'M1 book');
+
+      final states = await migrated.select(migrated.readingStates).get();
+      expect(states.single.pageIndex, 2);
+      expect(
+        await migratedRepository.pageGeometriesFor(
+          '22222222-2222-4222-8222-222222222222',
+        ),
+        isEmpty,
+      );
+
+      await migratedRepository.savePageGeometries(
+        '22222222-2222-4222-8222-222222222222',
+        <PageGeometry>[PageGeometry.standard(width: 595, height: 842)],
+      );
+      expect(
+        await migratedRepository.pageGeometriesFor(
+          '22222222-2222-4222-8222-222222222222',
+        ),
+        hasLength(1),
+      );
+      final version = await migrated
+          .customSelect('PRAGMA user_version')
+          .getSingle();
+      expect(version.read<int>('user_version'), 2);
+    } finally {
+      await migrated.close();
+    }
   });
 }

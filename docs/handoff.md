@@ -1,12 +1,12 @@
 # Handoff
 
-> 状态：M0 已通过短时真机验证；M1（书库/导入/SQLite/阅读位置）已实现、CI 通过并构建 APK，真机验证待完成。
+> 状态：M0 已通过短时真机验证；M1（书库/导入/SQLite/阅读位置）已实现、CI 通过、用户手动测试反馈“没问题”。
 > 更新日期：2026-12-02。
 > 本文件描述实际完成项；设计基线见根 `README.md`。
 
 ## 当前阶段
 
-M1：书库、PDF 导入、SQLite 持久化、阅读位置恢复。导入 PDF 先以 pdfrx 内置只读视图打开；内置 G0 样本保留手写。CI run #10 已通过；M1 尚未在真机验证。
+M1：书库、PDF 导入、SQLite 持久化、阅读位置恢复。导入 PDF 先以 pdfrx 内置只读视图打开；内置 G0 样本保留手写。CI run #10 已通过；2026-12-02 用户手动测试反馈“测试过，没问题”（未提供逐项日志）。
 
 ## 提交
 
@@ -44,24 +44,24 @@ M1 代码与文档的提交见 `git log --oneline` 最新条目。
 | Fixture | `dart run tool/generate_fixtures.dart --check` | 通过 |
 | 本机 Flutter 测试 | — | **未执行**：sqlite3/pdfrx native assets 需要 Windows C++ 工具链 |
 | M1 CI | `dart run melos test` | **通过**：[run #10](https://github.com/GGMU2006/PDF-and-ebook-readers/actions/runs/46706257422)，66 tests（app 22 + storage 4 + domain 30 + ink 7 + reader_pdf 3） |
+| M1 真机 | 用户手测 0.2.0+3 | “测试过，没问题”（用户口头反馈；无逐项日志/截图） |
 | M0 真机 | 0.1.0+1 / 0.1.1+2 | MatePad Air / HarmonyOS 4.2 / API 31 / M-Pencil 3；跟手、压感明显、无误触翻页、笔迹原位；3 页几何含 90° 一致 |
 | APK | `flutter build apk --release --target-platform android-arm64` | 0.2.0+3 构建成功 |
 
 ## 已知问题
 
-1. M1 APK 尚未安装到真机；导入、重启恢复、重复导入和文件缺失路径均未实机验证。
+1. M1 已由用户手测通过，但没有逐项日志/截图；重复导入去重、文件缺失、进程重启恢复等边界未单独记录。若后续出问题，优先补这些日志。
 2. 导入 PDF 的查看视图是只读的，不支持手写；因为 pdfrx 3.2.0 不暴露 MediaBox/CropBox/UserUnit。需要先补原生几何抽取，才能安全持久化 PDF 用户坐标笔迹。
 3. 数据库 schemaVersion=1 尚无迁移、备份/恢复和删除文档功能；卸载应用会丢失数据库与导入副本。
-4. M0 的 30 分钟长时手写/延迟验收仍未做；`PdfReaderView` 阅读体验（缩放、双页、翻页）也尚未真机验证。
+4. M0 的 30 分钟长时手写/延迟验收仍未做；`PdfReaderView` 的缩放、双页等阅读体验也尚未做专项真机记录。
 5. 本机 Windows 缺 VS C++ 工具链；storage/app 的 Flutter 测试只能在 CI 运行。
 6. 无 EPUB、AI、PDF 导出、Windows 客户端和浏览器插件。
 
 ## 下一项最小任务
 
-1. 推送 M1 后在 CI 跑通 `melos test`（storage 5 个仓库测试 + app 测试）。
-2. 安装 0.2.0+3：导入一个自有 PDF，确认书库列表、页数、打开、翻页、退出重开后的页码恢复；重复导入同一文件不新增条目。
-3. 修复实机发现的问题；随后补 PDFium 原生 MediaBox/CropBox/UserUnit 抽取，再为导入 PDF 开放手写。
-4. 再补迁移、备份与删除功能。
+1. 进入下一阶段：补 PDFium 原生 MediaBox/CropBox/UserUnit 抽取，然后为导入 PDF 开放手写/批注。
+2. 补数据库迁移/备份/删除文档；M1 已有书库数据，schema 变化前必须先做迁移演练。
+3. 方便时补 30 分钟长时手写与 M1 边界日志（重复导入、文件缺失、强杀恢复）。
 
 ## 运行方式
 

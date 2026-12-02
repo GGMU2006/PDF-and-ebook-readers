@@ -14,7 +14,7 @@
 
 快速阅读：产品范围看第 1–2 节；技术实现看第 3–10 节；Git 与更新看第 11 节；开发启动、验收和交接看第 12–14 节。
 
-> **M1 实现状态（2026-12-02）**：M0 的 PDF/手写/坐标验证已通过（MatePad Air / HarmonyOS 4.2 / API 31 / M-Pencil 3；3 页 fixture 几何含 `/Rotate 90` 一致）。M1 已实现**书库、PDF 导入、SQLite（Drift）持久化与阅读位置恢复**，CI run #10 通过（66 tests）；导入 PDF 先以 pdfrx 内置只读视图打开，内置 G0 样本保留手写。**尚未完成**：M1 真机验证、30 分钟长时手写验收、任意 PDF 原生 MediaBox/CropBox/UserUnit 抽取与导入 PDF 手写、PDF 导出、EPUB/WebView、Windows 客户端和浏览器插件。详见 [`docs/handoff.md`](docs/handoff.md) 和 [`docs/compatibility.md`](docs/compatibility.md)。
+> **M1 实现状态（2026-12-02）**：M0 的 PDF/手写/坐标验证已通过（MatePad Air / HarmonyOS 4.2 / API 31 / M-Pencil 3；3 页 fixture 几何含 `/Rotate 90` 一致）。M1 已实现**书库、PDF 导入、SQLite（Drift）持久化与阅读位置恢复**，CI run #10 通过（66 tests），用户手动测试反馈“没问题”（未提供逐项日志）；导入 PDF 先以 pdfrx 内置只读视图打开，内置 G0 样本保留手写。**尚未完成**：30 分钟长时手写验收、任意 PDF 原生 MediaBox/CropBox/UserUnit 抽取与导入 PDF 手写、数据库迁移/备份、PDF 导出、EPUB/WebView、Windows 客户端和浏览器插件。详见 [`docs/handoff.md`](docs/handoff.md) 和 [`docs/compatibility.md`](docs/compatibility.md)。
 
 ## 0. 本轮落地的工程约定
 

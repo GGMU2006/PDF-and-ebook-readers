@@ -102,7 +102,7 @@ class _ReaderScreenState extends State<ReaderScreen> {
     final page = document.manifest.page(pageIndex);
     return Column(
       children: <Widget>[
-        _Toolbar(controller: controller),
+        ReaderInkToolbar(controller: controller),
         if (!document.geometryMatches)
           _GeometryWarning(checks: document.pageChecks),
         Expanded(
@@ -117,7 +117,7 @@ class _ReaderScreenState extends State<ReaderScreen> {
             telemetry: widget.telemetry,
           ),
         ),
-        _PageBar(
+        ReaderPageBar(
           controller: controller,
           pageCount: document.manifest.pages.length,
           pageSize: ui.Size(page.widthPt, page.heightPt),
@@ -140,8 +140,8 @@ class _ReaderScreenState extends State<ReaderScreen> {
   }
 }
 
-class _Toolbar extends StatelessWidget {
-  const _Toolbar({required this.controller});
+class ReaderInkToolbar extends StatelessWidget {
+  const ReaderInkToolbar({super.key, required this.controller});
 
   final InkController controller;
 
@@ -245,8 +245,9 @@ class _ToolButton extends StatelessWidget {
   }
 }
 
-class _PageBar extends StatelessWidget {
-  const _PageBar({
+class ReaderPageBar extends StatelessWidget {
+  const ReaderPageBar({
+    super.key,
     required this.controller,
     required this.pageCount,
     required this.pageSize,

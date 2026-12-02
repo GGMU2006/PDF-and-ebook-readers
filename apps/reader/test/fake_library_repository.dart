@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:domain/domain.dart';
 import 'package:storage/storage.dart';
 
 /// In-memory [LibraryRepository] for widget tests; no SQLite or file picker.
@@ -9,6 +10,8 @@ final class FakeLibraryRepository implements LibraryRepository {
 
   final List<LibraryEntry> _entries;
   final Map<String, int> _pages = <String, int>{};
+  final Map<String, List<PageGeometry>> _geometries =
+      <String, List<PageGeometry>>{};
   bool closed = false;
 
   @override
@@ -20,6 +23,7 @@ final class FakeLibraryRepository implements LibraryRepository {
     required File sourceFile,
     required String title,
     required int pageCount,
+    List<PageGeometry>? pageGeometries,
   }) async {
     throw UnimplementedError('not used in widget tests');
   }
@@ -31,6 +35,23 @@ final class FakeLibraryRepository implements LibraryRepository {
   @override
   Future<void> saveReadingState(String documentVersionId, int pageIndex) async {
     _pages[documentVersionId] = pageIndex;
+  }
+
+  @override
+  Future<void> savePageGeometries(
+    String documentVersionId,
+    List<PageGeometry> pages,
+  ) async {
+    _geometries[documentVersionId] = List<PageGeometry>.of(pages);
+  }
+
+  @override
+  Future<List<PageGeometry>> pageGeometriesFor(
+    String documentVersionId,
+  ) async {
+    return List<PageGeometry>.of(
+      _geometries[documentVersionId] ?? const <PageGeometry>[],
+    );
   }
 
   @override

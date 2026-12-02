@@ -124,12 +124,13 @@ class _LibraryScreenState extends State<LibraryScreen> {
       );
       if (picked == null) return;
       final source = File(picked.path);
-      final inspection = await inspectPdfFile(source.path);
+      final geometries = await readPdfPageGeometries(source.path);
       final title = p.basenameWithoutExtension(picked.name).trim();
       await repository.importPdf(
         sourceFile: source,
         title: title.isEmpty ? '未命名 PDF' : title,
-        pageCount: inspection.pageCount,
+        pageCount: geometries.length,
+        pageGeometries: geometries,
       );
       final entries = await repository.listDocuments();
       if (!mounted) return;
@@ -163,6 +164,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
           entry: entry,
           initialPage: initialPage,
           repository: repository,
+          telemetry: widget.telemetry,
         ),
       ),
     );

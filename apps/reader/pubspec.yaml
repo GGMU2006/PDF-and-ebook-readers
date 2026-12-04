@@ -1,7 +1,7 @@
 name: pdfreader
 description: "PDF and ebook reader with pressure-sensitive ink notes."
 publish_to: 'none'
-version: 0.3.0+4
+version: 0.3.1+5
 
 environment:
   sdk: ^3.14.0

@@ -323,8 +323,8 @@ class _LibraryScreenState extends State<LibraryScreen> {
             ),
           const SizedBox(height: 8),
           Text(
-            'M1：导入 PDF 以只读视图打开并恢复阅读位置；'
-            '手写仅对内置样本开放，任意 PDF 的原生几何支持在下一阶段。',
+            'M2 预览：导入 PDF 使用原生页面几何手写，笔迹暂存内存、阅读位置持久化；'
+            '正式笔迹存储与备份在下一阶段。',
             style: Theme.of(context).textTheme.bodySmall,
           ),
         ],

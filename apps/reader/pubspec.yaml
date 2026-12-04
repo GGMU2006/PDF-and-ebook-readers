@@ -21,6 +21,7 @@ dependencies:
   reader_pdf: ^0.1.0
   storage: ^0.1.0
   share_plus: ^13.3.1
+  file_picker: ^13.4.1
 
 dev_dependencies:
   flutter_test:

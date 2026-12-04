@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:domain/domain.dart';
+import 'package:file_picker/file_picker.dart';
 import 'package:file_selector/file_selector.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
@@ -214,6 +215,16 @@ class _LibraryScreenState extends State<LibraryScreen> {
       );
       final file = File(p.join(temp.path, 'pdfreader-backup-$stamp.zip'));
       await repository.createBackup(file);
+      final saved = await FilePicker.saveFile(
+        dialogTitle: '保存书库备份',
+        fileName: p.basename(file.path),
+        bytes: await file.readAsBytes(),
+        mimeType: 'application/zip',
+      );
+      if (saved != null) {
+        if (mounted) _showSnack('备份已保存');
+        return;
+      }
       await SharePlus.instance.share(
         ShareParams(
           files: <XFile>[XFile(file.path)],

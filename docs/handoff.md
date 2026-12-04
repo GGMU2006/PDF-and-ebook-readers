@@ -1,12 +1,12 @@
 # Handoff
 
-> 状态：M0 短时真机通过；M1 用户手测通过；M2 预览（原生 PDF 几何 + 导入 PDF 手写 + 笔迹持久化 + 书库备份/删除/恢复）已实现、CI 通过，并在真机完成 29/469 页、强杀重开与备份→删除→恢复验证。
+> 状态：M0 短时真机通过；M1 用户手测通过；M2 几何/手写/持久化/备份恢复通过；M3 带笔记 PDF 导出已实现、CI 通过，真机导出文件可被外部渲染器打开且文字可提取。
 > 更新日期：2026-12-04。
 > 本文件描述实际完成项；设计基线见根 `README.md`。
 
 ## 当前阶段
 
-M2 预览：纯 Dart PDF 解析器抽取几何；Drift schema v3 持久化几何/笔迹；导入 PDF 手写；书库支持备份（DB 快照 + PDF + manifest）、合并恢复、删除文档。版本 `0.5.0+7`。
+M3 导出预览：在 pdfrx 的 background worker isolate 内用 PDFium 把持久化笔迹扁平化进原 PDF，保留原页面文字；阅读器内可导出并系统保存。版本 `0.6.0+8`。
 
 ## 重要架构偏离
 
@@ -23,6 +23,8 @@ M2 预览：纯 Dart PDF 解析器抽取几何；Drift schema v3 持久化几何
 | `b9da8e2` | **用纯 Dart 解析替换 PDFium FFI，修复 native crash** |
 | `dcdfe87` | Drift schema v3 + 导入 PDF 笔迹持久化 |
 | `ff60564` / `e12d7e4` | 书库备份/合并恢复/删除；系统保存文件对话框 |
+| `05caa4f` | PDFium worker isolate 内导出带笔记 PDF |
+| `8b387c9` | 导出 PDF 文本层测试修复 |
 
 ## M1 已完成（保留）
 
@@ -38,14 +40,22 @@ M2 预览：纯 Dart PDF 解析器抽取几何；Drift schema v3 持久化几何
 - 书库备份：`VACUUM INTO` 生成 DB 快照，ZIP 内包含 `reader.sqlite`、`library/*.pdf` 与 `manifest.json`；通过系统保存文件对话框导出。
 - 恢复：校验 manifest/schema，解压 DB，`ATTACH` 后按表 `INSERT OR IGNORE` 合并（保留当前文档），并复制缺失 PDF；删除文档会级联删除版本/几何/笔迹/阅读位置并清理不再被引用的私有 PDF。
 - 安全门槛：打开时逐页比较原生显示尺寸与 pdfrx 渲染尺寸，超过 0.5pt 拒绝手写；UserUnit≠1 只存储几何、拒绝手写。
-- 版本 `0.5.0+7`；APK：`artifacts/PDF-Reader-0.5.0-backup-arm64.apk`，27,409,469 bytes，SHA-256 `2B8E2B91F5B6AB28A5C09B7A103EB591E0A35170AFEB16A0307FC36F0799BDF3`。
+- 版本 `0.6.0+8`；APK：`artifacts/PDF-Reader-0.6.0-export-arm64.apk`，27,475,073 bytes，SHA-256 `64B9377BCE47A9DAA49C62EBCB3DA2307D57913145A9FC32A5529BEB1FC36C6E`。
+
+## M3 导出预览已完成
+
+- `packages/reader_pdf`：`PdfExportService` 通过 `PdfrxEntryFunctions.instance.compute` 在 pdfrx 的 worker isolate 内调用 PDFium，加载原 PDF、按页追加笔迹路径、`FPDFPage_GenerateContent`、`FPDF_SaveAsCopy`。**禁止从 UI isolate 直接调用 PDFium**。
+- 笔迹按压力分段生成矢量路径；高亮使用笔刷颜色/透明度；原页面正文、目录、链接等对象不重建，文字仍可搜索。
+- 阅读器 AppBar 提供“导出带笔记 PDF”，通过 `file_picker` 系统保存（空笔迹时直接复制原 PDF）。
+- 版本 `0.6.0+8`；APK：`artifacts/PDF-Reader-0.6.0-export-arm64.apk`，27,475,073 bytes，SHA-256 `64B9377BCE47A9DAA49C62EBCB3DA2307D57913145A9FC32A5529BEB1FC36C6E`。
 
 ## 证据
 
 | 检查 | 命令 | 结果 |
 | --- | --- | --- |
 | 全 workspace 分析 | `dart run melos analyze` | 5 包零问题（--fatal-infos --fatal-warnings） |
-| M2 CI | `dart run melos test` | **通过**：[run #27](https://github.com/GGMU2006/PDF-and-ebook-readers/actions/runs/47361329023)，74 tests（domain 30 + ink 7 + app 24 + reader_pdf 5 + storage 8） |
+| M3 CI | `dart run melos test` | **通过**：[run #30](https://github.com/GGMU2006/PDF-and-ebook-readers/actions/runs/47365718111)，75 tests（domain 30 + ink 7 + app 24 + reader_pdf 6 + storage 8） |
+| 导出真机 | 29 页 / 7 条手指笔迹 | 输出 887,180 bytes，`%PDF-1.7`；`pypdf` 读 29 页且第 8 页文字可提取；`pypdfium2` 渲染可见笔迹；无 crash |
 | 备份→删除→恢复 | 真机 + 备份库检查 | 备份 43,788,458 bytes（DB + 2 PDF + manifest）；删除 29 页文档后书库只剩 469 页；恢复后两本回来，第 8 页 1 条笔迹恢复 |
 | 几何/UserUnit | 纯 Dart 解析 fixture + 最小 `/UserUnit 2` PDF | 3 页 MediaBox/旋转/显示尺寸、UserUnit=2 通过 |
 | v1→v3 迁移 | 手工 v1 SQLite → schema v3 | 测试通过；真机 v2 库已升到 `user_version=3` |
@@ -61,15 +71,16 @@ M2 预览：纯 Dart PDF 解析器抽取几何；Drift schema v3 持久化几何
 2. 导入 PDF 只用手指笔迹验证过；**尚未用 M-Pencil 在导入 PDF 上做压感/长时验收**。
 3. UserUnit≠1 只存储并拒绝手写；纯 Dart 解析器对异常 PDF/加密 PDF 的覆盖有限。
 4. 单页视图，无缩放、双页、连续滚动；469 页文档逐页几何校验/翻页体验仍需优化。
-5. schemaVersion=3 的备份/恢复已真机验证；恢复是**合并**语义（保留当前文档），不是整库替换，尚未做“备份→清空→全量恢复”或迁移失败回滚演练。
-6. M0 的 30 分钟长时手写/延迟验收仍未做。
-7. 本机 Windows 缺 VS C++ 工具链；storage/app/reader_pdf 的 Flutter 测试在 CI 运行。
-8. 无 EPUB、AI、PDF 导出、Windows 客户端和浏览器插件。
+5. 导出目前只验证了 29 页文档；大文档/高亮/压力宽度的视觉精修、进度/取消和失败恢复尚未做。
+6. schemaVersion=3 的备份/恢复已真机验证；恢复是**合并**语义（保留当前文档），不是整库替换，尚未做“备份→清空→全量恢复”或迁移失败回滚演练。
+7. M0 的 30 分钟长时手写/延迟验收仍未做。
+8. 本机 Windows 缺 VS C++ 工具链；storage/app/reader_pdf 的 Flutter 测试在 CI 运行。
+9. 无 EPUB、AI、Windows 客户端和浏览器插件。
 
 ## 下一项最小任务
 
-1. 让 M-Pencil 在导入 PDF 上做一轮压感/长时测试，并点验橡皮/清空/撤销/重做的落库。
-2. 补“清空书库→全量恢复”和迁移失败/回滚演练；评估备份体积/压缩与自动备份。
+1. 让 M-Pencil 在导入 PDF 上做一轮压感/长时测试；在真机导出该文档，检查高亮/压力宽度和外部阅读器表现。
+2. 补导出进度/取消、大文档（469 页）与失败恢复；再补“清空书库→全量恢复”和迁移回滚。
 3. 优化大文档：按页懒校验/懒抽取，避免一次遍历数百页。
 
 ## 运行方式

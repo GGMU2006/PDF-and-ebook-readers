@@ -14,7 +14,7 @@
 
 快速阅读：产品范围看第 1–2 节；技术实现看第 3–10 节；Git 与更新看第 11 节；开发启动、验收和交接看第 12–14 节。
 
-> **M2 预览状态（2026-12-04，`0.5.0+7`）**：M0 的 PDF/手写/坐标验证已通过（MatePad Air / HarmonyOS 4.2 / API 31 / M-Pencil 3）；M1 书库/导入/SQLite/阅读位置已由用户手测通过。M2 预览已实现 **PDF 原生 MediaBox/CropBox/旋转/明文 UserUnit 抽取、Drift schema v3 笔迹持久化、书库备份/删除/恢复、导入 PDF 手写**。原生抽取最终改用纯 Dart `dart_mupdf_donut`（PDFium FFI 在 Android 与 pdfrx worker isolate 冲突会 native crash，故移除）。真机已验证：29/469 页文档、手指笔迹、强杀重开后笔迹与阅读位置恢复、**备份→删除→恢复**（恢复后第 8 页 1 条笔迹回来）；CI run #27 通过（74 tests）。**尚未完成**：M-Pencil 在导入 PDF 上的压感验收、UserUnit≠1 的渲染/手写、30 分钟长时手写、EPUB/WebView、PDF 导出、Windows 客户端和浏览器插件。详见 [`docs/handoff.md`](docs/handoff.md) 和 [`docs/compatibility.md`](docs/compatibility.md)。
+> **M3 导出预览状态（2026-12-04，`0.6.0+8`）**：M0 手写/坐标验证通过；M1 书库/导入/SQLite/阅读位置通过；M2 导入 PDF 几何/手写/笔迹持久化/备份删除恢复通过。M3 已实现**带笔记 PDF 导出**：在 pdfrx worker isolate 内用 PDFium 将持久化笔迹扁平化进原 PDF，保留原文字；阅读器内提供导出按钮，系统保存/分享。真机 29 页文档导出 887,180 bytes，外部 `pypdf` 读取 29 页且第 8 页文字仍可提取，`pypdfium2` 渲染可见笔迹；CI run #30 通过（75 tests）。**尚未完成**：M-Pencil 在导入 PDF 上的长时压感验收、导出进度/取消与大批量文档测试、高亮/压力宽度的视觉精修、EPUB/WebView、Windows 客户端和浏览器插件。详见 [`docs/handoff.md`](docs/handoff.md) 和 [`docs/compatibility.md`](docs/compatibility.md)。
 
 ## 0. 本轮落地的工程约定
 

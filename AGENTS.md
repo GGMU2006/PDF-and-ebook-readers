@@ -37,7 +37,7 @@ flutter build apk --release --target-platform android-arm64
 
 ## 不可违反的约束
 
-- `domain` 不依赖 Flutter/WebView/厂商 SDK；`reader_pdf` 是唯一接触 pdfrx/PDFium 的 Dart 包；UI 不直接调用 FFI。页面几何解析使用纯 Dart，不得从主 isolate 直接调用 PDFium（会与 pdfrx worker isolate 冲突并 native crash）。`storage` 只负责 SQLite/文件与阅读状态，不决定页面显示或 AI 提示词。
+- `domain` 不依赖 Flutter/WebView/厂商 SDK；`reader_pdf` 是唯一接触 pdfrx/PDFium 的 Dart 包；UI 不直接调用 FFI。页面几何解析使用纯 Dart；PDFium 写操作（导出）必须通过 `PdfrxEntryFunctions.compute` 在 pdfrx worker isolate 内执行，不得从主/UI isolate 直接调用。`storage` 只负责 SQLite/文件与阅读状态，不决定页面显示或 AI 提示词。
 - M2 导入 PDF 使用 PDF 用户坐标几何手写；UserUnit≠1 或原生几何与渲染尺寸不符时必须拒绝手写，不得静默错位。笔迹按 schema v3 持久化；改动笔迹格式/表结构必须补迁移与旧样本测试。备份/恢复是合并语义，改动格式必须保持旧备份可读或写迁移。
 - 持久化坐标必须是 PDF 用户坐标；不得保存屏幕像素、设备像素或 PDFium 临时字符索引。
 - `contracts/versions.json` 是协议版本单一事实来源；改 Schema 必须同步正反例、Dart 编解码测试，并说明版本影响。

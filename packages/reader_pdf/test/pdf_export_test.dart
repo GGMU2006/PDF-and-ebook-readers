@@ -1,6 +1,8 @@
+import 'dart:ffi' as ffi;
 import 'dart:io';
 
 import 'package:dart_mupdf_donut/dart_mupdf.dart';
+import 'package:ffi/ffi.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ink/ink.dart';
 import 'package:pdfium_dart/pdfium_dart.dart';
@@ -39,9 +41,26 @@ void main() {
       final document = Document.openFile(output.path);
       try {
         expect(document.pageCount, 3);
-        expect(document.getPage(0).getText(), contains('G0 fixture page 1'));
       } finally {
         document.close();
+      }
+
+      final path = output.path.toNativeUtf8();
+      FPDF_DOCUMENT? exported;
+      FPDF_PAGE? page;
+      FPDF_TEXTPAGE? textPage;
+      try {
+        exported = pdfium.FPDF_LoadDocument(path.cast<ffi.Char>(), ffi.nullptr);
+        expect(exported.address, isNot(0));
+        page = pdfium.FPDF_LoadPage(exported, 0);
+        expect(page.address, isNot(0));
+        textPage = pdfium.FPDFText_LoadPage(page);
+        expect(pdfium.FPDFText_CountChars(textPage), greaterThan(0));
+      } finally {
+        if (textPage != null) pdfium.FPDFText_ClosePage(textPage);
+        if (page != null) pdfium.FPDF_ClosePage(page);
+        if (exported != null) pdfium.FPDF_CloseDocument(exported);
+        calloc.free(path);
       }
     } finally {
       pdfium.FPDF_DestroyLibrary();

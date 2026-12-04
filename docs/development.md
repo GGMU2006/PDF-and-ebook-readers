@@ -94,7 +94,7 @@ flutter build apk --release --target-platform android-arm64
 ## 本机限制
 
 - **PDFium FFI 不要从主 isolate 直接调用**：pdfrx 使用 worker isolate；0.3.0+4 用 `pdfium_dart` 在主 isolate 读取页面几何，真机触发 `Cannot invoke native callback from a different isolate` native crash。0.3.1+5 起几何抽取改用纯 Dart `dart_mupdf_donut`，PDFium 只由 pdfrx 渲染路径使用。新增几何解析逻辑优先扩展纯 Dart 路径。
-- **没有 Visual Studio / Windows C++ 工具链**：`flutter test` 在 Windows 主机上会因 pdfrx 与 sqlite3 的 native asset 编译失败。真实依赖的 Flutter 测试在 CI Linux 运行；`melos analyze`、Android APK 构建不受影响。M0 曾用未提交的临时 `pdfrx` stub 验证部分 Widget；M1 起 storage/app 测试依赖 sqlite3 native assets，本机不运行，统一在 CI 验证（M2 run #22：70 tests）。
+- **没有 Visual Studio / Windows C++ 工具链**：`flutter test` 在 Windows 主机上会因 pdfrx 与 sqlite3 的 native asset 编译失败。真实依赖的 Flutter 测试在 CI Linux 运行；`melos analyze`、Android APK 构建不受影响。M0 曾用未提交的临时 `pdfrx` stub 验证部分 Widget；M1 起 storage/app 测试依赖 sqlite3 native assets，本机不运行，统一在 CI 验证（M2 run #24：73 tests）。
 - 控制台首次 `flutter pub get` 可能提示插件需要 symlink/Developer Mode（并有非零退出码，但依赖仍解析成功）。当前无 Windows 桌面开发计划；如要开发 Windows 客户端，需要启用 Developer Mode 并安装 VS C++ 工具链。
 - 本机曾遇到 Kotlin 增量缓存关闭失败（`Could not close incremental caches`），已在 `apps/reader/android/gradle.properties` 设置 `kotlin.incremental=false`。若问题消失，可在独立 PR 中重新评估。
 - 没有检测到 Android 设备或 adb 连接；APK 需要手动安装到平板。
@@ -113,10 +113,11 @@ M1 应用不包含网络权限、AI 配置或远程请求；无需 API Key，断
 
 ## 数据位置（Android）
 
-- SQLite：由 `drift_flutter` 放在应用私有支持目录，卸载应用会清除；schema v2 新增页面几何表，v1 数据在打开时自动迁移。
+- SQLite：由 `drift_flutter` 放在应用私有支持目录，卸载应用会清除；schema v3 新增页面几何和笔迹表，v1/v2 数据在打开时自动迁移。
 - 导入 PDF：`getApplicationDocumentsDirectory()/library/<sha256>.pdf`，不可变副本；不覆盖用户原文件。
 - 页面几何：导入时用纯 Dart 解析器读取 MediaBox/CropBox/旋转/UserUnit 并随版本存入 SQLite；M1 旧文档在打开时懒抽取。PDFium FFI 几何路径已因真机 isolate crash 移除。
-- 备份/导出尚未实现；M2 预览的笔迹也不持久化。
+- 笔迹：schema v3 的 `strokes` 表按 documentVersion/page 存合同 JSON；App 在添加/擦除/清空/撤销/重做后按页替换落库。
+- 备份/导出尚未实现。
 
 ## 依赖与许可证
 

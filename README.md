@@ -14,7 +14,7 @@
 
 快速阅读：产品范围看第 1–2 节；技术实现看第 3–10 节；Git 与更新看第 11 节；开发启动、验收和交接看第 12–14 节。
 
-> **M2 预览状态（2026-12-04，`0.3.1+5`）**：M0 的 PDF/手写/坐标验证已通过（MatePad Air / HarmonyOS 4.2 / API 31 / M-Pencil 3）；M1 书库/导入/SQLite/阅读位置已由用户手测通过。M2 预览已实现 **PDF 原生 MediaBox/CropBox/旋转/明文 UserUnit 抽取、Drift schema v2 与 v1→v2 迁移、导入 PDF 使用真实几何手写**（笔迹暂存内存，阅读位置持久化）。原生抽取最终改用纯 Dart `dart_mupdf_donut`：PDFium FFI 版本在 Android 上与 pdfrx 的 worker isolate 冲突，会触发 `Cannot invoke native callback from a different isolate` native crash，故移除该路径。已在真机验证：29 页 M1 旧文档懒抽取并写入 29 条几何、469 页文档打开、导入 PDF 手指笔迹、翻页后重开恢复到第 8 页；CI run #22 通过（70 tests）；尚未用 M-Pencil 在导入 PDF 上做压感验收。**尚未完成**：备份/删除/恢复、导入 PDF 笔迹持久化、UserUnit≠1 的渲染/手写、30 分钟长时手写、EPUB/WebView、PDF 导出、Windows 客户端和浏览器插件。详见 [`docs/handoff.md`](docs/handoff.md) 和 [`docs/compatibility.md`](docs/compatibility.md)。
+> **M2 预览状态（2026-12-04，`0.4.0+6`）**：M0 的 PDF/手写/坐标验证已通过（MatePad Air / HarmonyOS 4.2 / API 31 / M-Pencil 3）；M1 书库/导入/SQLite/阅读位置已由用户手测通过。M2 预览已实现 **PDF 原生 MediaBox/CropBox/旋转/明文 UserUnit 抽取、Drift schema v3 导入 PDF 笔迹持久化、v2→v3 迁移、导入 PDF 手写**。原生抽取最终改用纯 Dart `dart_mupdf_donut`：PDFium FFI 版本在 Android 上与 pdfrx 的 worker isolate 冲突，会触发 `Cannot invoke native callback from a different isolate` native crash，故移除该路径。真机已验证：29 页 M1 旧文档懒抽取、469 页文档打开、导入 PDF 手指笔迹、强杀重开后笔迹仍在（第 8 页 1 条笔迹）；CI run #24 通过（73 tests）。**尚未完成**：M-Pencil 在导入 PDF 上的压感验收、备份/删除/恢复、UserUnit≠1 的渲染/手写、30 分钟长时手写、EPUB/WebView、PDF 导出、Windows 客户端和浏览器插件。详见 [`docs/handoff.md`](docs/handoff.md) 和 [`docs/compatibility.md`](docs/compatibility.md)。
 
 ## 0. 本轮落地的工程约定
 

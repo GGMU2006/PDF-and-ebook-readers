@@ -14,7 +14,7 @@
 
 快速阅读：产品范围看第 1–2 节；技术实现看第 3–10 节；Git 与更新看第 11 节；开发启动、验收和交接看第 12–14 节。
 
-> **M2 预览状态（2026-12-02）**：M0 的 PDF/手写/坐标验证已通过（MatePad Air / HarmonyOS 4.2 / API 31 / M-Pencil 3；3 页 fixture 几何含 `/Rotate 90` 一致）；M1 书库/导入/SQLite/阅读位置已由用户手测通过。M2 预览已实现 **PDFium 原生 MediaBox/CropBox/旋转抽取、UserUnit 明文页字典扫描、Drift schema v2 与 v1→v2 迁移、导入 PDF 使用真实几何手写**（笔迹暂存内存，阅读位置持久化），版本 `0.3.0+4`，CI run #20 通过（70 tests）。**尚未完成**：M2 真机验证、UserUnit≠1 的渲染/手写支持（当前只存储并拒绝手写）、压缩对象流中的 UserUnit、导入 PDF 笔迹持久化、备份/删除/恢复、30 分钟长时手写验收、EPUB/WebView、PDF 导出、Windows 客户端和浏览器插件。详见 [`docs/handoff.md`](docs/handoff.md) 和 [`docs/compatibility.md`](docs/compatibility.md)。
+> **M2 预览状态（2026-12-04，`0.3.1+5`）**：M0 的 PDF/手写/坐标验证已通过（MatePad Air / HarmonyOS 4.2 / API 31 / M-Pencil 3）；M1 书库/导入/SQLite/阅读位置已由用户手测通过。M2 预览已实现 **PDF 原生 MediaBox/CropBox/旋转/明文 UserUnit 抽取、Drift schema v2 与 v1→v2 迁移、导入 PDF 使用真实几何手写**（笔迹暂存内存，阅读位置持久化）。原生抽取最终改用纯 Dart `dart_mupdf_donut`：PDFium FFI 版本在 Android 上与 pdfrx 的 worker isolate 冲突，会触发 `Cannot invoke native callback from a different isolate` native crash，故移除该路径。已在真机验证：29 页 M1 旧文档懒抽取并写入 29 条几何、469 页文档打开、导入 PDF 手指笔迹、翻页后重开恢复到第 8 页；CI run #22 通过（70 tests）；尚未用 M-Pencil 在导入 PDF 上做压感验收。**尚未完成**：备份/删除/恢复、导入 PDF 笔迹持久化、UserUnit≠1 的渲染/手写、30 分钟长时手写、EPUB/WebView、PDF 导出、Windows 客户端和浏览器插件。详见 [`docs/handoff.md`](docs/handoff.md) 和 [`docs/compatibility.md`](docs/compatibility.md)。
 
 ## 0. 本轮落地的工程约定
 
@@ -123,7 +123,7 @@ EPUB 本身封装了 HTML、CSS、SVG 等资源，因此兼容性不仅取决于
 
 选型依据：[Flutter 支持平台](https://docs.flutter.dev/reference/supported-platforms)、[pdfrx](https://pub.dev/packages/pdfrx)、[pdfium_dart](https://pub.dev/packages/pdfium_dart)、[foliate-js](https://github.com/johnfactotum/foliate-js)、[InAppWebView](https://pub.dev/packages/flutter_inappwebview)、[Drift](https://pub.dev/packages/drift)、[安全存储](https://pub.dev/packages/flutter_secure_storage)、[Dart PDF 生成库](https://pub.dev/packages/pdf)。
 
-版本规则：启动验证阶段时选择相互兼容的稳定版本，将 Flutter 精确版本写入 `.fvmrc`，Dart／JavaScript 依赖提交锁文件，PDFium 二进制记录版本、来源与校验和。核查时 `pdfrx 3.2.0` 声明需要 Flutter 3.50／Dart 3.14 或以上；不能把它直接装进旧 Flutter 脚手架。M0 已用 Flutter 3.50.1 / Dart 3.14.0 完成依赖解析与 release APK 构建（真机待测），PDFium 由 `pdfium_dart 0.4.4` 固定为 `bblanchon/pdfium-binaries` 的 `chromium/8125` 并校验归档 SHA-256。最终版本组合须经过构建与实机验证后写入依赖清单，而非永远跟随 `latest`。[pdfrx 版本要求](https://pub.dev/packages/pdfrx)
+版本规则：启动验证阶段时选择相互兼容的稳定版本，将 Flutter 精确版本写入 `.fvmrc`，Dart／JavaScript 依赖提交锁文件，PDFium 二进制记录版本、来源与校验和。核查时 `pdfrx 3.2.0` 声明需要 Flutter 3.50／Dart 3.14 或以上；不能把它直接装进旧 Flutter 脚手架。M0 已用 Flutter 3.50.1 / Dart 3.14.0 完成依赖解析与 release APK 构建，并完成短时真机验证；PDFium 由 `pdfium_dart 0.4.4` 固定为 `bblanchon/pdfium-binaries` 的 `chromium/8125` 并校验归档 SHA-256。M2 的页面几何解析使用纯 Dart `dart_mupdf_donut`，避免主 isolate 直接调用 PDFium（见 ADR-0006）。最终版本组合须经过构建与实机验证后写入依赖清单，而非永远跟随 `latest`。[pdfrx 版本要求](https://pub.dev/packages/pdfrx)
 
 ### 3.2 为什么不直接采用其他路线
 

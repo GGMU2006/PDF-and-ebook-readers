@@ -32,7 +32,7 @@
 
 ## 当前实现（M0/M1）
 
-已建立 `contracts/versions.json`、5 个严格 Schema、正反例、Node 校验器和 Dart 对齐测试。M1 建立 Drift `schemaVersion=1`：`Documents`、`DocumentVersions`、`LibraryAssets`、`ReadingStates`；M2 预览升到 `schemaVersion=2`，新增 `PageGeometries`（每页 media/crop/rotation/userUnit），`onUpgrade` 从 v1 创建该表。导入文件以内容哈希命名并写入应用文档目录，阅读位置按 documentVersion 持久化。CI 有手工 v1 SQLite → v2 迁移测试；真实 M1 数据迁移仍待真机演练。尚无备份、`.readerpack` 导入导出或同步实现。
+已建立 `contracts/versions.json`、5 个严格 Schema、正反例、Node 校验器和 Dart 对齐测试。M1 建立 Drift `schemaVersion=1`：`Documents`、`DocumentVersions`、`LibraryAssets`、`ReadingStates`；M2 预览升到 `schemaVersion=2`，新增 `PageGeometries`（每页 media/crop/rotation/userUnit），`onUpgrade` 从 v1 创建该表。导入文件以内容哈希命名并写入应用文档目录，阅读位置按 documentVersion 持久化。CI 有手工 v1 SQLite → v2 迁移测试；真机 M1 数据库也已升级到 `user_version=2` 并保留两本书。尚无备份、`.readerpack` 导入导出或同步实现；迁移失败/回滚尚未演练。
 
 ## 验证计划
 

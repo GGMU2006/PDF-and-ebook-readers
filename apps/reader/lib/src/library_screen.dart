@@ -5,7 +5,9 @@ import 'package:domain/domain.dart';
 import 'package:file_selector/file_selector.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
+import 'package:path_provider/path_provider.dart';
 import 'package:reader_pdf/reader_pdf.dart';
+import 'package:share_plus/share_plus.dart';
 import 'package:storage/storage.dart';
 
 import 'diagnostics_screen.dart';
@@ -41,6 +43,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
   AppFailure? _error;
   bool _loading = true;
   bool _importing = false;
+  bool _busy = false;
 
   @override
   void initState() {
@@ -199,6 +202,132 @@ class _LibraryScreenState extends State<LibraryScreen> {
     );
   }
 
+  Future<void> _backupLibrary() async {
+    final repository = _repository;
+    if (repository == null || _busy) return;
+    setState(() => _busy = true);
+    try {
+      final temp = await getTemporaryDirectory();
+      final stamp = DateTime.now().toIso8601String().replaceAll(
+        RegExp(r'[:.]'),
+        '-',
+      );
+      final file = File(p.join(temp.path, 'pdfreader-backup-$stamp.zip'));
+      await repository.createBackup(file);
+      await SharePlus.instance.share(
+        ShareParams(
+          files: <XFile>[XFile(file.path)],
+          subject: 'PDF Reader 书库备份',
+          text: 'PDF Reader 书库备份（数据库 + 导入 PDF）',
+        ),
+      );
+      if (mounted) _showSnack('备份已生成，请在分享面板保存');
+    } on AppFailure catch (error) {
+      if (mounted) _showFailure(error);
+    } catch (error) {
+      if (mounted) {
+        _showFailure(
+          AppFailure(FailureCode.storage, '备份失败：$error', cause: error),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _restoreLibrary() async {
+    final repository = _repository;
+    if (repository == null || _busy) return;
+    try {
+      final picked = await openFile(
+        acceptedTypeGroups: const <XTypeGroup>[
+          XTypeGroup(
+            label: 'PDF Reader 备份',
+            extensions: <String>['zip'],
+            mimeTypes: <String>['application/zip'],
+          ),
+        ],
+      );
+      if (picked == null || !mounted) return;
+      final confirmed = await showDialog<bool>(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: const Text('恢复书库备份？'),
+          content: const Text('备份中的文档会合并到当前书库；已有文档不会被删除。'),
+          actions: <Widget>[
+            TextButton(
+              onPressed: () => Navigator.pop(context, false),
+              child: const Text('取消'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(context, true),
+              child: const Text('恢复'),
+            ),
+          ],
+        ),
+      );
+      if (confirmed != true) return;
+      setState(() => _busy = true);
+      final summary = await repository.restoreBackup(File(picked.path));
+      await _refresh();
+      if (mounted) {
+        _showSnack(
+          '恢复完成：新增 ${summary.documentsAdded} 本文档、'
+          '${summary.filesAdded} 个 PDF 文件',
+        );
+      }
+    } on AppFailure catch (error) {
+      if (mounted) _showFailure(error);
+    } catch (error) {
+      if (mounted) {
+        _showFailure(
+          AppFailure(FailureCode.storage, '恢复失败：$error', cause: error),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _deleteEntry(LibraryEntry entry) async {
+    final repository = _repository;
+    if (repository == null || _busy) return;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text('删除《${entry.title}》？'),
+        content: const Text('会删除书库副本、页面几何、笔迹和阅读位置，无法撤销。建议先备份。'),
+        actions: <Widget>[
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('取消'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('删除'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
+    setState(() => _busy = true);
+    try {
+      await repository.deleteDocument(entry.documentId);
+      await _refresh();
+      if (mounted) _showSnack('已删除《${entry.title}》');
+    } on AppFailure catch (error) {
+      if (mounted) _showFailure(error);
+    } catch (error) {
+      if (mounted) {
+        _showFailure(
+          AppFailure(FailureCode.storage, '删除失败：$error', cause: error),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -210,9 +339,38 @@ class _LibraryScreenState extends State<LibraryScreen> {
             onPressed: _openDiagnostics,
             icon: const Icon(Icons.monitor_heart_outlined),
           ),
+          PopupMenuButton<String>(
+            tooltip: '书库操作',
+            enabled: _repository != null && !_busy,
+            onSelected: (value) {
+              if (value == 'backup') {
+                unawaited(_backupLibrary());
+              } else if (value == 'restore') {
+                unawaited(_restoreLibrary());
+              }
+            },
+            itemBuilder: (context) => const <PopupMenuEntry<String>>[
+              PopupMenuItem<String>(
+                value: 'backup',
+                child: ListTile(
+                  leading: Icon(Icons.backup_outlined),
+                  title: Text('备份书库'),
+                ),
+              ),
+              PopupMenuItem<String>(
+                value: 'restore',
+                child: ListTile(
+                  leading: Icon(Icons.restore_outlined),
+                  title: Text('恢复备份'),
+                ),
+              ),
+            ],
+          ),
           IconButton(
             tooltip: '导入 PDF',
-            onPressed: _repository == null || _importing ? null : _importPdf,
+            onPressed: _repository == null || _importing || _busy
+                ? null
+                : _importPdf,
             icon: const Icon(Icons.add),
           ),
         ],
@@ -220,7 +378,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
       floatingActionButton: _repository == null
           ? null
           : FloatingActionButton.extended(
-              onPressed: _importing ? null : _importPdf,
+              onPressed: _importing || _busy ? null : _importPdf,
               icon: _importing
                   ? const SizedBox(
                       width: 16,
@@ -316,15 +474,31 @@ class _LibraryScreenState extends State<LibraryScreen> {
                     '读到第 ${entry.lastPageIndex + 1} 页 · '
                     '${_formatDate(entry.updatedAt)}',
                   ),
-                  trailing: const Icon(Icons.chevron_right),
+                  trailing: PopupMenuButton<String>(
+                    tooltip: '文档操作',
+                    onSelected: (value) {
+                      if (value == 'delete') {
+                        unawaited(_deleteEntry(entry));
+                      }
+                    },
+                    itemBuilder: (context) => const <PopupMenuEntry<String>>[
+                      PopupMenuItem<String>(
+                        value: 'delete',
+                        child: ListTile(
+                          leading: Icon(Icons.delete_outline),
+                          title: Text('删除'),
+                        ),
+                      ),
+                    ],
+                  ),
                   onTap: () => _openEntry(entry),
                 ),
               ),
             ),
           const SizedBox(height: 8),
           Text(
-            'M2 预览：导入 PDF 使用原生页面几何手写，笔迹暂存内存、阅读位置持久化；'
-            '正式笔迹存储与备份在下一阶段。',
+            'M2 预览：导入 PDF 使用原生页面几何手写，笔迹按页持久化，阅读位置自动恢复；'
+            '书库可备份/恢复，删除文档会同时清理私有副本。',
             style: Theme.of(context).textTheme.bodySmall,
           ),
         ],

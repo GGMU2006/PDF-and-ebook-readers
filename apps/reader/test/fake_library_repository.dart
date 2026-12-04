@@ -81,6 +81,21 @@ final class FakeLibraryRepository implements LibraryRepository {
   }
 
   @override
+  Future<File> createBackup(File destination) async {
+    throw UnimplementedError('not used in widget tests');
+  }
+
+  @override
+  Future<RestoreSummary> restoreBackup(File source) async {
+    throw UnimplementedError('not used in widget tests');
+  }
+
+  @override
+  Future<void> deleteDocument(String documentId) async {
+    _entries.removeWhere((entry) => entry.documentId == documentId);
+  }
+
+  @override
   Future<void> close() async {
     closed = true;
   }

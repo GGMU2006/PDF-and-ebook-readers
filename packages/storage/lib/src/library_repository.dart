@@ -8,6 +8,7 @@ import 'package:ink/ink.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
+import 'backup_service.dart';
 import 'reader_database.dart';
 
 /// A library row joined with its current version and reading state.
@@ -76,6 +77,15 @@ abstract interface class LibraryRepository {
     int pageIndex,
     List<Stroke> strokes,
   );
+
+  /// Creates a portable backup at [destination].
+  Future<File> createBackup(File destination);
+
+  /// Merges a backup into the current library.
+  Future<RestoreSummary> restoreBackup(File source);
+
+  /// Deletes a document, its versions/geometry/strokes and unshared files.
+  Future<void> deleteDocument(String documentId);
 
   Future<void> close();
 }
@@ -496,6 +506,51 @@ final class DriftLibraryRepository implements LibraryRepository {
 
   @override
   Future<void> close() => database.close();
+
+  @override
+  Future<File> createBackup(File destination) {
+    return BackupService(
+      database: database,
+      libraryRoot: libraryRoot,
+      clock: _clock,
+    ).createBackup(destination);
+  }
+
+  @override
+  Future<RestoreSummary> restoreBackup(File source) {
+    return BackupService(
+      database: database,
+      libraryRoot: libraryRoot,
+      clock: _clock,
+    ).restoreBackup(source);
+  }
+
+  @override
+  Future<void> deleteDocument(String documentId) async {
+    final versions = await (database.select(
+      database.documentVersions,
+    )..where((table) => table.documentId.equals(documentId))).get();
+    if (versions.isEmpty) {
+      throw const AppFailure(FailureCode.invalidArgument, '文档不存在');
+    }
+    await database.transaction(() async {
+      await (database.delete(
+        database.documents,
+      )..where((table) => table.id.equals(documentId))).go();
+    });
+    for (final version in versions) {
+      final remaining =
+          await (database.select(database.documentVersions)
+                ..where((table) => table.storedPath.equals(version.storedPath))
+                ..limit(1))
+              .getSingleOrNull();
+      if (remaining != null) continue;
+      final file = File(p.join(libraryRoot.path, version.storedPath));
+      if (await file.exists()) {
+        await file.delete();
+      }
+    }
+  }
 
   Future<String> _sha256OfFile(File file) async {
     final digest = await sha256.bind(file.openRead()).first;

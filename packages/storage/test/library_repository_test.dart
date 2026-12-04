@@ -171,6 +171,42 @@ void main() {
     expect(await repository.strokesForVersion(entry.versionId), isEmpty);
   });
 
+  test('backs up, deletes and restores a document with its stroke', () async {
+    final source = await sourcePdf(<int>[1, 2, 3, 4, 5]);
+    final entry = await repository.importPdf(
+      sourceFile: source,
+      title: 'Backup test',
+      pageCount: 2,
+    );
+    final stroke = _testStroke(
+      documentVersionId: entry.versionId,
+      pageIndex: 0,
+      strokeId: '66666666-6666-4666-8666-666666666666',
+    );
+    await repository.replacePageStrokes(entry.versionId, 0, <Stroke>[stroke]);
+
+    final backup = File(p.join(temp.path, 'library-backup.zip'));
+    await repository.createBackup(backup);
+    expect(await backup.length(), greaterThan(0));
+
+    await repository.deleteDocument(entry.documentId);
+    expect(await repository.listDocuments(), isEmpty);
+    expect(await File(entry.filePath).exists(), isFalse);
+
+    final summary = await repository.restoreBackup(backup);
+    expect(summary.documentsAdded, 1);
+    expect(summary.filesAdded, 1);
+    final restored = await repository.listDocuments();
+    expect(restored, hasLength(1));
+    expect(restored.single.title, 'Backup test');
+    expect(await File(restored.single.filePath).exists(), isTrue);
+    final strokes = await repository.strokesForVersion(
+      restored.single.versionId,
+    );
+    expect(strokes[0], hasLength(1));
+    expect(strokes[0]!.single.strokeId, stroke.strokeId);
+  });
+
   test('migrates a v1 database to v3 and preserves library rows', () async {
     final path = p.join(temp.path, 'v1.sqlite');
     final raw = sqlite.sqlite3.open(path);

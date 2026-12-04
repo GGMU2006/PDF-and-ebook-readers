@@ -1,7 +1,7 @@
 name: pdfreader
 description: "PDF and ebook reader with pressure-sensitive ink notes."
 publish_to: 'none'
-version: 0.4.0+6
+version: 0.5.0+7
 
 environment:
   sdk: ^3.14.0
@@ -20,6 +20,7 @@ dependencies:
   ink: ^0.1.0
   reader_pdf: ^0.1.0
   storage: ^0.1.0
+  share_plus: ^13.3.1
 
 dev_dependencies:
   flutter_test:

@@ -83,6 +83,21 @@ class ReadingStates extends Table {
   Set<Column<Object>> get primaryKey => <Column<Object>>{documentVersionId};
 }
 
+/// Persisted ink stroke, stored as a contract-valid stroke JSON document.
+@DataClassName('StrokeRow')
+class Strokes extends Table {
+  TextColumn get strokeId => text()();
+  TextColumn get documentVersionId =>
+      text().references(DocumentVersions, #id, onDelete: KeyAction.cascade)();
+  IntColumn get pageIndex => integer()();
+  IntColumn get zIndex => integer()();
+  TextColumn get strokeJson => text()();
+  DateTimeColumn get createdAt => dateTime()();
+
+  @override
+  Set<Column<Object>> get primaryKey => <Column<Object>>{strokeId};
+}
+
 @DriftDatabase(
   tables: <Type>[
     Documents,
@@ -90,6 +105,7 @@ class ReadingStates extends Table {
     LibraryAssets,
     PageGeometries,
     ReadingStates,
+    Strokes,
   ],
 )
 class ReaderDatabase extends _$ReaderDatabase {
@@ -99,7 +115,7 @@ class ReaderDatabase extends _$ReaderDatabase {
   ReaderDatabase.open() : super(driftDatabase(name: 'reader'));
 
   @override
-  int get schemaVersion => 2;
+  int get schemaVersion => 3;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -109,6 +125,9 @@ class ReaderDatabase extends _$ReaderDatabase {
     onUpgrade: (m, from, to) async {
       if (from < 2) {
         await m.createTable(pageGeometries);
+      }
+      if (from < 3) {
+        await m.createTable(strokes);
       }
     },
     beforeOpen: (details) async {

@@ -5,11 +5,15 @@ import 'package:pdfreader/src/ink_controller.dart';
 
 const String _documentVersionId = '6f0c2f5e-8a4d-4f7b-9d3e-2b1a4c5d6e7f';
 
-InkController _controller({void Function(Stroke)? onStroke}) {
+InkController _controller({
+  void Function(Stroke)? onStroke,
+  void Function(int, List<Stroke>)? onStrokesChanged,
+}) {
   return InkController(
     documentVersionId: _documentVersionId,
     pageCount: 3,
     onStrokeCommitted: onStroke,
+    onStrokesChanged: onStrokesChanged,
   );
 }
 
@@ -121,6 +125,53 @@ void main() {
       controller.strokesForPage(0).single.brush.kind,
       BrushKind.highlighter,
     );
+  });
+
+  test('reports persisted changes for add, erase, clear, undo and redo', () {
+    final changes = <List<Stroke>>[];
+    final controller = _controller(
+      onStrokesChanged: (pageIndex, strokes) {
+        expect(pageIndex, 0);
+        changes.add(List<Stroke>.of(strokes));
+      },
+    );
+    _draw(controller, 0);
+    expect(changes.last, hasLength(1));
+
+    expect(controller.eraseAt(0, const PdfPoint(100, 100)), isTrue);
+    expect(changes.last, isEmpty);
+
+    controller.undo();
+    expect(changes.last, hasLength(1));
+    controller.redo();
+    expect(changes.last, isEmpty);
+
+    controller.undo();
+    controller.clearPage(0);
+    expect(changes.last, isEmpty);
+    expect(changes, hasLength(6));
+  });
+
+  test('restore loads strokes without emitting a change', () {
+    final changes = <List<Stroke>>[];
+    final controller = _controller(
+      onStrokesChanged: (_, strokes) => changes.add(strokes),
+    );
+    final stroke = Stroke(
+      strokeId: '77777777-7777-4777-8777-777777777777',
+      documentVersionId: _documentVersionId,
+      pageIndex: 1,
+      brush: Brush.pen(),
+      samples: <StrokeSample>[
+        StrokeSample(x: 1, y: 2, pressure: 0.5, relativeMs: 0),
+        StrokeSample(x: 3, y: 4, pressure: 0.6, relativeMs: 5),
+      ],
+    );
+    controller.restore(<int, List<Stroke>>{
+      1: <Stroke>[stroke],
+    });
+    expect(controller.strokesForPage(1), hasLength(1));
+    expect(changes, isEmpty);
   });
 
   test('rejects out-of-range page indices', () {

@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:ui' as ui;
 
 import 'package:domain/domain.dart';
+import 'package:ink/ink.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:reader_pdf/reader_pdf.dart';
 import 'package:storage/storage.dart';
@@ -40,6 +41,7 @@ class _ImportedReaderScreenState extends State<ImportedReaderScreen> {
   InkController? _controller;
   AppFailure? _error;
   bool _loading = true;
+  Future<void> _persistQueue = Future<void>.value();
 
   @override
   void initState() {
@@ -102,14 +104,20 @@ class _ImportedReaderScreenState extends State<ImportedReaderScreen> {
         await handle.dispose();
         return;
       }
+      final savedStrokes = await widget.repository.strokesForVersion(
+        widget.entry.versionId,
+      );
       final controller =
           InkController(
-            documentVersionId: widget.entry.versionId,
-            pageCount: geometries.length,
-            onStrokeCommitted: widget.telemetry.recordStroke,
-          )..setCurrentPage(
-            widget.initialPage.clamp(0, geometries.length - 1).toInt(),
-          );
+              documentVersionId: widget.entry.versionId,
+              pageCount: geometries.length,
+              onStrokeCommitted: widget.telemetry.recordStroke,
+              onStrokesChanged: _onStrokesChanged,
+            )
+            ..restore(savedStrokes)
+            ..setCurrentPage(
+              widget.initialPage.clamp(0, geometries.length - 1).toInt(),
+            );
       setState(() {
         _handle = handle;
         _geometries = geometries;
@@ -133,6 +141,26 @@ class _ImportedReaderScreenState extends State<ImportedReaderScreen> {
     if (controller == null) return;
     setState(() {});
     unawaited(_saveReadingState(controller.currentPage));
+  }
+
+  void _onStrokesChanged(int pageIndex, List<Stroke> strokes) {
+    final snapshot = List<Stroke>.of(strokes);
+    _persistQueue = _persistQueue
+        .then(
+          (_) => widget.repository.replacePageStrokes(
+            widget.entry.versionId,
+            pageIndex,
+            snapshot,
+          ),
+        )
+        .catchError((Object error) {
+          if (!mounted) return;
+          final message = error is AppFailure
+              ? '${error.code.code}: ${error.message}'
+              : '$error';
+          ScaffoldMessenger.of(context)
+              .showSnackBar(SnackBar(content: Text('E_STROKE_SAVE: $message')));
+        });
   }
 
   Future<void> _saveReadingState(int pageIndex) async {

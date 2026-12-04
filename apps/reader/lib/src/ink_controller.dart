@@ -16,6 +16,7 @@ final class InkController extends ChangeNotifier {
     required this.documentVersionId,
     required this.pageCount,
     this.onStrokeCommitted,
+    this.onStrokesChanged,
   }) {
     if (pageCount <= 0) {
       throw ArgumentError.value(pageCount, 'pageCount', 'must be > 0');
@@ -26,6 +27,10 @@ final class InkController extends ChangeNotifier {
   final String documentVersionId;
   final int pageCount;
   final void Function(Stroke stroke)? onStrokeCommitted;
+
+  /// Called after any persistent change (add/erase/clear/undo/redo).
+  /// Loading restored strokes must not call this.
+  final void Function(int pageIndex, List<Stroke> strokes)? onStrokesChanged;
 
   static const int _maxUndoDepth = 200;
 
@@ -68,6 +73,28 @@ final class InkController extends ChangeNotifier {
     return strokes == null
         ? const <Stroke>[]
         : UnmodifiableListView<Stroke>(strokes);
+  }
+
+  /// Replaces all in-memory strokes with persisted rows. Does not notify
+  /// [onStrokesChanged]; use only during initial load/migration.
+  void restore(Map<int, List<Stroke>> strokesByPage) {
+    _strokesByPage.clear();
+    _undoStack.clear();
+    _redoStack.clear();
+    _clearActive();
+    for (final entry in strokesByPage.entries) {
+      _checkPage(entry.key);
+      for (final stroke in entry.value) {
+        if (stroke.documentVersionId != documentVersionId) {
+          throw FormatException('stroke documentVersionId does not match');
+        }
+        if (stroke.pageIndex != entry.key) {
+          throw FormatException('stroke pageIndex does not match its row');
+        }
+      }
+      _strokesByPage[entry.key] = List<Stroke>.of(entry.value);
+    }
+    notifyListeners();
   }
 
   void setTool(InkTool value) {
@@ -178,6 +205,7 @@ final class InkController extends ChangeNotifier {
     _pushEdit(_AddStrokeEdit(pageIndex, stroke));
     onStrokeCommitted?.call(stroke);
     _clearActive();
+    _notifyStrokesChanged(pageIndex);
     notifyListeners();
   }
 
@@ -196,6 +224,7 @@ final class InkController extends ChangeNotifier {
       if (stroke.hitTest(point, tolerancePt: tolerancePt)) {
         strokes.removeAt(index);
         _pushEdit(_RemoveStrokesEdit(pageIndex, <Stroke>[stroke]));
+        _notifyStrokesChanged(pageIndex);
         notifyListeners();
         return true;
       }
@@ -210,6 +239,7 @@ final class InkController extends ChangeNotifier {
     final removed = List<Stroke>.of(strokes);
     strokes.clear();
     _pushEdit(_RemoveStrokesEdit(pageIndex, removed));
+    _notifyStrokesChanged(pageIndex);
     notifyListeners();
   }
 
@@ -219,6 +249,7 @@ final class InkController extends ChangeNotifier {
     final edit = _undoStack.removeLast();
     edit.undo(_strokesByPage);
     _redoStack.add(edit);
+    _notifyStrokesChanged(edit.pageIndex);
     notifyListeners();
   }
 
@@ -228,7 +259,15 @@ final class InkController extends ChangeNotifier {
     final edit = _redoStack.removeLast();
     edit.redo(_strokesByPage);
     _undoStack.add(edit);
+    _notifyStrokesChanged(edit.pageIndex);
     notifyListeners();
+  }
+
+  void _notifyStrokesChanged(int pageIndex) {
+    onStrokesChanged?.call(
+      pageIndex,
+      List<Stroke>.of(_strokesByPage[pageIndex] ?? const <Stroke>[]),
+    );
   }
 
   void _pushEdit(_Edit edit) {

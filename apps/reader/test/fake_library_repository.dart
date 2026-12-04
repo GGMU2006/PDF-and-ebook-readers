@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:domain/domain.dart';
+import 'package:ink/ink.dart';
 import 'package:storage/storage.dart';
 
 /// In-memory [LibraryRepository] for widget tests; no SQLite or file picker.
@@ -12,6 +13,8 @@ final class FakeLibraryRepository implements LibraryRepository {
   final Map<String, int> _pages = <String, int>{};
   final Map<String, List<PageGeometry>> _geometries =
       <String, List<PageGeometry>>{};
+  final Map<String, Map<int, List<Stroke>>> _strokes =
+      <String, Map<int, List<Stroke>>>{};
   bool closed = false;
 
   @override
@@ -50,6 +53,31 @@ final class FakeLibraryRepository implements LibraryRepository {
     return List<PageGeometry>.of(
       _geometries[documentVersionId] ?? const <PageGeometry>[],
     );
+  }
+
+  @override
+  Future<Map<int, List<Stroke>>> strokesForVersion(
+    String documentVersionId,
+  ) async {
+    final pages = _strokes[documentVersionId];
+    if (pages == null) return <int, List<Stroke>>{};
+    return <int, List<Stroke>>{
+      for (final entry in pages.entries)
+        entry.key: List<Stroke>.of(entry.value),
+    };
+  }
+
+  @override
+  Future<void> replacePageStrokes(
+    String documentVersionId,
+    int pageIndex,
+    List<Stroke> strokes,
+  ) async {
+    final pages = _strokes.putIfAbsent(
+      documentVersionId,
+      () => <int, List<Stroke>>{},
+    );
+    pages[pageIndex] = List<Stroke>.of(strokes);
   }
 
   @override

@@ -1,8 +1,10 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:crypto/crypto.dart';
 import 'package:domain/domain.dart';
 import 'package:drift/drift.dart';
+import 'package:ink/ink.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
@@ -64,6 +66,16 @@ abstract interface class LibraryRepository {
 
   /// Page geometries in page-index order; empty when not extracted yet.
   Future<List<PageGeometry>> pageGeometriesFor(String documentVersionId);
+
+  /// All persisted strokes grouped by page, ordered as they were painted.
+  Future<Map<int, List<Stroke>>> strokesForVersion(String documentVersionId);
+
+  /// Atomically replaces all strokes on one page.
+  Future<void> replacePageStrokes(
+    String documentVersionId,
+    int pageIndex,
+    List<Stroke> strokes,
+  );
 
   Future<void> close();
 }
@@ -368,6 +380,91 @@ final class DriftLibraryRepository implements LibraryRepository {
             ),
           );
     }
+  }
+
+  @override
+  Future<Map<int, List<Stroke>>> strokesForVersion(
+    String documentVersionId,
+  ) async {
+    final rows =
+        await (database.select(database.strokes)
+              ..where(
+                (table) => table.documentVersionId.equals(documentVersionId),
+              )
+              ..orderBy([
+                (table) => OrderingTerm.asc(table.pageIndex),
+                (table) => OrderingTerm.asc(table.zIndex),
+              ]))
+            .get();
+    final result = <int, List<Stroke>>{};
+    for (final row in rows) {
+      final Stroke stroke;
+      try {
+        stroke = Stroke.fromJson(jsonDecode(row.strokeJson));
+      } catch (error) {
+        throw AppFailure(
+          FailureCode.storage,
+          '笔迹数据损坏（${row.strokeId}）',
+          cause: error,
+        );
+      }
+      if (stroke.documentVersionId != documentVersionId ||
+          stroke.pageIndex != row.pageIndex) {
+        throw AppFailure(FailureCode.storage, '笔迹数据与页面/版本不匹配（${row.strokeId}）');
+      }
+      result.putIfAbsent(row.pageIndex, () => <Stroke>[]).add(stroke);
+    }
+    return result;
+  }
+
+  @override
+  Future<void> replacePageStrokes(
+    String documentVersionId,
+    int pageIndex,
+    List<Stroke> strokes,
+  ) async {
+    if (pageIndex < 0) {
+      throw const AppFailure(FailureCode.invalidArgument, '页面索引不能为负');
+    }
+    final version = await (database.select(
+      database.documentVersions,
+    )..where((table) => table.id.equals(documentVersionId))).getSingleOrNull();
+    if (version == null) {
+      throw const AppFailure(FailureCode.invalidArgument, '文档版本不存在');
+    }
+    if (pageIndex >= version.pageCount) {
+      throw const AppFailure(FailureCode.invalidArgument, '页面索引超出文档范围');
+    }
+    for (final stroke in strokes) {
+      if (stroke.documentVersionId != documentVersionId ||
+          stroke.pageIndex != pageIndex) {
+        throw const AppFailure(FailureCode.invalidArgument, '笔迹归属与页面不匹配');
+      }
+    }
+    final now = _clock();
+    await database.transaction(() async {
+      await (database.delete(database.strokes)..where(
+            (table) =>
+                table.documentVersionId.equals(documentVersionId) &
+                table.pageIndex.equals(pageIndex),
+          ))
+          .go();
+      for (var index = 0; index < strokes.length; index++) {
+        final stroke = strokes[index];
+        await database
+            .into(database.strokes)
+            .insert(
+              StrokesCompanion.insert(
+                strokeId: stroke.strokeId,
+                documentVersionId: documentVersionId,
+                pageIndex: pageIndex,
+                zIndex: index,
+                strokeJson: jsonEncode(stroke.toJson()),
+                createdAt: now,
+              ),
+            );
+      }
+    });
   }
 
   Future<LibraryEntry> _entryForVersion(DocumentVersion version) async {

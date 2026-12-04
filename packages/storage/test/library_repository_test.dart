@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:domain/domain.dart';
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:ink/ink.dart';
 import 'package:path/path.dart' as p;
 import 'package:sqlite3/sqlite3.dart' as sqlite;
 import 'package:storage/storage.dart';
@@ -139,7 +140,38 @@ void main() {
     );
   });
 
-  test('migrates a v1 database to v2 and preserves library rows', () async {
+  test('replaces page strokes and clears them atomically', () async {
+    final source = await sourcePdf(<int>[5, 4, 3]);
+    final entry = await repository.importPdf(
+      sourceFile: source,
+      title: 'Stroke test',
+      pageCount: 2,
+    );
+    final first = _testStroke(
+      documentVersionId: entry.versionId,
+      pageIndex: 0,
+      strokeId: '44444444-4444-4444-8444-444444444444',
+    );
+    final second = _testStroke(
+      documentVersionId: entry.versionId,
+      pageIndex: 0,
+      strokeId: '55555555-5555-4555-8555-555555555555',
+    );
+
+    await repository.replacePageStrokes(entry.versionId, 0, <Stroke>[
+      first,
+      second,
+    ]);
+    final stored = await repository.strokesForVersion(entry.versionId);
+    expect(stored[0], hasLength(2));
+    expect(stored[0]![0].strokeId, first.strokeId);
+    expect(stored[0]![1].strokeId, second.strokeId);
+
+    await repository.replacePageStrokes(entry.versionId, 0, const <Stroke>[]);
+    expect(await repository.strokesForVersion(entry.versionId), isEmpty);
+  });
+
+  test('migrates a v1 database to v3 and preserves library rows', () async {
     final path = p.join(temp.path, 'v1.sqlite');
     final raw = sqlite.sqlite3.open(path);
     raw.execute('PRAGMA user_version = 1');
@@ -246,12 +278,45 @@ void main() {
         ),
         hasLength(1),
       );
+
+      final stroke = _testStroke(
+        documentVersionId: '22222222-2222-4222-8222-222222222222',
+        pageIndex: 2,
+        strokeId: '33333333-3333-4333-8333-333333333333',
+      );
+      await migratedRepository.replacePageStrokes(
+        '22222222-2222-4222-8222-222222222222',
+        2,
+        <Stroke>[stroke],
+      );
+      final restored = await migratedRepository.strokesForVersion(
+        '22222222-2222-4222-8222-222222222222',
+      );
+      expect(restored[2], hasLength(1));
+      expect(restored[2]!.single.strokeId, stroke.strokeId);
       final version = await migrated
           .customSelect('PRAGMA user_version')
           .getSingle();
-      expect(version.read<int>('user_version'), 2);
+      expect(version.read<int>('user_version'), 3);
     } finally {
       await migrated.close();
     }
   });
+}
+
+Stroke _testStroke({
+  required String documentVersionId,
+  required int pageIndex,
+  required String strokeId,
+}) {
+  return Stroke(
+    strokeId: strokeId,
+    documentVersionId: documentVersionId,
+    pageIndex: pageIndex,
+    brush: Brush.pen(),
+    samples: <StrokeSample>[
+      StrokeSample(x: 10, y: 20, pressure: 0.5, relativeMs: 0),
+      StrokeSample(x: 30, y: 40, pressure: 0.8, relativeMs: 10),
+    ],
+  );
 }

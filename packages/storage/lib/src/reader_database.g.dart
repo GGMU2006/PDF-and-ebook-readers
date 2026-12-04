@@ -2356,6 +2356,435 @@ class ReadingStatesCompanion extends UpdateCompanion<ReadingState> {
   }
 }
 
+class $StrokesTable extends Strokes with TableInfo<$StrokesTable, StrokeRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $StrokesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _strokeIdMeta = const VerificationMeta(
+    'strokeId',
+  );
+  @override
+  late final GeneratedColumn<String> strokeId = GeneratedColumn<String>(
+    'stroke_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _documentVersionIdMeta = const VerificationMeta(
+    'documentVersionId',
+  );
+  @override
+  late final GeneratedColumn<String> documentVersionId =
+      GeneratedColumn<String>(
+        'document_version_id',
+        aliasedName,
+        false,
+        type: DriftSqlType.string,
+        requiredDuringInsert: true,
+        defaultConstraints: GeneratedColumn.constraintIsAlways(
+          'REFERENCES document_versions (id) ON DELETE CASCADE',
+        ),
+      );
+  static const VerificationMeta _pageIndexMeta = const VerificationMeta(
+    'pageIndex',
+  );
+  @override
+  late final GeneratedColumn<int> pageIndex = GeneratedColumn<int>(
+    'page_index',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _zIndexMeta = const VerificationMeta('zIndex');
+  @override
+  late final GeneratedColumn<int> zIndex = GeneratedColumn<int>(
+    'z_index',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _strokeJsonMeta = const VerificationMeta(
+    'strokeJson',
+  );
+  @override
+  late final GeneratedColumn<String> strokeJson = GeneratedColumn<String>(
+    'stroke_json',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    strokeId,
+    documentVersionId,
+    pageIndex,
+    zIndex,
+    strokeJson,
+    createdAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'strokes';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<StrokeRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('stroke_id')) {
+      context.handle(
+        _strokeIdMeta,
+        strokeId.isAcceptableOrUnknown(data['stroke_id']!, _strokeIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_strokeIdMeta);
+    }
+    if (data.containsKey('document_version_id')) {
+      context.handle(
+        _documentVersionIdMeta,
+        documentVersionId.isAcceptableOrUnknown(
+          data['document_version_id']!,
+          _documentVersionIdMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_documentVersionIdMeta);
+    }
+    if (data.containsKey('page_index')) {
+      context.handle(
+        _pageIndexMeta,
+        pageIndex.isAcceptableOrUnknown(data['page_index']!, _pageIndexMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_pageIndexMeta);
+    }
+    if (data.containsKey('z_index')) {
+      context.handle(
+        _zIndexMeta,
+        zIndex.isAcceptableOrUnknown(data['z_index']!, _zIndexMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_zIndexMeta);
+    }
+    if (data.containsKey('stroke_json')) {
+      context.handle(
+        _strokeJsonMeta,
+        strokeJson.isAcceptableOrUnknown(data['stroke_json']!, _strokeJsonMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_strokeJsonMeta);
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_createdAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {strokeId};
+  @override
+  StrokeRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return StrokeRow(
+      strokeId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}stroke_id'],
+      )!,
+      documentVersionId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}document_version_id'],
+      )!,
+      pageIndex: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}page_index'],
+      )!,
+      zIndex: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}z_index'],
+      )!,
+      strokeJson: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}stroke_json'],
+      )!,
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}created_at'],
+      )!,
+    );
+  }
+
+  @override
+  $StrokesTable createAlias(String alias) {
+    return $StrokesTable(attachedDatabase, alias);
+  }
+}
+
+class StrokeRow extends DataClass implements Insertable<StrokeRow> {
+  final String strokeId;
+  final String documentVersionId;
+  final int pageIndex;
+  final int zIndex;
+  final String strokeJson;
+  final DateTime createdAt;
+  const StrokeRow({
+    required this.strokeId,
+    required this.documentVersionId,
+    required this.pageIndex,
+    required this.zIndex,
+    required this.strokeJson,
+    required this.createdAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['stroke_id'] = Variable<String>(strokeId);
+    map['document_version_id'] = Variable<String>(documentVersionId);
+    map['page_index'] = Variable<int>(pageIndex);
+    map['z_index'] = Variable<int>(zIndex);
+    map['stroke_json'] = Variable<String>(strokeJson);
+    map['created_at'] = Variable<DateTime>(createdAt);
+    return map;
+  }
+
+  StrokesCompanion toCompanion(bool nullToAbsent) {
+    return StrokesCompanion(
+      strokeId: Value(strokeId),
+      documentVersionId: Value(documentVersionId),
+      pageIndex: Value(pageIndex),
+      zIndex: Value(zIndex),
+      strokeJson: Value(strokeJson),
+      createdAt: Value(createdAt),
+    );
+  }
+
+  factory StrokeRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return StrokeRow(
+      strokeId: serializer.fromJson<String>(json['strokeId']),
+      documentVersionId: serializer.fromJson<String>(json['documentVersionId']),
+      pageIndex: serializer.fromJson<int>(json['pageIndex']),
+      zIndex: serializer.fromJson<int>(json['zIndex']),
+      strokeJson: serializer.fromJson<String>(json['strokeJson']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'strokeId': serializer.toJson<String>(strokeId),
+      'documentVersionId': serializer.toJson<String>(documentVersionId),
+      'pageIndex': serializer.toJson<int>(pageIndex),
+      'zIndex': serializer.toJson<int>(zIndex),
+      'strokeJson': serializer.toJson<String>(strokeJson),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+    };
+  }
+
+  StrokeRow copyWith({
+    String? strokeId,
+    String? documentVersionId,
+    int? pageIndex,
+    int? zIndex,
+    String? strokeJson,
+    DateTime? createdAt,
+  }) => StrokeRow(
+    strokeId: strokeId ?? this.strokeId,
+    documentVersionId: documentVersionId ?? this.documentVersionId,
+    pageIndex: pageIndex ?? this.pageIndex,
+    zIndex: zIndex ?? this.zIndex,
+    strokeJson: strokeJson ?? this.strokeJson,
+    createdAt: createdAt ?? this.createdAt,
+  );
+  StrokeRow copyWithCompanion(StrokesCompanion data) {
+    return StrokeRow(
+      strokeId: data.strokeId.present ? data.strokeId.value : this.strokeId,
+      documentVersionId: data.documentVersionId.present
+          ? data.documentVersionId.value
+          : this.documentVersionId,
+      pageIndex: data.pageIndex.present ? data.pageIndex.value : this.pageIndex,
+      zIndex: data.zIndex.present ? data.zIndex.value : this.zIndex,
+      strokeJson: data.strokeJson.present
+          ? data.strokeJson.value
+          : this.strokeJson,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('StrokeRow(')
+          ..write('strokeId: $strokeId, ')
+          ..write('documentVersionId: $documentVersionId, ')
+          ..write('pageIndex: $pageIndex, ')
+          ..write('zIndex: $zIndex, ')
+          ..write('strokeJson: $strokeJson, ')
+          ..write('createdAt: $createdAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    strokeId,
+    documentVersionId,
+    pageIndex,
+    zIndex,
+    strokeJson,
+    createdAt,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is StrokeRow &&
+          other.strokeId == this.strokeId &&
+          other.documentVersionId == this.documentVersionId &&
+          other.pageIndex == this.pageIndex &&
+          other.zIndex == this.zIndex &&
+          other.strokeJson == this.strokeJson &&
+          other.createdAt == this.createdAt);
+}
+
+class StrokesCompanion extends UpdateCompanion<StrokeRow> {
+  final Value<String> strokeId;
+  final Value<String> documentVersionId;
+  final Value<int> pageIndex;
+  final Value<int> zIndex;
+  final Value<String> strokeJson;
+  final Value<DateTime> createdAt;
+  final Value<int> rowid;
+  const StrokesCompanion({
+    this.strokeId = const Value.absent(),
+    this.documentVersionId = const Value.absent(),
+    this.pageIndex = const Value.absent(),
+    this.zIndex = const Value.absent(),
+    this.strokeJson = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  StrokesCompanion.insert({
+    required String strokeId,
+    required String documentVersionId,
+    required int pageIndex,
+    required int zIndex,
+    required String strokeJson,
+    required DateTime createdAt,
+    this.rowid = const Value.absent(),
+  }) : strokeId = Value(strokeId),
+       documentVersionId = Value(documentVersionId),
+       pageIndex = Value(pageIndex),
+       zIndex = Value(zIndex),
+       strokeJson = Value(strokeJson),
+       createdAt = Value(createdAt);
+  static Insertable<StrokeRow> custom({
+    Expression<String>? strokeId,
+    Expression<String>? documentVersionId,
+    Expression<int>? pageIndex,
+    Expression<int>? zIndex,
+    Expression<String>? strokeJson,
+    Expression<DateTime>? createdAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (strokeId != null) 'stroke_id': strokeId,
+      if (documentVersionId != null) 'document_version_id': documentVersionId,
+      if (pageIndex != null) 'page_index': pageIndex,
+      if (zIndex != null) 'z_index': zIndex,
+      if (strokeJson != null) 'stroke_json': strokeJson,
+      if (createdAt != null) 'created_at': createdAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  StrokesCompanion copyWith({
+    Value<String>? strokeId,
+    Value<String>? documentVersionId,
+    Value<int>? pageIndex,
+    Value<int>? zIndex,
+    Value<String>? strokeJson,
+    Value<DateTime>? createdAt,
+    Value<int>? rowid,
+  }) {
+    return StrokesCompanion(
+      strokeId: strokeId ?? this.strokeId,
+      documentVersionId: documentVersionId ?? this.documentVersionId,
+      pageIndex: pageIndex ?? this.pageIndex,
+      zIndex: zIndex ?? this.zIndex,
+      strokeJson: strokeJson ?? this.strokeJson,
+      createdAt: createdAt ?? this.createdAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (strokeId.present) {
+      map['stroke_id'] = Variable<String>(strokeId.value);
+    }
+    if (documentVersionId.present) {
+      map['document_version_id'] = Variable<String>(documentVersionId.value);
+    }
+    if (pageIndex.present) {
+      map['page_index'] = Variable<int>(pageIndex.value);
+    }
+    if (zIndex.present) {
+      map['z_index'] = Variable<int>(zIndex.value);
+    }
+    if (strokeJson.present) {
+      map['stroke_json'] = Variable<String>(strokeJson.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('StrokesCompanion(')
+          ..write('strokeId: $strokeId, ')
+          ..write('documentVersionId: $documentVersionId, ')
+          ..write('pageIndex: $pageIndex, ')
+          ..write('zIndex: $zIndex, ')
+          ..write('strokeJson: $strokeJson, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$ReaderDatabase extends GeneratedDatabase {
   _$ReaderDatabase(QueryExecutor e) : super(e);
   $ReaderDatabaseManager get managers => $ReaderDatabaseManager(this);
@@ -2366,6 +2795,7 @@ abstract class _$ReaderDatabase extends GeneratedDatabase {
   late final $LibraryAssetsTable libraryAssets = $LibraryAssetsTable(this);
   late final $PageGeometriesTable pageGeometries = $PageGeometriesTable(this);
   late final $ReadingStatesTable readingStates = $ReadingStatesTable(this);
+  late final $StrokesTable strokes = $StrokesTable(this);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -2376,6 +2806,7 @@ abstract class _$ReaderDatabase extends GeneratedDatabase {
     libraryAssets,
     pageGeometries,
     readingStates,
+    strokes,
   ];
   @override
   StreamQueryUpdateRules get streamUpdateRules => const StreamQueryUpdateRules([
@@ -2399,6 +2830,13 @@ abstract class _$ReaderDatabase extends GeneratedDatabase {
         limitUpdateKind: UpdateKind.delete,
       ),
       result: [TableUpdate('reading_states', kind: UpdateKind.delete)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'document_versions',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('strokes', kind: UpdateKind.delete)],
     ),
   ]);
 }
@@ -2802,6 +3240,24 @@ final class $$DocumentVersionsTableReferences
       manager.$state.copyWith(prefetchedData: cache),
     );
   }
+
+  static MultiTypedResultKey<$StrokesTable, List<StrokeRow>> _strokesRefsTable(
+    _$ReaderDatabase db,
+  ) => MultiTypedResultKey.fromTable(
+    db.strokes,
+    aliasName: 'document_versions__id__strokes__document_version_id',
+  );
+
+  $$StrokesTableProcessedTableManager get strokesRefs {
+    final manager = $$StrokesTableTableManager($_db, $_db.strokes).filter(
+      (f) => f.documentVersionId.id.sqlEquals($_itemColumn<String>('id')!),
+    );
+
+    final cache = $_typedResult.readTableOrNull(_strokesRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
 }
 
 class $$DocumentVersionsTableFilterComposer
@@ -2917,6 +3373,31 @@ class $$DocumentVersionsTableFilterComposer
           }) => $$ReadingStatesTableFilterComposer(
             $db: $db,
             $table: $db.readingStates,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> strokesRefs(
+    Expression<bool> Function($$StrokesTableFilterComposer f) f,
+  ) {
+    final $$StrokesTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.strokes,
+      getReferencedColumn: (t) => t.documentVersionId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$StrokesTableFilterComposer(
+            $db: $db,
+            $table: $db.strokes,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
@@ -3109,6 +3590,31 @@ class $$DocumentVersionsTableAnnotationComposer
     );
     return f(composer);
   }
+
+  Expression<T> strokesRefs<T extends Object>(
+    Expression<T> Function($$StrokesTableAnnotationComposer a) f,
+  ) {
+    final $$StrokesTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.strokes,
+      getReferencedColumn: (t) => t.documentVersionId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$StrokesTableAnnotationComposer(
+            $db: $db,
+            $table: $db.strokes,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
 }
 
 class $$DocumentVersionsTableTableManager
@@ -3128,6 +3634,7 @@ class $$DocumentVersionsTableTableManager
             bool documentId,
             bool pageGeometriesRefs,
             bool readingStatesRefs,
+            bool strokesRefs,
           })
         > {
   $$DocumentVersionsTableTableManager(
@@ -3204,12 +3711,14 @@ class $$DocumentVersionsTableTableManager
                 documentId = false,
                 pageGeometriesRefs = false,
                 readingStatesRefs = false,
+                strokesRefs = false,
               }) {
                 return PrefetchHooks(
                   db: db,
                   explicitlyWatchedTables: [
                     if (pageGeometriesRefs) db.pageGeometries,
                     if (readingStatesRefs) db.readingStates,
+                    if (strokesRefs) db.strokes,
                   ],
                   addJoins:
                       <
@@ -3283,6 +3792,26 @@ class $$DocumentVersionsTableTableManager
                           referencedColumn: 'document_version_id',
                           typedResults: items,
                         ),
+                      if (strokesRefs)
+                        await $_getPrefetchedDataByColumns<
+                          DocumentVersion,
+                          $DocumentVersionsTable,
+                          StrokeRow,
+                          $StrokesTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$DocumentVersionsTableReferences
+                              ._strokesRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$DocumentVersionsTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).strokesRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'document_version_id',
+                          typedResults: items,
+                        ),
                     ];
                   },
                 );
@@ -3307,6 +3836,7 @@ typedef $$DocumentVersionsTableProcessedTableManager =
         bool documentId,
         bool pageGeometriesRefs,
         bool readingStatesRefs,
+        bool strokesRefs,
       })
     >;
 typedef $$LibraryAssetsTableCreateCompanionBuilder =
@@ -4296,6 +4826,342 @@ typedef $$ReadingStatesTableProcessedTableManager =
       ReadingState,
       PrefetchHooks Function({bool documentVersionId})
     >;
+typedef $$StrokesTableCreateCompanionBuilder = StrokesCompanion Function({
+  required String strokeId,
+  required String documentVersionId,
+  required int pageIndex,
+  required int zIndex,
+  required String strokeJson,
+  required DateTime createdAt,
+  Value<int> rowid,
+});
+typedef $$StrokesTableUpdateCompanionBuilder = StrokesCompanion Function({
+  Value<String> strokeId,
+  Value<String> documentVersionId,
+  Value<int> pageIndex,
+  Value<int> zIndex,
+  Value<String> strokeJson,
+  Value<DateTime> createdAt,
+  Value<int> rowid,
+});
+
+final class $$StrokesTableReferences
+    extends BaseReferences<_$ReaderDatabase, $StrokesTable, StrokeRow> {
+  $$StrokesTableReferences(super.$_db, super.$_table, super.$_typedResult);
+
+  static $DocumentVersionsTable _documentVersionIdTable(_$ReaderDatabase db) =>
+      db.documentVersions.createAlias(
+        'strokes__document_version_id__document_versions__id',
+      );
+
+  $$DocumentVersionsTableProcessedTableManager get documentVersionId {
+    final $_column = $_itemColumn<String>('document_version_id')!;
+
+    final manager = $$DocumentVersionsTableTableManager(
+      $_db,
+      $_db.documentVersions,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_documentVersionIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$StrokesTableFilterComposer
+    extends Composer<_$ReaderDatabase, $StrokesTable> {
+  $$StrokesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get strokeId => $composableBuilder(
+    column: $table.strokeId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get pageIndex => $composableBuilder(
+    column: $table.pageIndex,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get zIndex => $composableBuilder(
+    column: $table.zIndex,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get strokeJson => $composableBuilder(
+    column: $table.strokeJson,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$DocumentVersionsTableFilterComposer get documentVersionId {
+    final $$DocumentVersionsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.documentVersionId,
+      referencedTable: $db.documentVersions,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$DocumentVersionsTableFilterComposer(
+            $db: $db,
+            $table: $db.documentVersions,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$StrokesTableOrderingComposer
+    extends Composer<_$ReaderDatabase, $StrokesTable> {
+  $$StrokesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get strokeId => $composableBuilder(
+    column: $table.strokeId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get pageIndex => $composableBuilder(
+    column: $table.pageIndex,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get zIndex => $composableBuilder(
+    column: $table.zIndex,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get strokeJson => $composableBuilder(
+    column: $table.strokeJson,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$DocumentVersionsTableOrderingComposer get documentVersionId {
+    final $$DocumentVersionsTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.documentVersionId,
+      referencedTable: $db.documentVersions,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$DocumentVersionsTableOrderingComposer(
+            $db: $db,
+            $table: $db.documentVersions,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$StrokesTableAnnotationComposer
+    extends Composer<_$ReaderDatabase, $StrokesTable> {
+  $$StrokesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get strokeId =>
+      $composableBuilder(column: $table.strokeId, builder: (column) => column);
+
+  GeneratedColumn<int> get pageIndex =>
+      $composableBuilder(column: $table.pageIndex, builder: (column) => column);
+
+  GeneratedColumn<int> get zIndex =>
+      $composableBuilder(column: $table.zIndex, builder: (column) => column);
+
+  GeneratedColumn<String> get strokeJson => $composableBuilder(
+    column: $table.strokeJson,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  $$DocumentVersionsTableAnnotationComposer get documentVersionId {
+    final $$DocumentVersionsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.documentVersionId,
+      referencedTable: $db.documentVersions,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$DocumentVersionsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.documentVersions,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$StrokesTableTableManager
+    extends
+        RootTableManager<
+          _$ReaderDatabase,
+          $StrokesTable,
+          StrokeRow,
+          $$StrokesTableFilterComposer,
+          $$StrokesTableOrderingComposer,
+          $$StrokesTableAnnotationComposer,
+          $$StrokesTableCreateCompanionBuilder,
+          $$StrokesTableUpdateCompanionBuilder,
+          (StrokeRow, $$StrokesTableReferences),
+          StrokeRow,
+          PrefetchHooks Function({bool documentVersionId})
+        > {
+  $$StrokesTableTableManager(_$ReaderDatabase db, $StrokesTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$StrokesTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$StrokesTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$StrokesTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> strokeId = const Value.absent(),
+                Value<String> documentVersionId = const Value.absent(),
+                Value<int> pageIndex = const Value.absent(),
+                Value<int> zIndex = const Value.absent(),
+                Value<String> strokeJson = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => StrokesCompanion(
+                strokeId: strokeId,
+                documentVersionId: documentVersionId,
+                pageIndex: pageIndex,
+                zIndex: zIndex,
+                strokeJson: strokeJson,
+                createdAt: createdAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String strokeId,
+                required String documentVersionId,
+                required int pageIndex,
+                required int zIndex,
+                required String strokeJson,
+                required DateTime createdAt,
+                Value<int> rowid = const Value.absent(),
+              }) => StrokesCompanion.insert(
+                strokeId: strokeId,
+                documentVersionId: documentVersionId,
+                pageIndex: pageIndex,
+                zIndex: zIndex,
+                strokeJson: strokeJson,
+                createdAt: createdAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$StrokesTable, StrokeRow>(table),
+                  $$StrokesTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({documentVersionId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (documentVersionId) {
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.documentVersionId,
+                        referencedTable: $$StrokesTableReferences
+                            ._documentVersionIdTable(db),
+                        referencedColumn: $$StrokesTableReferences
+                            ._documentVersionIdTable(db)
+                            .id,
+                      ) as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$StrokesTableProcessedTableManager =
+    ProcessedTableManager<
+      _$ReaderDatabase,
+      $StrokesTable,
+      StrokeRow,
+      $$StrokesTableFilterComposer,
+      $$StrokesTableOrderingComposer,
+      $$StrokesTableAnnotationComposer,
+      $$StrokesTableCreateCompanionBuilder,
+      $$StrokesTableUpdateCompanionBuilder,
+      (StrokeRow, $$StrokesTableReferences),
+      StrokeRow,
+      PrefetchHooks Function({bool documentVersionId})
+    >;
 
 class $ReaderDatabaseManager {
   final _$ReaderDatabase _db;
@@ -4310,4 +5176,6 @@ class $ReaderDatabaseManager {
       $$PageGeometriesTableTableManager(_db, _db.pageGeometries);
   $$ReadingStatesTableTableManager get readingStates =>
       $$ReadingStatesTableTableManager(_db, _db.readingStates);
+  $$StrokesTableTableManager get strokes =>
+      $$StrokesTableTableManager(_db, _db.strokes);
 }

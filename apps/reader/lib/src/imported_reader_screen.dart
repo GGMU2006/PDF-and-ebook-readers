@@ -1,10 +1,15 @@
 import 'dart:async';
+import 'dart:io';
 import 'dart:ui' as ui;
 
 import 'package:domain/domain.dart';
+import 'package:file_picker/file_picker.dart';
 import 'package:ink/ink.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:path/path.dart' as p;
+import 'package:path_provider/path_provider.dart';
 import 'package:reader_pdf/reader_pdf.dart';
+import 'package:share_plus/share_plus.dart';
 import 'package:storage/storage.dart';
 
 import 'ink_controller.dart';
@@ -41,6 +46,7 @@ class _ImportedReaderScreenState extends State<ImportedReaderScreen> {
   InkController? _controller;
   AppFailure? _error;
   bool _loading = true;
+  bool _exporting = false;
   Future<void> _persistQueue = Future<void>.value();
 
   @override
@@ -179,6 +185,57 @@ class _ImportedReaderScreenState extends State<ImportedReaderScreen> {
     }
   }
 
+  Future<void> _exportPdf() async {
+    if (_exporting) return;
+    setState(() => _exporting = true);
+    try {
+      await _persistQueue;
+      final strokes = await widget.repository.strokesForVersion(
+        widget.entry.versionId,
+      );
+      final temp = await getTemporaryDirectory();
+      final stamp = DateTime.now().toIso8601String().replaceAll(
+        RegExp(r'[:.]'),
+        '-',
+      );
+      final output = File(p.join(temp.path, 'pdfreader-notes-$stamp.pdf'));
+      await const PdfExportService().export(
+        sourcePdfPath: widget.entry.filePath,
+        outputPdfPath: output.path,
+        strokesByPage: strokes,
+      );
+      final saved = await FilePicker.saveFile(
+        dialogTitle: '导出带笔记 PDF',
+        fileName: p.basename(output.path),
+        bytes: await output.readAsBytes(),
+        mimeType: 'application/pdf',
+      );
+      if (!mounted) return;
+      if (saved != null) {
+        _showSnack('带笔记 PDF 已导出');
+      } else {
+        await SharePlus.instance.share(
+          ShareParams(
+            files: <XFile>[XFile(output.path)],
+            subject: 'PDF Reader 带笔记导出',
+            text: 'PDF Reader 带笔记 PDF',
+          ),
+        );
+      }
+    } on AppFailure catch (error) {
+      if (mounted) _showSnack('${error.code.code}: ${error.message}');
+    } catch (error) {
+      if (mounted) _showSnack('E_EXPORT: $error');
+    } finally {
+      if (mounted) setState(() => _exporting = false);
+    }
+  }
+
+  void _showSnack(String message) {
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(message)));
+  }
+
   Future<ui.Image> _renderPageImage(int pageIndex, int pixelWidth) async {
     final handle = _handle;
     if (handle == null) throw StateError('document not loaded');
@@ -192,6 +249,17 @@ class _ImportedReaderScreenState extends State<ImportedReaderScreen> {
       appBar: AppBar(
         title: Text(widget.entry.title),
         actions: <Widget>[
+          IconButton(
+            tooltip: '导出带笔记 PDF',
+            onPressed: _exporting ? null : _exportPdf,
+            icon: _exporting
+                ? const SizedBox(
+                    width: 18,
+                    height: 18,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : const Icon(Icons.ios_share_outlined),
+          ),
           Center(
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 12),

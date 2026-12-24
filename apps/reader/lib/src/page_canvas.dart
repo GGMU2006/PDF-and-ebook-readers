@@ -68,14 +68,40 @@ class _PageCanvasState extends State<PageCanvas> {
   bool _loading = false;
   String? _imageError;
   PageFit? _fit;
+  Offset _viewportCenter = Offset.zero;
+  double _zoom = 1;
+  Offset _pan = Offset.zero;
+  double _zoomAtGestureStart = 1;
+  Offset _panAtGestureStart = Offset.zero;
+  Offset _focalAtGestureStart = Offset.zero;
+  bool _lastPenOnly = true;
 
   int? _activePointer;
   PointerDeviceKind? _activeKind;
   bool _stylusInFlight = false;
 
   @override
+  void initState() {
+    super.initState();
+    _lastPenOnly = widget.controller.penOnly;
+    widget.controller.addListener(_onControllerChanged);
+  }
+
+  void _onControllerChanged() {
+    if (!mounted) return;
+    if (_lastPenOnly == widget.controller.penOnly) return;
+    _lastPenOnly = widget.controller.penOnly;
+    setState(() {});
+  }
+
+  @override
   void didUpdateWidget(PageCanvas oldWidget) {
     super.didUpdateWidget(oldWidget);
+    if (oldWidget.controller != widget.controller) {
+      oldWidget.controller.removeListener(_onControllerChanged);
+      _lastPenOnly = widget.controller.penOnly;
+      widget.controller.addListener(_onControllerChanged);
+    }
     if (oldWidget.pageIndex != widget.pageIndex) {
       _activePointer = null;
       _activeKind = null;
@@ -87,11 +113,14 @@ class _PageCanvasState extends State<PageCanvas> {
       _imageError = null;
       _loading = false;
       _readout.value = null;
+      _zoom = 1;
+      _pan = Offset.zero;
     }
   }
 
   @override
   void dispose() {
+    widget.controller.removeListener(_onControllerChanged);
     _image?.dispose();
     _readout.dispose();
     super.dispose();
@@ -113,15 +142,17 @@ class _PageCanvasState extends State<PageCanvas> {
           return const Center(child: Text('视口过小'));
         }
         _fit = fit;
+        _viewportCenter = Offset(viewport.width / 2, viewport.height / 2);
         _maybeRequestImage(fit, context);
 
-        return Listener(
+        final canvas = Listener(
           key: PageCanvas.canvasKey,
           behavior: HitTestBehavior.opaque,
           onPointerDown: _onPointerDown,
           onPointerMove: _onPointerMove,
           onPointerUp: _onPointerUp,
           onPointerCancel: _onPointerCancel,
+          onPointerSignal: _onPointerSignal,
           child: Stack(
             fit: StackFit.expand,
             children: <Widget>[
@@ -132,6 +163,9 @@ class _PageCanvasState extends State<PageCanvas> {
                   geometry: widget.geometry,
                   controller: widget.controller,
                   pageIndex: widget.pageIndex,
+                  zoom: _zoom,
+                  pan: _pan,
+                  viewportCenter: _viewportCenter,
                 ),
               ),
               if (_loading && _image == null)
@@ -175,13 +209,49 @@ class _PageCanvasState extends State<PageCanvas> {
             ],
           ),
         );
+        Widget interactive = canvas;
+        if (widget.controller.penOnly) {
+          interactive = GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            supportedDevices: const <PointerDeviceKind>{
+              PointerDeviceKind.touch,
+              PointerDeviceKind.mouse,
+            },
+            onScaleStart: _onScaleStart,
+            onScaleUpdate: _onScaleUpdate,
+            onScaleEnd: _onScaleEnd,
+            child: canvas,
+          );
+        }
+        return Stack(
+          fit: StackFit.expand,
+          children: <Widget>[
+            interactive,
+            Positioned(
+              top: 8,
+              right: 8,
+              child: _ZoomControls(
+                zoom: _zoom,
+                onZoomIn: () => _zoomAround(
+                  _viewportCenter,
+                  (_zoom * 1.25).clamp(0.5, 5.0).toDouble(),
+                ),
+                onZoomOut: () => _zoomAround(
+                  _viewportCenter,
+                  (_zoom / 1.25).clamp(0.5, 5.0).toDouble(),
+                ),
+                onReset: () => _zoomAround(_viewportCenter, 1),
+              ),
+            ),
+          ],
+        );
       },
     );
   }
 
   void _maybeRequestImage(PageFit fit, BuildContext context) {
     final devicePixelRatio = MediaQuery.devicePixelRatioOf(context);
-    final targetWidth = (fit.renderedSize.width * devicePixelRatio)
+    final targetWidth = (fit.renderedSize.width * devicePixelRatio * _zoom)
         .round()
         .clamp(1, 4096);
     final needsImage =
@@ -226,13 +296,69 @@ class _PageCanvasState extends State<PageCanvas> {
     }
   }
 
+  void _onScaleStart(ScaleStartDetails details) {
+    _zoomAtGestureStart = _zoom;
+    _panAtGestureStart = _pan;
+    _focalAtGestureStart = details.localFocalPoint;
+  }
+
+  void _onScaleUpdate(ScaleUpdateDetails details) {
+    final focal = details.localFocalPoint;
+    // Single-finger gestures only pan. ScaleGestureRecognizer's `scale` is
+    // not meaningful for a single pointer and can be < 1 for a plain tap;
+    // only apply scale once a real pinch has at least two pointers.
+    final gestureScale = details.pointerCount >= 2 ? details.scale : 1.0;
+    final newZoom = (_zoomAtGestureStart * gestureScale)
+        .clamp(0.5, 5.0)
+        .toDouble();
+    final baseAtStart =
+        _viewportCenter +
+        (_focalAtGestureStart - _viewportCenter - _panAtGestureStart) /
+            _zoomAtGestureStart;
+    setState(() {
+      _zoom = newZoom;
+      _pan =
+          focal - _viewportCenter - (baseAtStart - _viewportCenter) * newZoom;
+    });
+  }
+
+  void _onScaleEnd(ScaleEndDetails details) {}
+
+  void _onPointerSignal(PointerSignalEvent event) {
+    if (event is! PointerScrollEvent) return;
+    final factor = event.scrollDelta.dy < 0 ? 1.12 : 1 / 1.12;
+    _zoomAround(
+      event.localPosition,
+      (_zoom * factor).clamp(0.5, 5.0).toDouble(),
+    );
+  }
+
+  Offset _viewToBase(Offset viewPoint, {double? zoom, Offset? pan}) {
+    final z = zoom ?? _zoom;
+    final offset = pan ?? _pan;
+    return _viewportCenter + (viewPoint - _viewportCenter - offset) / z;
+  }
+
+  bool _insidePage(Offset viewPoint) {
+    final fit = _fit;
+    return fit != null && fit.containsViewPoint(_viewToBase(viewPoint));
+  }
+
+  void _zoomAround(Offset focalPoint, double newZoom) {
+    final base = _viewToBase(focalPoint);
+    setState(() {
+      _zoom = newZoom;
+      _pan = focalPoint - _viewportCenter - (base - _viewportCenter) * newZoom;
+    });
+  }
+
   void _onPointerDown(PointerDownEvent event) {
     final fit = _fit;
     if (fit == null) return;
     final isStylus =
         event.kind == PointerDeviceKind.stylus ||
         event.kind == PointerDeviceKind.invertedStylus;
-    final inside = fit.containsViewPoint(event.localPosition);
+    final inside = _insidePage(event.localPosition);
     final pdfPoint = inside ? _toPdf(event.localPosition, fit) : null;
     final rejection = _rejectionReason(event, isStylus);
     _logPointer(
@@ -269,7 +395,7 @@ class _PageCanvasState extends State<PageCanvas> {
     final fit = _fit;
     if (fit == null) return;
     if (event.pointer != _activePointer) return;
-    final inside = fit.containsViewPoint(event.localPosition);
+    final inside = _insidePage(event.localPosition);
     final pdfPoint = inside ? _toPdf(event.localPosition, fit) : null;
     _logPointer(
       phase: 'move',
@@ -334,7 +460,8 @@ class _PageCanvasState extends State<PageCanvas> {
   }
 
   PdfPoint _toPdf(Offset localPosition, PageFit fit) {
-    final display = fit.viewToDisplay(localPosition);
+    final base = _viewToBase(localPosition);
+    final display = fit.viewToDisplay(base);
     final user = widget.geometry.toUser(PdfPoint(display.dx, display.dy));
     return widget.geometry.clampToPage(user);
   }
@@ -454,6 +581,9 @@ class _PagePainter extends CustomPainter {
     required this.geometry,
     required this.controller,
     required this.pageIndex,
+    required this.zoom,
+    required this.pan,
+    required this.viewportCenter,
   }) : super(repaint: controller);
 
   final ui.Image? image;
@@ -461,11 +591,20 @@ class _PagePainter extends CustomPainter {
   final PageGeometry geometry;
   final InkController controller;
   final int pageIndex;
+  final double zoom;
+  final Offset pan;
+  final Offset viewportCenter;
 
   @override
   void paint(Canvas canvas, Size size) {
     final background = Paint()..color = const Color(0xFFE9E7E2);
     canvas.drawRect(Offset.zero & size, background);
+    canvas.clipRect(Offset.zero & size);
+
+    canvas.save();
+    canvas.translate(viewportCenter.dx + pan.dx, viewportCenter.dy + pan.dy);
+    canvas.scale(zoom);
+    canvas.translate(-viewportCenter.dx, -viewportCenter.dy);
 
     final pageRect = fit.displayRect;
     final shadow = Paint()
@@ -505,6 +644,7 @@ class _PagePainter extends CustomPainter {
         ..strokeWidth = 1
         ..color = const Color(0x22000000),
     );
+    canvas.restore();
   }
 
   void _paintSamples(Canvas canvas, Brush brush, List<StrokeSample> samples) {
@@ -556,6 +696,62 @@ class _PagePainter extends CustomPainter {
         oldDelegate.fit.scale != fit.scale ||
         oldDelegate.fit.left != fit.left ||
         oldDelegate.fit.top != fit.top ||
+        oldDelegate.zoom != zoom ||
+        oldDelegate.pan != pan ||
+        oldDelegate.viewportCenter != viewportCenter ||
         oldDelegate.pageIndex != pageIndex;
+  }
+}
+
+class _ZoomControls extends StatelessWidget {
+  const _ZoomControls({
+    required this.zoom,
+    required this.onZoomIn,
+    required this.onZoomOut,
+    required this.onReset,
+  });
+
+  final double zoom;
+  final VoidCallback onZoomIn;
+  final VoidCallback onZoomOut;
+  final VoidCallback onReset;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      elevation: 1,
+      color: Theme.of(context).colorScheme.surface.withValues(alpha: 0.92),
+      borderRadius: BorderRadius.circular(10),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: <Widget>[
+          IconButton(
+            key: const ValueKey<String>('zoom-in'),
+            tooltip: '放大',
+            visualDensity: VisualDensity.compact,
+            onPressed: onZoomIn,
+            icon: const Icon(Icons.add),
+          ),
+          Text(
+            '${(zoom * 100).round()}%',
+            style: Theme.of(context).textTheme.labelSmall,
+          ),
+          IconButton(
+            key: const ValueKey<String>('zoom-out'),
+            tooltip: '缩小',
+            visualDensity: VisualDensity.compact,
+            onPressed: onZoomOut,
+            icon: const Icon(Icons.remove),
+          ),
+          IconButton(
+            key: const ValueKey<String>('zoom-reset'),
+            tooltip: '适应页面',
+            visualDensity: VisualDensity.compact,
+            onPressed: onReset,
+            icon: const Icon(Icons.fit_screen_outlined),
+          ),
+        ],
+      ),
+    );
   }
 }

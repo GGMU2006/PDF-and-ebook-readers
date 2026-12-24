@@ -125,6 +125,79 @@ void main() {
     expect(find.textContaining('842.0 × 595.0 pt'), findsWidgets);
   });
 
+  testWidgets('zoom controls change and reset the page zoom', (tester) async {
+    final manifest = _loadManifest();
+    final handle = _FakeHandle(manifest);
+    final document = sampleDocumentFrom(handle, manifest);
+    final telemetry = TelemetryRecorder();
+    addTearDown(telemetry.dispose);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: ReaderScreen(
+          loadDocument: () async => document,
+          telemetry: telemetry,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('100%'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey<String>('zoom-in')));
+    await tester.pumpAndSettle();
+    expect(find.text('125%'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey<String>('zoom-out')));
+    await tester.pumpAndSettle();
+    expect(find.text('100%'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey<String>('zoom-in')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey<String>('zoom-reset')));
+    await tester.pumpAndSettle();
+    expect(find.text('100%'), findsOneWidget);
+  });
+
+  testWidgets('pinch gesture zooms with two touch pointers', (tester) async {
+    final manifest = _loadManifest();
+    final handle = _FakeHandle(manifest);
+    final document = sampleDocumentFrom(handle, manifest);
+    final telemetry = TelemetryRecorder();
+    addTearDown(telemetry.dispose);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: ReaderScreen(
+          loadDocument: () async => document,
+          telemetry: telemetry,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final canvas = find.byKey(PageCanvas.canvasKey);
+    final center = tester.getCenter(canvas);
+    final first = await tester.startGesture(
+      center - const Offset(30, 0),
+      pointer: 11,
+      kind: PointerDeviceKind.touch,
+    );
+    final second = await tester.startGesture(
+      center + const Offset(30, 0),
+      pointer: 12,
+      kind: PointerDeviceKind.touch,
+    );
+    await tester.pump();
+    await first.moveBy(const Offset(-40, 0));
+    await second.moveBy(const Offset(40, 0));
+    await tester.pump();
+    expect(find.text('100%'), findsNothing);
+    await first.up();
+    await second.up();
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey<String>('zoom-reset')));
+    await tester.pumpAndSettle();
+    expect(find.text('100%'), findsOneWidget);
+  });
+
   testWidgets('load failure shows an error code and retry', (tester) async {
     final telemetry = TelemetryRecorder();
     addTearDown(telemetry.dispose);

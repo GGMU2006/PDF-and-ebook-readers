@@ -174,6 +174,21 @@ void main() {
     expect(changes, isEmpty);
   });
 
+  test('pen presets change the brush without changing stroke format', () {
+    final controller = _controller();
+    expect(controller.penPreset, InkPenPreset.fountain);
+    controller.setPenPreset(InkPenPreset.blue);
+    _draw(controller, 0);
+    final blue = controller.strokesForPage(0).single.brush;
+    expect(blue.kind, BrushKind.pen);
+    expect(blue.argbColor, 0xFF1E5AA8);
+    expect(blue.widthPt, 2.0);
+
+    controller.setPenPreset(InkPenPreset.pencil);
+    expect(controller.penPreset, InkPenPreset.pencil);
+    expect(controller.penPreset.brush.opacity, 0.7);
+  });
+
   test('rejects out-of-range page indices', () {
     final controller = _controller();
     expect(

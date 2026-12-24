@@ -7,6 +7,34 @@ import 'package:ink/ink.dart';
 /// Tools exposed by the M0 reader toolbar.
 enum InkTool { pen, highlighter, eraser }
 
+/// Pen presets are still persisted as ordinary pen strokes (color/width/opacity
+/// are already part of the stroke contract), so no stroke-format migration is
+/// needed for adding new visual brush options.
+enum InkPenPreset { fountain, fine, pencil, blue, red }
+
+extension InkPenPresetInfo on InkPenPreset {
+  String get label => switch (this) {
+    InkPenPreset.fountain => '钢笔',
+    InkPenPreset.fine => '细笔',
+    InkPenPreset.pencil => '铅笔',
+    InkPenPreset.blue => '蓝笔',
+    InkPenPreset.red => '红笔',
+  };
+
+  Brush get brush => switch (this) {
+    InkPenPreset.fountain => Brush.pen(),
+    InkPenPreset.fine => Brush.pen(widthPt: 1.2),
+    InkPenPreset.pencil => Brush(
+      kind: BrushKind.pen,
+      argbColor: 0xB84A4A4A,
+      widthPt: 1.0,
+      opacity: 0.7,
+    ),
+    InkPenPreset.blue => Brush.pen(argbColor: 0xFF1E5AA8, widthPt: 2.0),
+    InkPenPreset.red => Brush.pen(argbColor: 0xFFC62828, widthPt: 2.0),
+  };
+}
+
 /// Per-page ink state, undo/redo commands and the active stroke preview.
 ///
 /// Coordinates are always PDF user space; the widget layer converts from
@@ -41,12 +69,15 @@ final class InkController extends ChangeNotifier {
   final Stopwatch _activeClock = Stopwatch();
 
   InkTool _tool = InkTool.pen;
+  InkPenPreset _penPreset = InkPenPreset.fountain;
   bool _penOnly = true;
   int _currentPage = 0;
   int? _activePage;
   Brush? _activeBrush;
 
   InkTool get tool => _tool;
+
+  InkPenPreset get penPreset => _penPreset;
 
   bool get penOnly => _penOnly;
 
@@ -104,6 +135,13 @@ final class InkController extends ChangeNotifier {
     notifyListeners();
   }
 
+  void setPenPreset(InkPenPreset value) {
+    if (_penPreset == value) return;
+    if (isDrawing) cancelStroke();
+    _penPreset = value;
+    notifyListeners();
+  }
+
   void setPenOnly(bool value) {
     if (_penOnly == value) return;
     if (isDrawing) cancelStroke();
@@ -132,7 +170,9 @@ final class InkController extends ChangeNotifier {
     }
     if (isDrawing) cancelStroke();
     _activePage = pageIndex;
-    _activeBrush = _tool == InkTool.pen ? Brush.pen() : Brush.highlighter();
+    _activeBrush = _tool == InkTool.pen
+        ? _penPreset.brush
+        : Brush.highlighter();
     _activeSamples
       ..clear()
       ..add(

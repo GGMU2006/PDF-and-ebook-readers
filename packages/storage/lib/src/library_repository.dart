@@ -94,6 +94,8 @@ abstract interface class LibraryRepository {
 
   Future<EpubReadingState?> epubStateFor(String documentVersionId);
 
+  Future<void> updateDocumentTitle(String documentId, String title);
+
   Future<void> saveEpubState({
     required String documentVersionId,
     required String cfi,
@@ -498,6 +500,27 @@ final class DriftLibraryRepository implements LibraryRepository {
             ..where((table) => table.id.equals(version.documentId)))
           .write(DocumentsCompanion(updatedAt: Value<DateTime>(now)));
     });
+  }
+
+  @override
+  Future<void> updateDocumentTitle(String documentId, String title) async {
+    final normalized = title.trim();
+    if (normalized.isEmpty) {
+      throw const AppFailure(FailureCode.invalidArgument, '书名不能为空');
+    }
+    final now = _clock();
+    final updated =
+        await (database.update(
+          database.documents,
+        )..where((table) => table.id.equals(documentId))).write(
+          DocumentsCompanion(
+            title: Value<String>(normalized),
+            updatedAt: Value<DateTime>(now),
+          ),
+        );
+    if (updated == 0) {
+      throw const AppFailure(FailureCode.invalidArgument, '文档不存在');
+    }
   }
 
   @override

@@ -1,4 +1,88 @@
 import './vendor/view.js'
+import { ZipReader, BlobReader, TextWriter, configure } from './vendor/vendor/zip.js'
+
+configure({ useWebWorkers: false })
+
+const resourceTypes = {
+    jpg: 'image/jpeg',
+    jpeg: 'image/jpeg',
+    png: 'image/png',
+    gif: 'image/gif',
+    webp: 'image/webp',
+    svg: 'image/svg+xml',
+    bmp: 'image/bmp',
+    avif: 'image/avif',
+    css: 'text/css',
+    ttf: 'font/ttf',
+    otf: 'font/otf',
+    woff: 'font/woff',
+    woff2: 'font/woff2',
+    mp3: 'audio/mpeg',
+    m4a: 'audio/mp4',
+    mp4: 'video/mp4',
+}
+
+const extensionOf = name => {
+    const last = name.split('/').pop() ?? ''
+    const dot = last.lastIndexOf('.')
+    return dot < 0 ? '' : last.slice(dot + 1).toLowerCase()
+}
+
+const dirnameOf = name => {
+    const index = name.lastIndexOf('/')
+    return index < 0 ? '' : name.slice(0, index)
+}
+
+// Some third-party EPUBs have a broken/regenerated OPF that omits image (and
+// other) manifest entries while chapter HTML still references them. foliate-js
+// only rewrites hrefs listed in the manifest, so those images stay as relative
+// file:// paths and fail to load. Add missing resources after opening the book
+// but before its first section is loaded.
+const addMissingManifestItems = async (file, book) => {
+    const reader = new ZipReader(new BlobReader(file))
+    try {
+        const entries = await reader.getEntries()
+        const byName = new Map(entries.map(entry => [entry.filename, entry]))
+        const containerEntry = byName.get('META-INF/container.xml')
+        if (!containerEntry) return
+        const containerXml = await containerEntry.getData(new TextWriter())
+        const container = new DOMParser().parseFromString(containerXml, 'application/xml')
+        const rootfile = [...container.getElementsByTagNameNS('*', 'rootfile')]
+            .map(element => element.getAttribute('full-path'))
+            .find(Boolean)
+        if (!rootfile) return
+        const opfDir = dirnameOf(rootfile)
+        const manifest = book.resources?.manifest
+        if (!manifest) return
+        const existing = new Set(manifest.map(item => item.href))
+        let counter = 0
+        for (const entry of entries) {
+            if (entry.directory) continue
+            const type = resourceTypes[extensionOf(entry.filename)]
+            if (!type) continue
+            let relative = entry.filename
+            if (opfDir) {
+                if (!relative.startsWith(`${opfDir}/`)) continue
+                relative = relative.slice(opfDir.length + 1)
+            }
+            const href = opfDir ? `${opfDir}/${relative}` : relative
+            if (existing.has(href)) continue
+            const id = `auto-resource-${counter++}`
+            const item = {
+                id,
+                href,
+                mediaType: type,
+                properties: undefined,
+                mediaOverlay: undefined,
+            }
+            manifest.push(item)
+            book.resources.manifestById?.set(id, item)
+            existing.add(href)
+        }
+    } finally {
+        await reader.close()
+    }
+}
 
 // Huawei WebView 114 predates Object.groupBy (Chromium 117). foliate-js uses
 // it when parsing OPF metadata, so provide the standard null-prototype grouping
@@ -144,6 +228,11 @@ const openBook = async file => {
     try {
         await view.open(file)
         opened = true
+        try {
+            await addMissingManifestItems(file, view.book)
+        } catch (error) {
+            console.warn('Could not repair EPUB manifest', error)
+        }
         view.renderer?.setStyles?.(bookCss())
         applyOuterTheme()
 

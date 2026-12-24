@@ -56,6 +56,33 @@ final class FakeLibraryRepository implements LibraryRepository {
       _epubStates[documentVersionId];
 
   @override
+  Future<void> updateDocumentTitle(String documentId, String title) async {
+    final index = _entries.indexWhere(
+      (entry) => entry.documentId == documentId,
+    );
+    if (index < 0) return;
+    final old = _entries[index];
+    _entries[index] = LibraryEntry(
+      documentId: old.documentId,
+      versionId: old.versionId,
+      title: title,
+      format: old.format,
+      pageCount: old.pageCount,
+      sizeBytes: old.sizeBytes,
+      sha256: old.sha256,
+      storedPath: old.storedPath,
+      filePath: old.filePath,
+      importedAt: old.importedAt,
+      updatedAt: old.updatedAt,
+      lastPageIndex: old.lastPageIndex,
+      epubCfi: old.epubCfi,
+      epubFraction: old.epubFraction,
+      epubFontScale: old.epubFontScale,
+      epubTheme: old.epubTheme,
+    );
+  }
+
+  @override
   Future<void> saveEpubState({
     required String documentVersionId,
     required String cfi,
@@ -140,6 +167,7 @@ LibraryEntry testEntry({
   String format = 'pdf',
   double epubFraction = 0,
   String? epubCfi,
+  String? filePath,
 }) {
   final now = DateTime.utc(2026, 12, 2);
   return LibraryEntry(
@@ -151,7 +179,7 @@ LibraryEntry testEntry({
     sizeBytes: 1024,
     sha256: List<String>.filled(64, 'a').join(),
     storedPath: 'test.pdf',
-    filePath: r'F:\tmp\test.pdf',
+    filePath: filePath ?? r'F:\tmp\test.pdf',
     importedAt: now,
     updatedAt: now,
     lastPageIndex: lastPageIndex,

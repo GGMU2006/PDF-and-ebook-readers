@@ -25,6 +25,23 @@ void main() {
     expect(info.spineCount, 3);
   });
 
+  test('falls back to NCX docTitle when OPF has no dc:title', () async {
+    final info = await inspectEpubFile(
+      '../../tests/fixtures/epub/titleless-ncx.epub',
+    );
+    expect(info.title, '回到马克思');
+  });
+
+  test('falls back to cleaned filename when metadata has no title', () async {
+    final info = await inspectEpubFile(
+      '../../tests/fixtures/epub/titleless.epub',
+      fallbackTitle:
+          '回到马克思：经济学语境中的哲学话语(第4版) (张一兵) '
+          '(z-library.sk, 1lib.sk, z-lib.sk)',
+    );
+    expect(info.title, '回到马克思：经济学语境中的哲学话语(第4版) (张一兵)');
+  });
+
   test('rejects a non-EPUB zip or plain bytes', () {
     expect(
       () => inspectEpubBytes(<int>[1, 2, 3, 4]),

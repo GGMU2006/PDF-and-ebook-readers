@@ -63,6 +63,35 @@ class _LibraryScreenState extends State<LibraryScreen> {
     super.dispose();
   }
 
+  Future<List<LibraryEntry>> _entriesWithTitleRepair(
+    LibraryRepository repository,
+  ) async {
+    var entries = await repository.listDocuments();
+    var changed = false;
+    for (final entry in entries) {
+      if (!entry.isEpub) continue;
+      final title = entry.title.trim();
+      if (title.isNotEmpty && title != '未命名 EPUB') continue;
+      try {
+        final info = await inspectEpubFile(
+          entry.filePath,
+          fallbackTitle: entry.title,
+        );
+        final repaired = info.title.trim();
+        if (repaired.isNotEmpty &&
+            repaired != '未命名 EPUB' &&
+            repaired != entry.title) {
+          await repository.updateDocumentTitle(entry.documentId, repaired);
+          changed = true;
+        }
+      } catch (_) {
+        // Keep the existing placeholder title when the file cannot be read.
+      }
+    }
+    if (changed) entries = await repository.listDocuments();
+    return entries;
+  }
+
   Future<void> _load() async {
     setState(() {
       _loading = true;
@@ -73,7 +102,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
       repository =
           await (widget.repositoryFactory ??
               DriftLibraryRepository.openDefault)();
-      final entries = await repository.listDocuments();
+      final entries = await _entriesWithTitleRepair(repository);
       if (!mounted) {
         await repository.close();
         return;
@@ -99,7 +128,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
     final repository = _repository;
     if (repository == null) return;
     try {
-      final entries = await repository.listDocuments();
+      final entries = await _entriesWithTitleRepair(repository);
       if (!mounted) return;
       setState(() {
         _entries = entries;

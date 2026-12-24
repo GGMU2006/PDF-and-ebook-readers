@@ -66,6 +66,22 @@ void main() {
     },
   );
 
+  test('updates a document title after metadata repair', () async {
+    final source = await sourcePdf(<int>[9, 8, 7, 6]);
+    final entry = await repository.importPdf(
+      sourceFile: source,
+      title: '未命名 EPUB',
+      pageCount: 2,
+    );
+    await repository.updateDocumentTitle(entry.documentId, '  回到马克思  ');
+    final listed = await repository.listDocuments();
+    expect(listed.single.title, '回到马克思');
+    expect(
+      () => repository.updateDocumentTitle(entry.documentId, '   '),
+      throwsA(isA<AppFailure>()),
+    );
+  });
+
   test('reading state is persisted per document version', () async {
     final source = await sourcePdf(<int>[1, 2, 3, 4]);
     final entry = await repository.importPdf(

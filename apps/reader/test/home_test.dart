@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pdfreader/src/app.dart';
 import 'package:pdfreader/src/telemetry.dart';
@@ -75,6 +77,35 @@ void main() {
     expect(find.text('Mountain Book'), findsOneWidget);
     expect(find.textContaining('EPUB ·'), findsOneWidget);
     expect(find.textContaining('42%'), findsOneWidget);
+  });
+
+  testWidgets('library repairs a placeholder EPUB title from its NCX', (
+    tester,
+  ) async {
+    final telemetry = TelemetryRecorder();
+    final repository = FakeLibraryRepository(
+      entries: <LibraryEntry>[
+        testEntry(
+          title: '未命名 EPUB',
+          format: 'epub',
+          pageCount: 3,
+          filePath: File('../../tests/fixtures/epub/titleless-ncx.epub')
+              .absolute
+              .path,
+        ),
+      ],
+    );
+    addTearDown(telemetry.dispose);
+    await tester.pumpWidget(
+      ReaderApp(
+        telemetry: telemetry,
+        libraryRepositoryFactory: () async => repository,
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('回到马克思'), findsOneWidget);
+    expect(find.text('未命名 EPUB'), findsNothing);
   });
 
   testWidgets('startup error is shown without crashing', (tester) async {

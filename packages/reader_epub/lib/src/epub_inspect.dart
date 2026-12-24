@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:archive/archive.dart';
 import 'package:domain/domain.dart';
+import 'package:path/path.dart' as p;
 import 'package:xml/xml.dart';
 
 /// Metadata/validation result for an EPUB package.
@@ -24,18 +25,101 @@ final class EpubBookInfo {
 
 const String _dcNamespace = 'http://purl.org/dc/elements/1.1/';
 
+String _cleanFallbackTitle(String value) {
+  var title = value.replaceAll(RegExp(r'\s+'), ' ').trim();
+  title = title
+      .replaceAll(
+        RegExp(r'\s*[\(（]\s*copy\s*[\)）]\s*$', caseSensitive: false),
+        '',
+      )
+      .trim();
+  title = title
+      .replaceAll(RegExp(r'\s*_(?:流式|正式|精校|出版|副本)(?:版)?\s*$'), '')
+      .trim();
+  return title.replaceAll(RegExp(r'\s+'), ' ').trim();
+}
+
+String _cleanFilenameTitle(String value) {
+  var title = _cleanFallbackTitle(value);
+  title = title
+      .replaceAll(
+        RegExp(
+          r'\s*[\(（][^()（）]*(?:z-lib|z-library|1lib)[^()（）]*[\)）]',
+          caseSensitive: false,
+        ),
+        '',
+      )
+      .trim();
+  return _cleanFallbackTitle(title);
+}
+
+String? _findNcxDocTitle(
+  Map<String, ArchiveFile> entries,
+  List<XmlElement> elements,
+  String opfPath,
+) {
+  final spine = elements.where((e) => e.name.local == 'spine').firstOrNull;
+  final items = elements.where((e) => e.name.local == 'item').toList();
+  final tocId = spine?.getAttribute('toc');
+  String? href;
+  if (tocId != null) {
+    for (final item in items) {
+      if (item.getAttribute('id') == tocId) {
+        href = item.getAttribute('href');
+        break;
+      }
+    }
+  }
+  href ??= items
+      .where(
+        (e) =>
+            e.getAttribute('media-type') == 'application/x-dtbncx+xml' ||
+            (e.getAttribute('href') ?? '').toLowerCase().endsWith('.ncx'),
+      )
+      .map((e) => e.getAttribute('href'))
+      .whereType<String>()
+      .firstOrNull;
+  if (href == null) return null;
+  final base = p.posix.dirname(opfPath);
+  final path = p.posix.normalize(base == '.' ? href : '$base/$href');
+  final file = entries[path] ?? entries[p.posix.basename(path)];
+  if (file == null) return null;
+  try {
+    final ncx = XmlDocument.parse(
+      utf8.decode(file.readBytes() ?? const <int>[]),
+    );
+    final docTitle = ncx.descendants
+        .whereType<XmlElement>()
+        .where((e) => e.name.local == 'docTitle')
+        .firstOrNull;
+    final text = _cleanFallbackTitle(docTitle?.innerText ?? '');
+    return text.isEmpty ? null : text;
+  } catch (_) {
+    return null;
+  }
+}
+
 /// Validates a local EPUB package and extracts the minimal metadata needed to
 /// add it to the library. Supports unencrypted EPUB 2/3; DRM/encrypted files
 /// are rejected with a user-facing error.
-Future<EpubBookInfo> inspectEpubFile(String path) async {
+///
+/// [fallbackTitle] is used when the OPF has no `dc:title`; it defaults to the
+/// file name. A usable NCX `<docTitle>` takes precedence over the file name.
+Future<EpubBookInfo> inspectEpubFile(
+  String path, {
+  String? fallbackTitle,
+}) async {
   final file = File(path);
   if (!await file.exists()) {
     throw const AppFailure(FailureCode.fileMissing, '要导入的 EPUB 不存在');
   }
-  return inspectEpubBytes(await file.readAsBytes());
+  return inspectEpubBytes(
+    await file.readAsBytes(),
+    fallbackTitle: fallbackTitle ?? p.basenameWithoutExtension(path),
+  );
 }
 
-EpubBookInfo inspectEpubBytes(List<int> bytes) {
+EpubBookInfo inspectEpubBytes(List<int> bytes, {String? fallbackTitle}) {
   try {
     final archive = ZipDecoder().decodeBytes(bytes, verify: true);
     final entries = <String, ArchiveFile>{
@@ -122,8 +206,13 @@ EpubBookInfo inspectEpubBytes(List<int> bytes) {
       return text == null || text.isEmpty ? null : text;
     }
 
+    final opfTitle = textOf(titleElement);
+    final title =
+        opfTitle ??
+        _findNcxDocTitle(entries, elements, normalizedRoot) ??
+        _cleanFilenameTitle(fallbackTitle ?? '');
     return EpubBookInfo(
-      title: textOf(titleElement) ?? '未命名 EPUB',
+      title: title.isEmpty ? '未命名 EPUB' : title,
       author: textOf(creatorElement),
       language: textOf(languageElement),
       spineCount: spineCount,

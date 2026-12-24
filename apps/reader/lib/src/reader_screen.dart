@@ -4,6 +4,7 @@ import 'dart:ui' as ui;
 import 'package:domain/domain.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'brush_settings_sheet.dart';
 import 'ink_controller.dart';
 import 'page_canvas.dart';
 import 'sample_loader.dart';
@@ -177,30 +178,9 @@ class ReaderInkToolbar extends StatelessWidget {
                   selected: controller.tool == InkTool.eraser,
                   onPressed: () => controller.setTool(InkTool.eraser),
                 ),
-                PopupMenuButton<InkPenPreset>(
-                  tooltip: '画笔样式（${controller.penPreset.label}）',
-                  initialValue: controller.penPreset,
-                  onSelected: controller.setPenPreset,
-                  itemBuilder: (context) => <PopupMenuEntry<InkPenPreset>>[
-                    for (final preset in InkPenPreset.values)
-                      PopupMenuItem<InkPenPreset>(
-                        value: preset,
-                        child: Row(
-                          children: <Widget>[
-                            Container(
-                              width: 18,
-                              height: 18,
-                              decoration: BoxDecoration(
-                                color: Color(preset.brush.argbColor),
-                                shape: BoxShape.circle,
-                              ),
-                            ),
-                            const SizedBox(width: 10),
-                            Text(preset.label),
-                          ],
-                        ),
-                      ),
-                  ],
+                IconButton(
+                  tooltip: '画笔设置',
+                  onPressed: () => showInkBrushSettings(context, controller),
                   icon: const Icon(Icons.brush_outlined),
                 ),
                 const SizedBox(width: 8),

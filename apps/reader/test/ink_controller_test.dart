@@ -174,19 +174,41 @@ void main() {
     expect(changes, isEmpty);
   });
 
-  test('pen presets change the brush without changing stroke format', () {
+  test('pen type, width and color are independent brush controls', () {
     final controller = _controller();
-    expect(controller.penPreset, InkPenPreset.fountain);
-    controller.setPenPreset(InkPenPreset.blue);
-    _draw(controller, 0);
-    final blue = controller.strokesForPage(0).single.brush;
-    expect(blue.kind, BrushKind.pen);
-    expect(blue.argbColor, 0xFF1E5AA8);
-    expect(blue.widthPt, 2.0);
+    expect(controller.penType, InkPenType.fountain);
+    expect(controller.penWidthPt, 1.8);
+    expect(controller.penColor, 0xFF1E1E1E);
 
-    controller.setPenPreset(InkPenPreset.pencil);
-    expect(controller.penPreset, InkPenPreset.pencil);
-    expect(controller.penPreset.brush.opacity, 0.7);
+    controller
+      ..setPenColor(0xFF1E5AA8)
+      ..setPenWidth(4)
+      ..setPenType(InkPenType.pencil);
+    _draw(controller, 0);
+    final pencil = controller.strokesForPage(0).single.brush;
+    expect(pencil.kind, BrushKind.pen);
+    expect(pencil.argbColor, 0xFF1E5AA8);
+    expect(pencil.widthPt, 4.0);
+    expect(pencil.opacity, 0.65);
+
+    controller.setPenType(InkPenType.marker);
+    expect(controller.penType, InkPenType.marker);
+    expect(controller.penBrush.opacity, 0.88);
+    expect(controller.penBrush.widthPt, 4.0);
+    expect(controller.penBrush.argbColor, 0xFF1E5AA8);
+  });
+
+  test('highlighter width and color are adjustable', () {
+    final controller = _controller()..setTool(InkTool.highlighter);
+    controller
+      ..setHighlighterColor(0xFFD32F2F)
+      ..setHighlighterWidth(18);
+    _draw(controller, 0);
+    final brush = controller.strokesForPage(0).single.brush;
+    expect(brush.kind, BrushKind.highlighter);
+    expect(brush.widthPt, 18.0);
+    expect(brush.argbColor, 0x80D32F2F);
+    expect(brush.opacity, 0.35);
   });
 
   test('rejects out-of-range page indices', () {

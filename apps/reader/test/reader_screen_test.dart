@@ -7,6 +7,7 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pdfreader/src/fixture_manifest.dart';
+import 'package:pdfreader/src/ink_controller.dart';
 import 'package:pdfreader/src/page_canvas.dart';
 import 'package:pdfreader/src/reader_screen.dart';
 import 'package:pdfreader/src/sample_loader.dart';
@@ -199,6 +200,47 @@ void main() {
     await tester.tap(find.byKey(const ValueKey<String>('zoom-reset')));
     await tester.pumpAndSettle();
     expect(find.text('100%'), findsOneWidget);
+  });
+
+  testWidgets('brush settings separate type, thickness and color', (
+    tester,
+  ) async {
+    final manifest = _loadManifest();
+    final handle = _FakeHandle(manifest);
+    final document = sampleDocumentFrom(handle, manifest);
+    final telemetry = TelemetryRecorder();
+    addTearDown(telemetry.dispose);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: ReaderScreen(
+          loadDocument: () async => document,
+          telemetry: telemetry,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('画笔设置'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('画笔种类'), findsOneWidget);
+    expect(find.text('粗细'), findsOneWidget);
+    expect(find.text('颜色'), findsOneWidget);
+    expect(find.text('压力灵敏度'), findsNothing);
+    expect(find.text('笔画稳定'), findsNothing);
+    expect(find.text('出墨速度'), findsNothing);
+    expect(find.text('钢笔'), findsOneWidget);
+
+    await tester.tap(find.text('铅笔'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('蓝色'));
+    await tester.pumpAndSettle();
+    final slider = tester.widget<Slider>(find.byType(Slider));
+    expect(slider.min, InkController.minPenWidthPt);
+    expect(slider.max, InkController.maxPenWidthPt);
+    await tester.tap(find.text('完成'));
+    await tester.pumpAndSettle();
+    expect(find.text('画笔设置'), findsNothing);
   });
 
   testWidgets('load failure shows an error code and retry', (tester) async {

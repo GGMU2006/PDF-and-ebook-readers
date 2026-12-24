@@ -7,31 +7,24 @@ import 'package:ink/ink.dart';
 /// Tools exposed by the M0 reader toolbar.
 enum InkTool { pen, highlighter, eraser }
 
-/// Pen presets are still persisted as ordinary pen strokes (color/width/opacity
+/// Pen types are still persisted as ordinary pen strokes (color/width/opacity
 /// are already part of the stroke contract), so no stroke-format migration is
 /// needed for adding new visual brush options.
-enum InkPenPreset { fountain, fine, pencil, blue, red }
+enum InkPenType { fountain, pencil, ballpoint, marker }
 
-extension InkPenPresetInfo on InkPenPreset {
+extension InkPenTypeInfo on InkPenType {
   String get label => switch (this) {
-    InkPenPreset.fountain => '钢笔',
-    InkPenPreset.fine => '细笔',
-    InkPenPreset.pencil => '铅笔',
-    InkPenPreset.blue => '蓝笔',
-    InkPenPreset.red => '红笔',
+    InkPenType.fountain => '钢笔',
+    InkPenType.pencil => '铅笔',
+    InkPenType.ballpoint => '圆珠笔',
+    InkPenType.marker => '马克笔',
   };
 
-  Brush get brush => switch (this) {
-    InkPenPreset.fountain => Brush.pen(),
-    InkPenPreset.fine => Brush.pen(widthPt: 1.2),
-    InkPenPreset.pencil => Brush(
-      kind: BrushKind.pen,
-      argbColor: 0xB84A4A4A,
-      widthPt: 1.0,
-      opacity: 0.7,
-    ),
-    InkPenPreset.blue => Brush.pen(argbColor: 0xFF1E5AA8, widthPt: 2.0),
-    InkPenPreset.red => Brush.pen(argbColor: 0xFFC62828, widthPt: 2.0),
+  double get opacity => switch (this) {
+    InkPenType.fountain => 1,
+    InkPenType.pencil => 0.65,
+    InkPenType.ballpoint => 1,
+    InkPenType.marker => 0.88,
   };
 }
 
@@ -69,15 +62,46 @@ final class InkController extends ChangeNotifier {
   final Stopwatch _activeClock = Stopwatch();
 
   InkTool _tool = InkTool.pen;
-  InkPenPreset _penPreset = InkPenPreset.fountain;
+  InkPenType _penType = InkPenType.fountain;
+  int _penColor = 0xFF1E1E1E;
+  double _penWidthPt = 1.8;
+  int _highlighterColor = 0xFFFFEB3B;
+  double _highlighterWidthPt = 12;
   bool _penOnly = true;
   int _currentPage = 0;
   int? _activePage;
   Brush? _activeBrush;
 
+  static const double minPenWidthPt = 0.5;
+  static const double maxPenWidthPt = 12;
+  static const double minHighlighterWidthPt = 4;
+  static const double maxHighlighterWidthPt = 24;
+
   InkTool get tool => _tool;
 
-  InkPenPreset get penPreset => _penPreset;
+  InkPenType get penType => _penType;
+
+  int get penColor => _penColor;
+
+  double get penWidthPt => _penWidthPt;
+
+  int get highlighterColor => _highlighterColor;
+
+  double get highlighterWidthPt => _highlighterWidthPt;
+
+  Brush get penBrush => Brush(
+    kind: BrushKind.pen,
+    argbColor: _penColor,
+    widthPt: _penWidthPt,
+    opacity: _penType.opacity,
+  );
+
+  Brush get highlighterBrush => Brush(
+    kind: BrushKind.highlighter,
+    argbColor: (_highlighterColor & 0xFFFFFF) | 0x80000000,
+    widthPt: _highlighterWidthPt,
+    opacity: 0.35,
+  );
 
   bool get penOnly => _penOnly;
 
@@ -135,10 +159,46 @@ final class InkController extends ChangeNotifier {
     notifyListeners();
   }
 
-  void setPenPreset(InkPenPreset value) {
-    if (_penPreset == value) return;
+  void setPenType(InkPenType value) {
+    if (_penType == value) return;
     if (isDrawing) cancelStroke();
-    _penPreset = value;
+    _penType = value;
+    notifyListeners();
+  }
+
+  void setPenColor(int argbColor) {
+    final color = (argbColor | 0xFF000000) & 0xFFFFFFFF;
+    if (_penColor == color) return;
+    if (isDrawing) cancelStroke();
+    _penColor = color;
+    notifyListeners();
+  }
+
+  void setPenWidth(double widthPt) {
+    if (!widthPt.isFinite) return;
+    final width = widthPt.clamp(minPenWidthPt, maxPenWidthPt).toDouble();
+    if (_penWidthPt == width) return;
+    if (isDrawing) cancelStroke();
+    _penWidthPt = width;
+    notifyListeners();
+  }
+
+  void setHighlighterColor(int argbColor) {
+    final color = argbColor & 0xFFFFFF;
+    if (_highlighterColor == color) return;
+    if (isDrawing) cancelStroke();
+    _highlighterColor = color;
+    notifyListeners();
+  }
+
+  void setHighlighterWidth(double widthPt) {
+    if (!widthPt.isFinite) return;
+    final width = widthPt
+        .clamp(minHighlighterWidthPt, maxHighlighterWidthPt)
+        .toDouble();
+    if (_highlighterWidthPt == width) return;
+    if (isDrawing) cancelStroke();
+    _highlighterWidthPt = width;
     notifyListeners();
   }
 
@@ -170,9 +230,7 @@ final class InkController extends ChangeNotifier {
     }
     if (isDrawing) cancelStroke();
     _activePage = pageIndex;
-    _activeBrush = _tool == InkTool.pen
-        ? _penPreset.brush
-        : Brush.highlighter();
+    _activeBrush = _tool == InkTool.pen ? penBrush : highlighterBrush;
     _activeSamples
       ..clear()
       ..add(

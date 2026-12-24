@@ -1,6 +1,6 @@
 # Handoff
 
-> 状态：M0 短时真机通过；M1 用户手测通过；M2 几何/手写/持久化/备份恢复通过；M3 带笔记 PDF 导出通过；M4 缩放/平移与独立画笔设置通过；M5 EPUB 2/3 最小阅读流程通过；M5.1 真实 EPUB 图片与书名修复通过；M6 UI 刷新已构建、覆盖安装并真机截图确认。
+> 状态：M0 短时真机通过；M1 用户手测通过；M2 几何/手写/持久化/备份恢复通过；M3 带笔记 PDF 导出通过；M4 缩放/平移与独立画笔设置通过；M5 EPUB 2/3 最小阅读流程通过；M5.1 真实 EPUB 图片与书名修复通过；M6 UI 刷新已构建、覆盖安装并真机截图确认；M6.1 页面缩放边界与真实文件封面已真机复验。
 > 更新日期：2026-12-25。
 > 本文件描述实际完成项；设计基线见根 `README.md`。
 
@@ -11,6 +11,8 @@ M5 EPUB 阅读预览：导入并校验无 DRM EPUB、WebView + foliate-js 排版
 用户人工验收（2026-12-25 对话确认）：M-Pencil 在导入 PDF 上的书写/导出、真机双指缩放拖动通过；agent 的 ADB 自动化日志之外，这两项以用户手测为准。
 
 **M6 UI 刷新（`0.10.0+13`，2026-12-25）**：按 `emil-design-eng` 与 `apple-design` skill 做展示层优化——暖纸/墨色主题、书库书卡、阅读器工具组/底部页码条、画笔设置面板和 EPUB 顶部/底部栏。只改 `apps/reader/lib/src/` 与版本号；书库数据、笔迹、坐标、schema、导出与 EPUB runtime 均未变。
+
+**M6.1 缩放边界与真实封面（`0.11.0+14`，2026-12-25）**：最小缩放改为适应页面（100%），页面拖动被约束在视口内，缩回 100% 自动回中；PDF 渲染首页、EPUB 提取内嵌封面，并以内容哈希缓存在 `library/.cover-cache/`，无封面文件继续使用首字占位。详见下方 M6.1 节与 `docs/ui-refresh-report.md`。
 
 ## 重要架构偏离
 
@@ -37,6 +39,8 @@ M5 EPUB 阅读预览：导入并校验无 DRM EPUB、WebView + foliate-js 排版
 | `d563d93` | M5 EPUB 导入/阅读/CFI 状态/备份与 v4 schema；0.9.0+11 |
 | `20804e8` | M5.1 真实 EPUB 图片 manifest 补全、书名回退/自动修复；0.9.1+12 |
 | `2576a76` | 移除在 CI 中不稳定的标题修复 widget 测试（逻辑由 reader_epub/storage 测试与真机覆盖） |
+| `82c39ee` / `84b5cb3` / `09e280a` | M6 UI 刷新、文档与 CI 证据（0.10.0+13） |
+| `62d39e1` / `d6a7e45` | M6.1 缩放边界与真实文件封面（0.11.0+14） |
 
 ## M1 已完成（保留）
 
@@ -101,6 +105,17 @@ M5 EPUB 阅读预览：导入并校验无 DRM EPUB、WebView + foliate-js 排版
 - 实际检查：`dart run melos analyze` 全绿；`dart format --output=none --set-exit-if-changed apps/reader/lib apps/reader/test` 通过；`dart test packages/domain packages/ink` 37 项通过；`pnpm.cmd check` 通过；`dart run tool/generate_fixtures.dart --check` 通过；`flutter build apk --release --target-platform android-arm64` 成功；`adb install -r` 覆盖安装成功，设备显示 versionName `0.10.0` / versionCode `13`。真机截图确认了书库、G0 样本、29 页 PDF 阅读器、画笔设置、EPUB 阅读器/目录/显示设置。
 - CI：**run #43 全绿**（[51646885017](https://github.com/GGMU2006/PDF-and-ebook-readers/actions/runs/51646885017)，`workflow_dispatch`，head `84b5cb3`）——Contracts 与 Dart and Flutter 两个 job 均 success；`dart run melos test` 91 tests 通过（30+7+30+6+6+12）、analyze、format、fixture check 全过。本机 Flutter widget tests 仍因缺 Visual Studio C++ 工具链、`pdfium_dart` 原生资源构建失败而未运行。
 - 未执行/限制：本轮只改展示层，未重跑长时手写、导出、备份恢复和 EPUB 真机回归，不将这些旧证据重复计为 UI 刷新新增验证。
+
+## M6.1 缩放边界与真实封面（`0.11.0+14`）
+
+- 用户追加反馈：缩放页面时上下左右空白余量偏大，而且页面会被拖出可见范围；书库封面应保留文件自带封面。Markdown 报告见 [`docs/ui-refresh-report.md`](ui-refresh-report.md)。
+- 缩放（提交 `62d39e1`）：`PageCanvas` 最小缩放由 0.5 改为 1.0（适应页面）；`_constrainPan` 用视口与缩放后页面尺寸约束平移——某轴页面小于视口时该轴居中，页面大于视口时最多平移到页边贴齐视口边。按钮、滚轮、单指拖动、双指缩放与重置共用同一约束；从 125% 缩回 100% 自动回中。新增 widget 测试 `zoom keeps the page in view and recenters at fit`（100% 再缩小不变、125% 暴力拖动被夹紧、缩回 100% pan 归零）。
+- 封面（提交 `d6a7e45`）：`reader_epub` 新增 `extractEpubCoverFile/Bytes`，按 EPUB 3 `properties="cover-image"` → EPUB 2 `<meta name="cover">` → guide cover → cover 命名 manifest 项 → 第一条 spine 文档首图 → 首个栅格 manifest 图 → cover/封面文件名顺序查找；支持 `%20` href、XHTML/SVG 内嵌图和 manifest 缺图片项的真实书。PDF 由 `PdfrxDocumentHandle` 渲染第 1 页（256 px 宽）。`BookCoverStore` 以内容哈希惰性缓存到 `library/.cover-cache/<sha256>.cover`，无 DB schema 改动；文件无可用封面（如 `山中读书` EPUB 2/3 示例）回退首字占位。书库加载后后台补封面，失败不会影响打开书。
+- 版本 `0.11.0+14`；APK：`artifacts/PDF-Reader-0.11.0-zoom-covers-arm64.apk`，28,553,623 bytes，SHA-256 `669116505C2594FD6CBA610C3D4A2838DEB581F72774CD79841BFA641D2C31CB`。
+- 真机（MatePad Air / HarmonyOS 4.2，`adb install -r` 覆盖安装，versionName `0.11.0` / versionCode `14`，原 6 本书与阅读进度保留）：`对倒`、`西方马克思主义哲学的历史逻辑`、`历史哲学论纲`、`回到马克思` 显示真实文件封面；`山中读书` EPUB2/3 无封面示例回退占位。29 页 PDF 实测 100% → 125% → 大范围手指拖动（页边贴住视口，不再能拖出）→ 缩小回 100% 居中；100% 再点缩小仍为 100%。截图见 `artifacts/screens/after-21-library-covers.png`、`after-23-zoom-125.png`、`after-24-zoom-pan-clamped.png`、`after-25-zoom-back-100.png`、`after-26-zoom-min-100.png`。
+- 本机检查：`dart run melos analyze` 全绿；`dart format --output=none --set-exit-if-changed apps/reader/lib apps/reader/test packages/reader_epub/lib packages/reader_epub/test` 通过；`dart test packages/domain packages/ink` 37 tests 通过；`flutter test packages/reader_epub/test/epub_cover_test.dart packages/reader_epub/test/epub_inspect_test.dart` 11 tests 通过；`pnpm.cmd check`、fixture check 通过。本机 app 的 Flutter widget tests 仍因缺 VS C++ 工具链无法运行。
+- CI：**run #45 全绿**（[51648851467](https://github.com/GGMU2006/PDF-and-ebook-readers/actions/runs/51648851467)，head `d6a7e45`）——Contracts 与 Dart and Flutter 均 success；`dart run melos test` **97 tests** 通过（domain 30 + ink 7 + app 31 + reader_epub 11 + reader_pdf 6 + storage 12），包含新增 1 个缩放边界测试与 5 个 EPUB 封面测试。
+- 未执行/限制：没有在真机上做双指捏合边界的专项点验（双指逻辑走同一 `_constrainPan`，widget 测试在 CI 通过）；未重跑长时手写、导出、备份恢复或 EPUB 阅读整链；封面缓存不进备份（恢复后由原文件重新生成），数据库/协议版本未变。
 
 ## 证据
 

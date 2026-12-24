@@ -25,7 +25,8 @@
 | M1 APK | 0.2.0+3 / versionCode 3；27,050,995 bytes；SHA-256 `DAD3ED57917232F0F811765A9188C1716A0095CDCA38705482AAD5DE45381649`；含 libsqlite3/pdfium；无 INTERNET | 构建 + `aapt2`/`tar -tf` |
 | M5.1 EPUB 修复 APK | 0.9.1+12 / versionCode 12；28,422,043 bytes；SHA-256 `920657C1B82DBC53162D70D838E70D05B21F6EF5B582ADF4A836BFF8F5FCDDD2`；含 libsqlite3/pdfium、WebView 插件；无 INTERNET | 构建 + 真机真实书复验 |
 | M6 UI 刷新 APK | 0.10.0+13 / versionCode 13；28,553,623 bytes；SHA-256 `C7FD1B5ED4B7C2AAFE1AF43AC3ACB9D81D0C1E48D7B565DA2E483635E5EF2011`；`adb install -r` 覆盖安装成功，原书库与阅读状态保留 | 构建 + 真机安装 |
-| APK 身份 | `com.ggmu2006.pdfreader`，versionName 0.10.0 / code 13，minSdk 24，targetSdk 36，label “PDF Reader” | `aapt2 dump badging` / `dumpsys package` |
+| M6.1 缩放边界与真实封面 APK | 0.11.0+14 / versionCode 14；28,553,623 bytes；SHA-256 `669116505C2594FD6CBA610C3D4A2838DEB581F72774CD79841BFA641D2C31CB`；`adb install -r` 覆盖安装成功，原 6 本书与进度保留 | 构建 + 真机安装 |
+| APK 身份 | `com.ggmu2006.pdfreader`，versionName 0.11.0 / code 14，minSdk 24，targetSdk 36，label “PDF Reader” | `aapt2 dump badging` / `dumpsys package` |
 | APK 权限/资源 | 无 INTERNET 权限；`assets/flutter_assets/assets/fixtures/g0-basic.pdf`、`libpdfium.so`、`libpdfrx_pdfium_gate.so` 存在 | `aapt2 dump permissions`、`tar -tf` |
 
 ## 目标设备登记
@@ -168,6 +169,20 @@ M2 预览最初用 `pdfium_dart` FFI 抽取几何，但 0.3.0+4 在真机打开�
 | 自动检查 | 本机：`dart run melos analyze` 全绿；`dart format --set-exit-if-changed apps/reader/lib apps/reader/test` 通过；`dart test packages/domain packages/ink` 37 项通过；`pnpm.cmd check`、fixture check 通过。**CI run #43**（[51646885017](https://github.com/GGMU2006/PDF-and-ebook-readers/actions/runs/51646885017)，head `84b5cb3`）Contracts + Dart and Flutter 全部 success |
 | Flutter widget tests | **CI 通过**：run #43 的 `dart run melos test` 91 tests 通过（30+7+30+6+6+12）；本机未执行（缺 Visual Studio C++ 工具链，`pdfium_dart` 原生资源构建失败） |
 | 回归边界 | 本轮只做 UI 展示层优化；未重跑长时手写、导出、备份恢复、EPUB 真机完整回归，旧证据不重复计为本轮结果 |
+
+## M6.1 缩放边界与真实封面（0.11.0+14）
+
+| 项目 | 状态 |
+| --- | --- |
+| 安装与数据保留 | **真机通过**：`adb install -r` 覆盖 0.11.0+14；设备报告 versionName `0.11.0` / versionCode `14`，书库仍为 6 本且阅读状态保留 |
+| 真实封面（PDF） | **真机截图确认**：`历史哲学论纲` 与 `西方马克思主义哲学的历史逻辑` 首屏覆盖了首字占位，显示文件第一页缩略图；PDF 由 `PdfrxDocumentHandle` 渲染第 1 页 |
+| 真实封面（EPUB） | **真机截图确认**：`对倒`、`回到马克思` 显示内嵌封面（真实《回到马克思》封面来自其封面页图片）；`山中读书` EPUB2/3 示例无封面图，按预期回退首字占位 |
+| 封面缓存 | `BookCoverStore` 缓存到 `library/.cover-cache/<sha256>.cover`（内容哈希，不改 schema）；备份不包含该目录，恢复后可按原文件重建 |
+| 缩放最小值 | **真机截图确认**：100% 时继续点缩小仍为 `100%`；最小缩放 1.0 = fit page |
+| 缩放平移边界 | **真机截图确认**：29 页 PDF 100% → 125% → 向页外大范围拖动后页面边缘贴在视口边缘、页面仍在视野内 → 缩小回 100% 居中；100% 再缩小仍为 100% |
+| 自动检查（本机） | `dart run melos analyze` 全绿；format 通过；纯 Dart 37 tests 通过；`flutter test packages/reader_epub/test/epub_cover_test.dart packages/reader_epub/test/epub_inspect_test.dart` 11 tests 通过；contracts/fixtures 通过 |
+| CI | **run #45 全绿**（[51648851467](https://github.com/GGMU2006/PDF-and-ebook-readers/actions/runs/51648851467)，head `d6a7e45`）：Contracts + Dart and Flutter success；`dart run melos test` 97 tests 通过（30+7+31+11+6+12），包含新增的缩放边界与 EPUB 封面测试 |
+| 回归边界 | 本轮未改 PDF 坐标/笔迹 schema/导出/EPUB runtime；未重跑长时手写、导出、备份恢复或 EPUB 阅读整链；双指边界的专项真机点验未做（widget 逻辑测试通过） |
 
 ## M3 导出（带笔记 PDF，已真机）
 

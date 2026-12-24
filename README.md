@@ -18,6 +18,8 @@
 
 > **M6 UI 刷新状态（2026-12-25，`0.10.0+13`）**：按已安装的 `emil-design-eng` 与 `apple-design` skill 统一暖纸/墨色主题，重做书库书卡、PDF 阅读器工具组/底部页码条、画笔设置和 EPUB 顶部/底部栏。只改 `apps/reader/lib/src/` 展示层与版本号，未改协议、笔迹、坐标、导出或 EPUB runtime。29 页 PDF、G0 样本、EPUB 与画笔面板已真机截图确认；CI run #43 全绿（91 tests）。详见 [`docs/handoff.md`](docs/handoff.md)。
 
+> **M6.1 缩放边界与真实封面状态（2026-12-25，`0.11.0+14`）**：最小缩放改为适应页面（100%），平移被视口/页边约束，缩回 100% 自动回中；书库优先显示 PDF 首屏或 EPUB 内嵌封面，无封面才回退首字占位。CI run #45 全绿（97 tests），真机截图确认；完整报告见 [`docs/ui-refresh-report.md`](docs/ui-refresh-report.md)。
+
 ## 0. 本轮落地的工程约定
 
 - 工具链固定为 Flutter 3.50.1 / Dart 3.14.0 / JDK 21 / Android SDK 36 / Node 24.18.0 / pnpm 12.25.1；精确版本、路径与本机限制见 `docs/development.md`。

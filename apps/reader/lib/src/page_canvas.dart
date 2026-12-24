@@ -75,6 +75,8 @@ class _PageCanvasState extends State<PageCanvas> {
   Offset _panAtGestureStart = Offset.zero;
   Offset _focalAtGestureStart = Offset.zero;
   bool _lastPenOnly = true;
+  final Stopwatch _sinceOpen = Stopwatch();
+  bool _suppressGesture = false;
 
   int? _activePointer;
   PointerDeviceKind? _activeKind;
@@ -84,6 +86,7 @@ class _PageCanvasState extends State<PageCanvas> {
   void initState() {
     super.initState();
     _lastPenOnly = widget.controller.penOnly;
+    _sinceOpen.start();
     widget.controller.addListener(_onControllerChanged);
   }
 
@@ -115,6 +118,9 @@ class _PageCanvasState extends State<PageCanvas> {
       _readout.value = null;
       _zoom = 1;
       _pan = Offset.zero;
+      _sinceOpen
+        ..reset()
+        ..start();
     }
   }
 
@@ -297,12 +303,17 @@ class _PageCanvasState extends State<PageCanvas> {
   }
 
   void _onScaleStart(ScaleStartDetails details) {
+    // The tap that opens a document can still be delivered to the new
+    // route's gesture arena on some Android builds. Ignore that opening
+    // gesture so a normal open never changes zoom unexpectedly.
+    _suppressGesture = _sinceOpen.elapsedMilliseconds < 800;
     _zoomAtGestureStart = _zoom;
     _panAtGestureStart = _pan;
     _focalAtGestureStart = details.localFocalPoint;
   }
 
   void _onScaleUpdate(ScaleUpdateDetails details) {
+    if (_suppressGesture) return;
     final focal = details.localFocalPoint;
     // Single-finger gestures only pan. ScaleGestureRecognizer's `scale` is
     // not meaningful for a single pointer and can be < 1 for a plain tap;
@@ -322,7 +333,9 @@ class _PageCanvasState extends State<PageCanvas> {
     });
   }
 
-  void _onScaleEnd(ScaleEndDetails details) {}
+  void _onScaleEnd(ScaleEndDetails details) {
+    _suppressGesture = false;
+  }
 
   void _onPointerSignal(PointerSignalEvent event) {
     if (event is! PointerScrollEvent) return;

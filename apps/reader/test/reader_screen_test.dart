@@ -175,6 +175,9 @@ void main() {
 
     final canvas = find.byKey(PageCanvas.canvasKey);
     final center = tester.getCenter(canvas);
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 850)),
+    );
     final first = await tester.startGesture(
       center - const Offset(30, 0),
       pointer: 11,

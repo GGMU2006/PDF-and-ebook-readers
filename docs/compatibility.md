@@ -17,12 +17,12 @@
 | Flutter 测试（CI） | **通过**：domain 30 + ink 7 + app 19 + reader_pdf 3（0.1.0+1 阶段） | [run #3](https://github.com/GGMU2006/PDF-and-ebook-readers/actions/runs/46689288222) |
 | Flutter 测试（CI，0.1.1+2） | **通过**：domain 30 + ink 7 + app 21 + reader_pdf 3（新增遥测测试） | [run #6](https://github.com/GGMU2006/PDF-and-ebook-readers/actions/runs/46694770519) |
 | Flutter 测试（CI，M1 0.2.0+3） | **通过**：domain 30 + ink 7 + app 22 + reader_pdf 3 + storage 4 = 66 | [run #10](https://github.com/GGMU2006/PDF-and-ebook-readers/actions/runs/46706257422) |
-| Flutter 测试（CI，M3 0.6.0+8） | **通过**：domain 30 + ink 7 + app 24 + reader_pdf 6 + storage 8 = 75 | [run #30](https://github.com/GGMU2006/PDF-and-ebook-readers/actions/runs/47365718111) |
+| Flutter 测试（CI，M4 0.7.0+9） | **通过**：domain 30 + ink 7 + app 27 + reader_pdf 6 + storage 8 = 78（run 编号待确认） | 新增缩放按钮、双指捏合、画笔预设测试 |
 | 首轮真机 APK | 0.1.0+1 / versionCode 1；23,904,090 bytes；SHA-256 `AD813FCC25023C7ABA60F30EF1AA487CB90E5D9B829222DFB1FC3DB2D6FDD077` | 用户平板实测 |
 | 修复版 APK | 0.1.1+2 / versionCode 2；23,904,094 bytes；SHA-256 `0F2B5B1A48BD1D31527FE7DAF61ABC274877D6784DA0513239FD73EC7C013752` | `flutter build apk --release --target-platform android-arm64` |
 | M1 APK | 0.2.0+3 / versionCode 3；27,050,995 bytes；SHA-256 `DAD3ED57917232F0F811765A9188C1716A0095CDCA38705482AAD5DE45381649`；含 libsqlite3/pdfium；无 INTERNET | 构建 + `aapt2`/`tar -tf` |
-| M3 导出 APK | 0.6.0+8 / versionCode 8；27,475,073 bytes；SHA-256 `64B9377BCE47A9DAA49C62EBCB3DA2307D57913145A9FC32A5529BEB1FC36C6E`；含 libsqlite3/pdfium；无 INTERNET | 构建 + 真机安装 |
-| APK 身份 | `com.ggmu2006.pdfreader`，versionName 0.6.0 / code 8，minSdk 24，targetSdk 36，label “PDF Reader” | `aapt2 dump badging` |
+| M4 阅读体验 APK | 0.7.0+9 / versionCode 9；27,540,825 bytes；SHA-256 `78F971EE2163B5DBCF120EB1D1C318704F9A6ECF86A59BC25899D7E3F6B841A0`；含 libsqlite3/pdfium；无 INTERNET | 构建 + 真机安装 |
+| APK 身份 | `com.ggmu2006.pdfreader`，versionName 0.7.0 / code 9，minSdk 24，targetSdk 36，label “PDF Reader” | `aapt2 dump badging` |
 | APK 权限/资源 | 无 INTERNET 权限；`assets/flutter_assets/assets/fixtures/g0-basic.pdf`、`libpdfium.so`、`libpdfrx_pdfium_gate.so` 存在 | `aapt2 dump permissions`、`tar -tf` |
 
 ## 目标设备登记
@@ -35,7 +35,7 @@
 | 屏幕 | 逻辑 1244.44 × 817.78，DPR 2.25，刷新率约 120 Hz（物理约 2800 × 1840） |
 | 系统 WebView 版本 | Huawei WebView **114.0.5.302**（设置 → 应用和服务 → 应用管理 → Huawei WebView） |
 | 手写笔 | HUAWEI M-Pencil 3 |
-| 是否可安装 APK | 是；0.1.0+1、0.1.1+2、0.2.0+3、0.3.1+5、0.4.0+6、0.5.0+7、0.6.0+8 release 内测包均安装并运行 |
+| 是否可安装 APK | 是；0.1.0+1、0.1.1+2、0.2.0+3、0.3.1+5、0.4.0+6、0.5.0+7、0.6.0+8、0.7.0+9 release 内测包均安装并运行 |
 
 ## 首轮真机反馈（0.1.0+1，2026-12-02）
 
@@ -102,10 +102,26 @@ M2 预览最初用 `pdfium_dart` FFI 抽取几何，但 0.3.0+4 在真机打开�
 | 退出重开恢复阅读位置 | **真机通过**：第 8 页恢复 |
 | 469 页文档打开 | **真机通过**：打开第 20 页，无 crash |
 | 带笔记 PDF 导出 | **真机通过**：29 页、7 条手指笔迹导出 887,180 bytes；`pypdf` 读 29 页且第 8 页文字可提取；`pypdfium2` 渲染可见笔迹 |
+| 缩放按钮 / 适应页面 | **真机通过**：100% → 125% → 100%；首次打开保持 100% |
+| 125% 缩放后书写 | **真机通过**：手指书写、复位 100% 后笔迹位置对齐，强杀重开后保留 |
+| 画笔预设 | **真机通过**：菜单显示钢笔/细笔/铅笔/蓝笔/红笔；蓝笔笔迹可见，强杀重开后仍为蓝色 |
+| 双指捏合 / 拖动 | CI widget 测试通过；真机双指未执行 |
 | 原生显示尺寸 vs pdfrx 渲染尺寸检查 | 已启用；本次两本文档通过 |
-| 0.6.0+8 APK 安装 | **真机通过**（versionCode 8） |
+| 0.7.0+9 APK 安装 | **真机通过**（versionCode 9） |
 
-已知边界：UserUnit≠1 只存储并拒绝手写；单页视图无缩放/双页；恢复是合并语义、尚未做全量/回滚演练；导入 PDF 尚未用 M-Pencil 做压感验收；导出尚未覆盖 469 页大文档、高亮/压力宽度精修、进度/取消。
+已知边界：UserUnit≠1 只存储并拒绝手写；单页视图无连续滚动；恢复是合并语义、尚未做全量/回滚演练；导入 PDF 尚未用 M-Pencil 做压感验收；导出尚未覆盖 469 页大文档、高亮/压力宽度精修、进度/取消；`仅手写笔` 关闭时单指用于书写，捏合/拖动需用按钮。
+
+## M4 缩放与画笔（0.7.0+9）
+
+| 项目 | 状态 |
+| --- | --- |
+| 右上角放大/缩小/适应按钮与百分比 | **真机通过** |
+| 100% 首次打开不误缩放 | **真机通过**（修复打开点击被手势竞技场识别为缩放） |
+| 缩放后坐标映射/持久化 | **真机通过**：125% 下书写，复位 100% 后位置对齐，强杀重开保留 |
+| 多画笔预设 | **真机通过**：蓝笔颜色持久化；钢笔/细笔/铅笔/红笔菜单可选 |
+| 双指捏合 | CI widget 测试通过；真机未执行 |
+| 鼠标滚轮 | 未真机验证 |
+| 预设跨重启记忆 | 未实现（重启回默认钢笔） |
 
 ## M3 导出（带笔记 PDF，已真机）
 
@@ -142,13 +158,13 @@ M2 预览最初用 `pdfium_dart` FFI 抽取几何，但 0.3.0+4 在真机打开�
 7. 真机目前只有短时会话（首轮约 5.4 分钟；第二轮报告未记录独立时长）；G0-2 的 30 分钟长时掌触、断笔/拖尾与高速摄像延迟验收仍未做。
 8. WebView 版本已登记为 Huawei WebView 114.0.5.302；尚未做 EPUB/复杂 HTML/MathML/脚注的 WebView 兼容性实测，不能仅凭版本号判断 EPUB 支持范围。
 9. M1 已由用户手动测试并反馈“没问题”，但没有逐项日志/截图；重复导入去重、文件缺失、进程重启恢复等边界仍未单独记录。
-10. M2/M3 已真机验证，但只用**手指**验证导入 PDF 笔迹，尚未用 M-Pencil 做压感/长时验收；UserUnit≠1 只存储并拒绝手写；橡皮/清空/撤销/重做尚未逐项真机点验；备份恢复是合并语义，尚未做全量/回滚演练；导出只测 29 页，尚未测 469 页大文档、高亮/压力精修和进度/取消。0.3.0+4 的 PDFium FFI 版本会 native crash，已由 0.3.1+5 纯 Dart 解析修复；0.4.0+6 增加笔迹持久化；0.5.0+7 增加备份/删除/恢复；0.6.0+8 增加带笔记 PDF 导出。
+10. M2–M4 已真机验证，但只用**手指**验证导入 PDF 笔迹，尚未用 M-Pencil 做压感/长时验收；UserUnit≠1 只存储并拒绝手写；橡皮/清空/撤销/重做尚未逐项真机点验；备份恢复是合并语义，尚未做全量/回滚演练；导出只测 29 页，尚未测 469 页大文档、高亮/压力精修和进度/取消；双指捏合仅 CI widget 测试，真机双指未执行；画笔预设重启不记忆。0.3.0+4 的 PDFium FFI 版本会 native crash，已由 0.3.1+5 纯 Dart 解析修复；0.4.0+6 增加笔迹持久化；0.5.0+7 增加备份/删除/恢复；0.6.0+8 增加带笔记 PDF 导出；0.7.0+9 增加缩放/平移与画笔预设。
 
 ## 剩余真机操作
 
-0.1.1+2 的短时书写、自动 PDF 探测与报告拉取已完成；WebView 版本已登记；M1 已由用户手测通过；M2 0.5.0+7 已完成 29/469 页、手指笔迹、强杀恢复、备份→删除→恢复；M3 0.6.0+8 已完成 29 页带笔记导出。还需：
+0.1.1+2 的短时书写、自动 PDF 探测与报告拉取已完成；WebView 版本已登记；M1 已由用户手测通过；M2 0.5.0+7 已完成 29/469 页、手指笔迹、强杀恢复、备份→删除→恢复；M3 0.6.0+8 已完成 29 页带笔记导出；M4 0.7.0+9 已完成缩放按钮、125% 书写和蓝笔持久化。还需：
 
-1. 用 M-Pencil 在导入 PDF 上书写，检查压感、延迟、掌触误画/误翻页；再点验橡皮/清空/撤销/重做的落库，补 30 分钟长时记录。
+1. 用 M-Pencil 在导入 PDF 上书写，检查压感、延迟、掌触误画/误翻页；真机双指捏合/拖动；再点验橡皮/清空/撤销/重做的落库，补 30 分钟长时记录。
 2. 导出 469 页大文档，检查耗时/体积/进度与取消；精修高亮透明度和压力宽度；补“清空书库→全量恢复”和回滚演练。
 3. EPUB 阶段用实际样本验证 Huawei WebView 114.0.5.302 的排版/脚注/MathML 支持；本轮 PDF/手写不依赖 WebView。
 4. 暂停条件：出现无法取消的掌触墨迹、已保存笔迹丢失、坐标明显错位或 PDF 页尺寸/旋转不匹配时，停止扩展功能，先修 G0-2/G0-3。

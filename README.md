@@ -14,7 +14,7 @@
 
 快速阅读：产品范围看第 1–2 节；技术实现看第 3–10 节；Git 与更新看第 11 节；开发启动、验收和交接看第 12–14 节。
 
-> **M3 导出预览状态（2026-12-04，`0.6.0+8`）**：M0 手写/坐标验证通过；M1 书库/导入/SQLite/阅读位置通过；M2 导入 PDF 几何/手写/笔迹持久化/备份删除恢复通过。M3 已实现**带笔记 PDF 导出**：在 pdfrx worker isolate 内用 PDFium 将持久化笔迹扁平化进原 PDF，保留原文字；阅读器内提供导出按钮，系统保存/分享。真机 29 页文档导出 887,180 bytes，外部 `pypdf` 读取 29 页且第 8 页文字仍可提取，`pypdfium2` 渲染可见笔迹；CI run #30 通过（75 tests）。**尚未完成**：M-Pencil 在导入 PDF 上的长时压感验收、导出进度/取消与大批量文档测试、高亮/压力宽度的视觉精修、EPUB/WebView、Windows 客户端和浏览器插件。详见 [`docs/handoff.md`](docs/handoff.md) 和 [`docs/compatibility.md`](docs/compatibility.md)。
+> **M4 阅读体验预览状态（2026-12-25，`0.7.0+9`）**：M0–M2 的 PDF 手写、几何、持久化、备份恢复已通过；M3 带笔记 PDF 导出已真机通过。M4 增加**页面放大/缩小/平移**（右上角 ±/适应按钮、双指捏合、放大后单指拖动、鼠标滚轮）和**画笔预设**（钢笔/细笔/铅笔/蓝笔/红笔）。真机已验证 125% 下书写后复位到 100% 笔迹仍对齐、蓝笔笔迹强杀重开保留、首次打开不误触发缩放；CI 78 tests。**尚未完成**：M-Pencil 长时压感验收、导入 PDF 上的橡皮/清空/撤销逐项真机点验、469 页大文档导出、EPUB/WebView、Windows 客户端和浏览器插件。详见 [`docs/handoff.md`](docs/handoff.md) 和 [`docs/compatibility.md`](docs/compatibility.md)。
 
 ## 0. 本轮落地的工程约定
 

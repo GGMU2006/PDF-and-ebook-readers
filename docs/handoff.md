@@ -1,6 +1,6 @@
 # Handoff
 
-> 状态：M0 短时真机通过；M1 用户手测通过；M2 几何/手写/持久化/备份恢复通过；M3 带笔记 PDF 导出通过；M4 缩放/平移与独立画笔设置通过；M5 EPUB 2/3 最小阅读流程通过；M5.1 真实 EPUB 图片与书名修复通过。
+> 状态：M0 短时真机通过；M1 用户手测通过；M2 几何/手写/持久化/备份恢复通过；M3 带笔记 PDF 导出通过；M4 缩放/平移与独立画笔设置通过；M5 EPUB 2/3 最小阅读流程通过；M5.1 真实 EPUB 图片与书名修复通过；M6 UI 刷新已构建、覆盖安装并真机截图确认。
 > 更新日期：2026-12-25。
 > 本文件描述实际完成项；设计基线见根 `README.md`。
 
@@ -9,6 +9,8 @@
 M5 EPUB 阅读预览：导入并校验无 DRM EPUB、WebView + foliate-js 排版、目录、上下页、字号/主题；阅读位置用 CFI 保存并在重开后恢复；备份恢复包含 EPUB。已真机验证 EPUB 2 与 EPUB 3 示例书。版本 `0.9.1+12`（M5.1 修复真实书的图片 manifest 缺失与无标题书名回退/自动修复）。
 
 用户人工验收（2026-12-25 对话确认）：M-Pencil 在导入 PDF 上的书写/导出、真机双指缩放拖动通过；agent 的 ADB 自动化日志之外，这两项以用户手测为准。
+
+**M6 UI 刷新（`0.10.0+13`，2026-12-25）**：按 `emil-design-eng` 与 `apple-design` skill 做展示层优化——暖纸/墨色主题、书库书卡、阅读器工具组/底部页码条、画笔设置面板和 EPUB 顶部/底部栏。只改 `apps/reader/lib/src/` 与版本号；书库数据、笔迹、坐标、schema、导出与 EPUB runtime 均未变。
 
 ## 重要架构偏离
 
@@ -85,6 +87,19 @@ M5 EPUB 阅读预览：导入并校验无 DRM EPUB、WebView + foliate-js 排版
 - 书名：`inspectEpubFile/Bytes` 回退顺序为 OPF `dc:title` → NCX `docTitle`（清理 `_流式`/`(copy)` 等后缀）→ 清理后的文件名（去除 z-library 噪声）→ `未命名 EPUB`。样式 `回到马克思_流式(copy)` 清理为 `回到马克思`。
 - 旧记录自动修复：`LibraryScreen` 加载/刷新时对 `未命名 EPUB` 的 EPUB 记录调用 inspector，再通过 `updateDocumentTitle` 写回书名；用户无需重导。真机打开后“未命名 EPUB”变为“回到马克思”。
 - 版本 `0.9.1+12`；APK：`artifacts/PDF-Reader-0.9.1-epub-fix-arm64.apk`，28,422,043 bytes，SHA-256 `920657C1B82DBC53162D70D838E70D05B21F6EF5B582ADF4A836BFF8F5FCDDD2`。
+
+## M6 UI 刷新（`0.10.0+13`）
+
+- 代码提交：`82c39ee`（`feat(reader): refresh paper-and-ink UI`）。
+- 新增 `app_theme.dart`：暖纸/墨色 ColorScheme、字体层级，以及 AppBar、Card、按钮、BottomSheet、Slider、Tooltip、SnackBar 等组件主题；`AppMotion` 统一 120–220 ms 的 ease-out 过渡并在系统要求减少动态效果时取消自定义缩放/动画时长。
+- 新增 `pressable_surface.dart`：书库书卡和样本卡按下时以 120 ms 做 0.985 轻缩放，同时保留即时 ink 高亮；书卡增加进度条、格式标签、由书名首字生成的布面书封（`ExcludeSemantics` 装饰）。
+- 书库：AppBar 精简为诊断与书库菜单；顶部并排「导入 PDF」/「导入 EPUB」主次按钮替代重复的 AppBar 导入图标与 FAB；书架改为 1/2/3 列响应式卡片；空状态、计数徽标和本地数据说明统一为新主题；进度条不再向无障碍标签注入数字前缀。
+- PDF 阅读器 / G0 样本：工具组改为带文字的「手写笔 / 荧光笔 / 橡皮擦」分段选择；画笔按钮显示当前颜色与粗细；撤销/重做/清空保留 tooltip；底部页码栏加阅读进度条、页码胶囊与页尺寸；移除常驻的重复页面信息条，指针读数只在落笔/擦除进行中出现；AppBar 增加「PDF · 29 页」副标题与带文字的「导出」按钮。
+- 画笔设置：新增实时笔触预览；画笔种类改为自定义选择块；粗细值胶囊强调；色板改为 48 dp 并保留选中环；底部「完成」改为 FilledButton；修复了首版预览时底部面板被 `Center` 撑满全屏的问题（`heightFactor: 1` + 底部 SafeArea）。
+- EPUB：AppBar 增加「EPUB · 可重排版」副标题，目录/显示设置改为带文字标签按钮；目录面板新增数量徽标与末尾箭头；显示设置统一标题、数值胶囊和主题选项；底部栏加阅读进度条并统一暖纸主题。
+- 版本 `0.10.0+13`；APK：`artifacts/PDF-Reader-0.10.0-ui-polish-arm64.apk`，28,553,623 bytes，SHA-256 `C7FD1B5ED4B7C2AAFE1AF43AC3ACB9D81D0C1E48D7B565DA2E483635E5EF2011`。
+- 实际检查：`dart run melos analyze` 全绿；`dart format --output=none --set-exit-if-changed apps/reader/lib apps/reader/test` 通过；`dart test packages/domain packages/ink` 37 项通过；`pnpm.cmd check` 通过；`dart run tool/generate_fixtures.dart --check` 通过；`flutter build apk --release --target-platform android-arm64` 成功；`adb install -r` 覆盖安装成功，设备显示 versionName `0.10.0` / versionCode `13`。真机截图确认了书库、G0 样本、29 页 PDF 阅读器、画笔设置、EPUB 阅读器/目录/显示设置。
+- 未执行/限制：Flutter widget tests 本机因缺 Visual Studio C++ 工具链、`pdfium_dart` 原生资源构建失败而未运行（待 CI）；本轮只改展示层，未重跑长时手写、导出、备份恢复和 EPUB 真机回归，不将这些旧证据重复计为 UI 刷新新增验证。
 
 ## 证据
 

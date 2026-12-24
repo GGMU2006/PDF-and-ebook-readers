@@ -24,7 +24,8 @@
 | 修复版 APK | 0.1.1+2 / versionCode 2；23,904,094 bytes；SHA-256 `0F2B5B1A48BD1D31527FE7DAF61ABC274877D6784DA0513239FD73EC7C013752` | `flutter build apk --release --target-platform android-arm64` |
 | M1 APK | 0.2.0+3 / versionCode 3；27,050,995 bytes；SHA-256 `DAD3ED57917232F0F811765A9188C1716A0095CDCA38705482AAD5DE45381649`；含 libsqlite3/pdfium；无 INTERNET | 构建 + `aapt2`/`tar -tf` |
 | M5.1 EPUB 修复 APK | 0.9.1+12 / versionCode 12；28,422,043 bytes；SHA-256 `920657C1B82DBC53162D70D838E70D05B21F6EF5B582ADF4A836BFF8F5FCDDD2`；含 libsqlite3/pdfium、WebView 插件；无 INTERNET | 构建 + 真机真实书复验 |
-| APK 身份 | `com.ggmu2006.pdfreader`，versionName 0.9.1 / code 12，minSdk 24，targetSdk 36，label “PDF Reader” | `aapt2 dump badging` |
+| M6 UI 刷新 APK | 0.10.0+13 / versionCode 13；28,553,623 bytes；SHA-256 `C7FD1B5ED4B7C2AAFE1AF43AC3ACB9D81D0C1E48D7B565DA2E483635E5EF2011`；`adb install -r` 覆盖安装成功，原书库与阅读状态保留 | 构建 + 真机安装 |
+| APK 身份 | `com.ggmu2006.pdfreader`，versionName 0.10.0 / code 13，minSdk 24，targetSdk 36，label “PDF Reader” | `aapt2 dump badging` / `dumpsys package` |
 | APK 权限/资源 | 无 INTERNET 权限；`assets/flutter_assets/assets/fixtures/g0-basic.pdf`、`libpdfium.so`、`libpdfrx_pdfium_gate.so` 存在 | `aapt2 dump permissions`、`tar -tf` |
 
 ## 目标设备登记
@@ -152,6 +153,21 @@ M2 预览最初用 `pdfium_dart` FFI 抽取几何，但 0.3.0+4 在真机打开�
 | WebView 114 兼容 | `Object.groupBy`/`Map.groupBy` 已补 polyfill；CSP 限制书籍脚本 |
 | 图片 | **真机通过**（0.9.1+12，真实书马克思像/故居照片）；脚注/复杂排版/固定版式/大文件未验证 |
 | EPUB 选文/高亮/文字批注/手写卡片/搜索 | 未实现（下一步） |
+
+## M6 UI 刷新（0.10.0+13）
+
+仅改 `apps/reader/lib/src/` 展示层与版本号；不改 PDF 坐标、笔迹 schema、存储迁移、导出或 EPUB runtime。
+
+| 项目 | 状态 |
+| --- | --- |
+| 安装与数据保留 | **真机通过**：`adb install -r` 覆盖 0.10.0+13；设备报告 versionName `0.10.0` / versionCode `13`，原书库 6 本与阅读状态仍显示 |
+| 书库 | **真机截图确认**：暖纸主题、两列书卡、初始字封面、进度条、顶部并排导入按钮；UI dump 不再有进度条数字前缀 |
+| PDF 阅读器 | **真机截图确认**：G0 样本与 29 页《历史哲学论纲》分别打开，带文字工具组、画笔色点/粗细、导出按钮、底部页码胶囊与进度条 |
+| 画笔设置 | **真机截图确认**：笔触预览、4 种笔型、粗细胶囊、8 色色板；修复底部面板全高问题后复验 |
+| EPUB | **真机截图确认**：`回到马克思` 的阅读页、目录面板（63 项）、显示设置面板；顶部有文字按钮与底部进度条 |
+| 自动检查 | `dart run melos analyze` 全绿；`dart format --set-exit-if-changed apps/reader/lib apps/reader/test` 通过；`dart test packages/domain packages/ink` 37 项通过；`pnpm.cmd check`、fixture check 通过 |
+| Flutter widget tests | **本机未执行**：缺少 Visual Studio C++ 工具链，`pdfium_dart` 原生资源构建失败；需 CI |
+| 回归边界 | 本轮只做 UI 展示层优化；未重跑长时手写、导出、备份恢复、EPUB 真机完整回归，旧证据不重复计为本轮结果 |
 
 ## M3 导出（带笔记 PDF，已真机）
 

@@ -157,6 +157,83 @@ void main() {
     expect(find.text('100%'), findsOneWidget);
   });
 
+  testWidgets('zoom keeps the page in view and recenters at fit', (
+    tester,
+  ) async {
+    final manifest = _loadManifest();
+    final handle = _FakeHandle(manifest);
+    final document = sampleDocumentFrom(handle, manifest);
+    final telemetry = TelemetryRecorder();
+    addTearDown(telemetry.dispose);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: ReaderScreen(
+          loadDocument: () async => document,
+          telemetry: telemetry,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    dynamic pagePainter() =>
+        tester
+                .widget<CustomPaint>(
+                  find.byKey(const ValueKey<String>('page-paint')),
+                )
+                .painter
+            as dynamic;
+
+    // Fit is the minimum zoom: extra blank margins never accumulate.
+    await tester.tap(find.byKey(const ValueKey<String>('zoom-out')));
+    await tester.pumpAndSettle();
+    expect(find.text('100%'), findsOneWidget);
+    expect(pagePainter().zoom, 1);
+
+    await tester.tap(find.byKey(const ValueKey<String>('zoom-in')));
+    await tester.pumpAndSettle();
+    expect(pagePainter().zoom, closeTo(1.25, 0.0001));
+
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 850)),
+    );
+    final canvas = find.byKey(PageCanvas.canvasKey);
+    final viewport = tester.getSize(canvas);
+    final fit = PageFit.contain(
+      viewport: viewport,
+      pageSize: const ui.Size(595, 842),
+      padding: 12,
+    );
+    final maxPanX = ((fit.renderedSize.width * 1.25 - viewport.width) / 2)
+        .clamp(0.0, double.infinity)
+        .toDouble();
+    final maxPanY = ((fit.renderedSize.height * 1.25 - viewport.height) / 2)
+        .clamp(0.0, double.infinity)
+        .toDouble();
+
+    // A huge one-finger drag stops at the page edge instead of escaping
+    // the viewport.
+    final gesture = await tester.startGesture(
+      tester.getCenter(canvas),
+      kind: PointerDeviceKind.touch,
+    );
+    await tester.pump();
+    await gesture.moveBy(const Offset(3000, 3000));
+    await tester.pump();
+    await gesture.up();
+    await tester.pumpAndSettle();
+    final panned = pagePainter().pan as Offset;
+    expect(panned.dx, closeTo(maxPanX, 0.01));
+    expect(panned.dy, closeTo(maxPanY, 0.01));
+
+    // Zooming back to fit recenters the page instead of leaving it off
+    // screen.
+    await tester.tap(find.byKey(const ValueKey<String>('zoom-out')));
+    await tester.pumpAndSettle();
+    expect(find.text('100%'), findsOneWidget);
+    expect(pagePainter().pan as Offset, Offset.zero);
+  });
+
   testWidgets('pinch gesture zooms with two touch pointers', (tester) async {
     final manifest = _loadManifest();
     final handle = _FakeHandle(manifest);

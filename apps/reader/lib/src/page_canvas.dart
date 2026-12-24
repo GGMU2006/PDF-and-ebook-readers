@@ -69,9 +69,12 @@ class _PageCanvasState extends State<PageCanvas> {
   bool _loading = false;
   String? _imageError;
   PageFit? _fit;
+  Size _viewport = Size.zero;
   Offset _viewportCenter = Offset.zero;
   double _zoom = 1;
   Offset _pan = Offset.zero;
+  static const double _minZoom = 1;
+  static const double _maxZoom = 5;
   double _zoomAtGestureStart = 1;
   Offset _panAtGestureStart = Offset.zero;
   Offset _focalAtGestureStart = Offset.zero;
@@ -149,7 +152,10 @@ class _PageCanvasState extends State<PageCanvas> {
           return const Center(child: Text('视口过小'));
         }
         _fit = fit;
+        _viewport = viewport;
         _viewportCenter = Offset(viewport.width / 2, viewport.height / 2);
+        _zoom = _zoom.clamp(_minZoom, _maxZoom).toDouble();
+        _pan = _constrainPan(_pan, fit, viewport, _zoom);
         _maybeRequestImage(fit, context);
 
         final canvas = Listener(
@@ -164,6 +170,7 @@ class _PageCanvasState extends State<PageCanvas> {
             fit: StackFit.expand,
             children: <Widget>[
               CustomPaint(
+                key: const ValueKey<String>('page-paint'),
                 painter: _PagePainter(
                   image: _image,
                   fit: fit,
@@ -236,11 +243,11 @@ class _PageCanvasState extends State<PageCanvas> {
                 zoom: _zoom,
                 onZoomIn: () => _zoomAround(
                   _viewportCenter,
-                  (_zoom * 1.25).clamp(0.5, 5.0).toDouble(),
+                  (_zoom * 1.25).clamp(_minZoom, _maxZoom).toDouble(),
                 ),
                 onZoomOut: () => _zoomAround(
                   _viewportCenter,
-                  (_zoom / 1.25).clamp(0.5, 5.0).toDouble(),
+                  (_zoom / 1.25).clamp(_minZoom, _maxZoom).toDouble(),
                 ),
                 onReset: () => _zoomAround(_viewportCenter, 1),
               ),
@@ -316,7 +323,7 @@ class _PageCanvasState extends State<PageCanvas> {
     // only apply scale once a real pinch has at least two pointers.
     final gestureScale = details.pointerCount >= 2 ? details.scale : 1.0;
     final newZoom = (_zoomAtGestureStart * gestureScale)
-        .clamp(0.5, 5.0)
+        .clamp(_minZoom, _maxZoom)
         .toDouble();
     final baseAtStart =
         _viewportCenter +
@@ -324,8 +331,12 @@ class _PageCanvasState extends State<PageCanvas> {
             _zoomAtGestureStart;
     setState(() {
       _zoom = newZoom;
-      _pan =
+      final nextPan =
           focal - _viewportCenter - (baseAtStart - _viewportCenter) * newZoom;
+      final fit = _fit;
+      _pan = fit == null
+          ? nextPan
+          : _constrainPan(nextPan, fit, _viewport, newZoom);
     });
   }
 
@@ -338,7 +349,7 @@ class _PageCanvasState extends State<PageCanvas> {
     final factor = event.scrollDelta.dy < 0 ? 1.12 : 1 / 1.12;
     _zoomAround(
       event.localPosition,
-      (_zoom * factor).clamp(0.5, 5.0).toDouble(),
+      (_zoom * factor).clamp(_minZoom, _maxZoom).toDouble(),
     );
   }
 
@@ -353,11 +364,35 @@ class _PageCanvasState extends State<PageCanvas> {
     return fit != null && fit.containsViewPoint(_viewToBase(viewPoint));
   }
 
+  /// Keep the visible page in the viewport.
+  ///
+  /// When the zoomed page is smaller than the viewport on an axis it is
+  /// centered on that axis. Once it fills the viewport, panning stops with
+  /// the page edge at the viewport edge — the same bounded feel as a notes
+  /// app, instead of allowing the page to be dragged off screen. This also
+  /// means zooming back out naturally returns the page to the center.
+  Offset _constrainPan(Offset pan, PageFit fit, Size viewport, double zoom) {
+    final pageWidth = fit.renderedSize.width * zoom;
+    final pageHeight = fit.renderedSize.height * zoom;
+    final maxX = math.max(0.0, (pageWidth - viewport.width) / 2);
+    final maxY = math.max(0.0, (pageHeight - viewport.height) / 2);
+    return Offset(
+      pan.dx.clamp(-maxX, maxX).toDouble(),
+      pan.dy.clamp(-maxY, maxY).toDouble(),
+    );
+  }
+
   void _zoomAround(Offset focalPoint, double newZoom) {
+    final zoom = newZoom.clamp(_minZoom, _maxZoom).toDouble();
     final base = _viewToBase(focalPoint);
+    final nextPan =
+        focalPoint - _viewportCenter - (base - _viewportCenter) * zoom;
+    final fit = _fit;
     setState(() {
-      _zoom = newZoom;
-      _pan = focalPoint - _viewportCenter - (base - _viewportCenter) * newZoom;
+      _zoom = zoom;
+      _pan = fit == null
+          ? nextPan
+          : _constrainPan(nextPan, fit, _viewport, zoom);
     });
   }
 

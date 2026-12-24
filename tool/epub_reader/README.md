@@ -1,0 +1,27 @@
+# EPUB runtime build notes
+
+The reader uses modules copied from
+[johnfactotum/foliate-js](https://github.com/johnfactotum/foliate-js) at commit
+`78914ae` (license: MIT, see `vendor/LICENSE`).
+
+Copied modules: `view.js`, `epub.js`, `epubcfi.js`, `overlayer.js`,
+`paginator.js`, `progress.js`, `text-walker.js`, `fixed-layout.js` and
+`vendor/zip.js`. `main.js` adds the small app bridge (CSP-safe local loading,
+TOC/relocate messages, font/theme settings, byte transfer, WebView 114
+polyfills for `Object.groupBy` and `Map.groupBy`).
+
+Build the committed bundle with esbuild:
+
+```powershell
+esbuild tool/epub_reader/main.js --bundle --format=iife --target=es2020 --minify `
+  --outfile=packages/reader_epub/assets/epub_reader/reader_bundle.js `
+  --external:./comic-book.js --external:./fb2.js --external:./pdf.js `
+  --external:./mobi.js --external:./vendor/fflate.js --external:./search.js `
+  --external:./tts.js
+```
+
+Only the EPUB path is bundled; other format branches remain dynamic imports and
+are not used by `reader_epub`. The HTML uses
+`packages/reader_epub/assets/epub_reader/index.html` and a restrictive CSP
+(`script-src 'self'`, `frame-src blob: data:`), and the app adds no INTERNET
+permission.

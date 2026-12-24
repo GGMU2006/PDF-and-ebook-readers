@@ -1,12 +1,14 @@
 # Handoff
 
-> 状态：M0 短时真机通过；M1 用户手测通过；M2 几何/手写/持久化/备份恢复通过；M3 带笔记 PDF 导出通过；M4 缩放/平移与独立画笔设置已实现、CI 通过并真机验证。
+> 状态：M0 短时真机通过；M1 用户手测通过；M2 几何/手写/持久化/备份恢复通过；M3 带笔记 PDF 导出通过；M4 缩放/平移与独立画笔设置通过；M5 EPUB 2/3 最小阅读流程已实现、CI 通过并真机验证。
 > 更新日期：2026-12-25。
 > 本文件描述实际完成项；设计基线见根 `README.md`。
 
 ## 当前阶段
 
-M4 阅读体验：页面缩放/平移（右上角 ±/适应、双指捏合、单指拖动、滚轮）与独立画笔设置（画笔种类/粗细/颜色分开，4 种笔型，8 色色板；高亮笔可调粗细/颜色）。笔迹仍只存 PDF 用户坐标。版本 `0.8.0+10`。
+M5 EPUB 阅读预览：导入并校验无 DRM EPUB、WebView + foliate-js 排版、目录、上下页、字号/主题；阅读位置用 CFI 保存并在重开后恢复；备份恢复包含 EPUB。已真机验证 EPUB 2 与 EPUB 3 示例书。版本 `0.9.0+11`。
+
+用户人工验收（2026-12-25 对话确认）：M-Pencil 在导入 PDF 上的书写/导出、真机双指缩放拖动通过；agent 的 ADB 自动化日志之外，这两项以用户手测为准。
 
 ## 重要架构偏离
 
@@ -30,6 +32,7 @@ M4 阅读体验：页面缩放/平移（右上角 ±/适应、双指捏合、单
 | `e577ed7` | 缩放/画笔/ADR-0008/兼容性文档与 M4 证据 |
 | `4dc9556` | 画笔设置拆分为种类/粗细/颜色；0.8.0+10 |
 | `c304434` | M4 CI 证据链接（run #33） |
+| `d563d93` | M5 EPUB 导入/阅读/CFI 状态/备份与 v4 schema；0.9.0+11 |
 
 ## M1 已完成（保留）
 
@@ -63,19 +66,35 @@ M4 阅读体验：页面缩放/平移（右上角 ±/适应、双指捏合、单
 - 画笔设置复用现有 `Brush` 合同（color/width/opacity），不新增协议字段、无需迁移；笔型只改变透明度权重，默认颜色/粗细/笔型仍不跨重启记忆。
 - 版本 `0.8.0+10`；APK：`artifacts/PDF-Reader-0.8.0-brush-settings-arm64.apk`，27,737,517 bytes，SHA-256 `050E30BFA50DB5B4CBCCCDF5042C17F0E78A8CFE0E32BE7751EAD40BD756DCB6`。
 
+## M5 EPUB 阅读预览已完成
+
+- 新包 `packages/reader_epub`：`inspectEpubFile/inspectEpubBytes` 校验 ZIP/mimetype/container/OPF，拒绝加密/DRM EPUB；提取标题、作者、语言、spine 数量与固定版式标记。`EpubReaderView` 使用 `webview_flutter` 加载受限本地页面。
+- 运行时：`tool/epub_reader` 保存 foliate-js 上游 `78914ae`（MIT）所需模块与 `main.js`；用 esbuild 打成 `packages/reader_epub/assets/epub_reader/reader_bundle.js`。页面 CSP 仅允许自有脚本/样式与 blob/data 资源，书籍脚本被阻断；未添加 INTERNET 权限。
+- 书籍字节通过 `FlutterBridge` 分块 base64 传入 JS，未走网络。Huawei WebView 114.0.5.302 缺少 `Object.groupBy`/`Map.groupBy`，`main.js` 已补 polyfill。
+- 阅读界面：目录、上一页/下一页、进度；显示设置含 80–160% 字号、浅色/羊皮纸/深色主题；阅读状态写入 `epub_reading_states`（CFI、fraction、fontScale、theme）。重开恢复到 CFI 位置并恢复字号/主题。
+- 存储 schema v4：新增 `epub_reading_states`，v1→v4 迁移；导入 EPUB 用 `.epub` 内容寻址副本，重复导入去重；删除级联清理。备份 ZIP 包含 `.epub` 文件与 EPUB 状态；旧 schema v3 备份可恢复（跳过新表）。
+- 书库 `LibraryEntry.isEpub`、导入 EPUB 按钮、EPUB 行显示“已读百分比”。
+- 版本 `0.9.0+11`；APK：`artifacts/PDF-Reader-0.9.0-epub-arm64.apk`，28,355,947 bytes，SHA-256 `21D1479D1928CC6E87F920A5301C872D1D791141931B40AFB73FC833F6614EC8`。
+
 ## 证据
 
 | 检查 | 命令 | 结果 |
 | --- | --- | --- |
-| 全 workspace 分析 | `dart run melos analyze` | 5 包零问题（--fatal-infos --fatal-warnings） |
+| 全 workspace 分析 | `dart run melos analyze` | 6 包零问题（--fatal-infos --fatal-warnings） |
 | M3 CI | `dart run melos test` | **通过**：[run #30](https://github.com/GGMU2006/PDF-and-ebook-readers/actions/runs/47365718111)，75 tests（domain 30 + ink 7 + app 24 + reader_pdf 6 + storage 8） |
 | M4 真机缩放 | 29 页文档 + ADB 手指 | 右上角放大到 125% 后重置回 100%；125% 下书写并复位，笔迹位置对齐且强杀重开后仍在（20 条）；蓝笔预设绘制可见、强杀重开后保留；首次打开固定 100% |
 | M4 CI | `dart run melos test` | **通过**：[run #35](https://github.com/GGMU2006/PDF-and-ebook-readers/actions/runs/51626858932)，80 tests（domain 30 + ink 7 + app 29 + reader_pdf 6 + storage 8） |
 | M4.1 画笔设置真机 | 29 页文档 + ADB 手指 | 底部面板显示画笔种类/粗细/颜色（无额外参数）；选铅笔+蓝色+9.0 pt 后绘制可见（笔迹 46→47）；0.8.0+10 安装成功 |
+| M5 CI | `dart run melos test` | **通过**：[run #37](https://github.com/GGMU2006/PDF-and-ebook-readers/actions/runs/51632664615)，88 tests（domain 30 + ink 7 + app 30 + reader_epub 4 + reader_pdf 6 + storage 11） |
+| M5 真机 EPUB2 | HarmonyOS / Huawei WebView 114.0.5.302 | 导入“山中读书：EPUB 2 示例”；打开显示中文正文；下一页→第二章 68%；目录 3 项，跳第三章 100%；字号 120%、羊皮纸主题生效；返回后库显示 100%，重开恢复第三章/100%/120%/羊皮纸 |
+| M5 真机 EPUB3 | 同上 | 导入“山中读书：EPUB 3 示例”；打开章节；目录 3 项，跳第二章 68% |
+| M5 备份 | 真机 ZIP + 离线检查 | 43,976,749 bytes、manifest schemaVersion 4；ZIP 含 2 个 `.epub`、`epub_reading_states` 2 行（EPUB2 sepia 120%、EPUB3 light 100%） |
+| M5 备份→删除→恢复 | 真机 | 删除 EPUB3 后书库仅剩 EPUB2；恢复最新备份后 EPUB3 回来且库行显示“已读 68%” |
+| 用户人工验收 | 2026-12-25 对话 | M-Pencil 在导入 PDF 上书写/导出、真机双指缩放拖动：通过（用户确认，无 agent 日志） |
 | 导出真机 | 29 页 / 7 条手指笔迹 | 输出 887,180 bytes，`%PDF-1.7`；`pypdf` 读 29 页且第 8 页文字可提取；`pypdfium2` 渲染可见笔迹；无 crash |
 | 备份→删除→恢复 | 真机 + 备份库检查 | 备份 43,788,458 bytes（DB + 2 PDF + manifest）；删除 29 页文档后书库只剩 469 页；恢复后两本回来，第 8 页 1 条笔迹恢复 |
 | 几何/UserUnit | 纯 Dart 解析 fixture + 最小 `/UserUnit 2` PDF | 3 页 MediaBox/旋转/显示尺寸、UserUnit=2 通过 |
-| v1→v3 迁移 | 手工 v1 SQLite → schema v3 | 测试通过；真机 v2 库已升到 `user_version=3` |
+| v1→v4 迁移 | 手工 v1 SQLite → schema v4 | 测试通过；真机旧 v3 库升级到 `user_version=4`，新增 `epub_reading_states` |
 | APK | `flutter build apk --release --target-platform android-arm64` | 0.4.0+6 成功；含 `libpdfium.so`/`libsqlite3.so` |
 | M1 真机 | 用户手测 0.2.0+3 | “测试过，没问题”（无逐项日志） |
 | M0 真机 | 0.1.0+1 / 0.1.1+2 | 跟手、压感、无误触翻页、笔迹原位；3 页几何含 90° 一致 |
@@ -85,20 +104,22 @@ M4 阅读体验：页面缩放/平移（右上角 ±/适应、双指捏合、单
 ## 已知问题
 
 1. 导入 PDF 笔迹持久化已实现并做了“画一笔→强杀→重开”真机验证；但橡皮/清空/撤销/重做的逐项落库只做了单元/回调测试，尚未在真机上逐项点验。
-2. 导入 PDF 只用手指笔迹验证过；**尚未用 M-Pencil 在导入 PDF 上做压感/长时验收**。
+2. M-Pencil 在导入 PDF 上的书写/导出已由用户人工验收通过（2026-12-25 对话）；30 分钟长时/延迟记录仍未做。
 3. UserUnit≠1 只存储并拒绝手写；纯 Dart 解析器对异常 PDF/加密 PDF 的覆盖有限。
-4. 单页视图，无缩放、双页、连续滚动；469 页文档逐页几何校验/翻页体验仍需优化。
+4. PDF 单页视图已有放大/平移；双页、连续滚动、469 页文档逐页几何校验/翻页体验仍需优化。
 5. 导出目前只验证了 29 页文档；大文档/高亮/压力宽度的视觉精修、进度/取消和失败恢复尚未做。
-6. 缩放：真机验证了按钮与 125% 书写；双指捏合只在 CI widget 测试验证，尚未用真实双指在平板上验收。`仅手写笔` 关闭时单指用于书写，不支持捏合/拖动（仍可用按钮）。打开后 800ms 内的缩放手势会被忽略。
+6. 缩放：按钮、125% 书写与**用户真机双指验收已通过**；鼠标滚轮未真机验证。`仅手写笔` 关闭时单指用于书写，不支持捏合/拖动（仍可用按钮）。打开后 800ms 内的缩放手势会被忽略。
 7. 画笔设置只在运行时生效（笔型/颜色/粗细重启回默认钢笔 1.8pt 黑）；笔型只以透明度权重区分，无真正笔触纹理或压感曲线；高亮笔可调粗细/颜色但仍是同一种高亮语义。
-8. schemaVersion=3 的备份/恢复已真机验证；恢复是**合并**语义（保留当前文档），不是整库替换，尚未做“备份→清空→全量恢复”或迁移失败回滚演练。
-9. M0 的 30 分钟长时手写/延迟验收仍未做；本机 Windows 缺 VS C++ 工具链，Flutter 测试在 CI 运行；无 EPUB、AI、Windows 客户端和浏览器插件。
+8. schemaVersion=4 的 EPUB 备份已真机检查、旧 schema v3 备份兼容由 storage 测试覆盖；恢复仍是**合并**语义，尚未做“备份→清空→全量恢复”或迁移失败回滚演练。
+9. M0 的 30 分钟长时手写/延迟记录仍未做；本机 Windows 缺 VS C++ 工具链，Flutter 测试在 CI 运行；无 AI、Windows 客户端和浏览器插件。
+10. EPUB 只完成只读最小闭环：未做选文/高亮/文字批注/手写卡片、搜索、书签、封面列表；测试书为自制 EPUB 2/3，图片、脚注、复杂排版、固定版式、大文件未验证；“书籍内脚本被 CSP 阻断”按 foliate-js 建议实现，未用恶意样本验证。
+11. EPUB 阅读状态每次 relocate 保存（未节流）；WebView 的正文选择/链接跳转/缩放实际体验和 469 页 PDF 导出仍需后续测试。
 
 ## 下一项最小任务
 
-1. 让 M-Pencil 在导入 PDF 上做一轮压感/长时测试；在真机用双指捏合与单指拖动，并导出带多色笔迹的文档检查外部阅读器。
+1. EPUB 下一步：选文/高亮/文字批注、搜索、脚注与图片样本、固定版式与更大书籍；补真实例子的复杂排版。
 2. 补导出进度/取消、大文档（469 页）与失败恢复；再补“清空书库→全量恢复”和迁移回滚。
-3. 优化大文档：按页懒校验/懒抽取，避免一次遍历数百页。
+3. 长时 M-Pencil 记录、橡皮/清空/撤销逐项真机点验；优化大文档按页懒校验/懒抽取。
 
 ## 运行方式
 

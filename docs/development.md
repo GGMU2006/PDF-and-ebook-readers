@@ -25,12 +25,14 @@ F:\Projects\PDF Reader\PDF-and-ebook-readers
 | pnpm | 12.25.1 | 用户 npm 前缀（`C:\Users\<user>\AppData\Roaming\npm`） |
 | Git | 2.55.0.windows.3 | 系统安装 |
 | pdfrx | 3.2.0 | `packages/reader_pdf` |
-| Drift / drift_flutter | 2.35.4 / 0.3.1 | `packages/storage`，schema v2 |
+| Drift / drift_flutter | 2.35.4 / 0.3.1 | `packages/storage`，schema v4 |
 | SQLite（sqlite3 native assets） | sqlite3 3.9.2 | 随 APK 构建 |
 | dart_mupdf_donut | 1.0.0 | `packages/reader_pdf` 纯 Dart 页面几何解析（MediaBox/CropBox/Rotation/UserUnit） |
 | file_selector | 1.1.0 | `apps/reader`，Android SAF 文件选择 |
 | file_picker / share_plus | 13.4.1 / 13.3.1 | 备份保存对话框、分享回退 |
-| archive | 4.7.1 | `packages/storage`，备份 ZIP |
+| archive | 4.7.1 | `packages/storage` 备份 ZIP；`reader_epub` 校验 EPUB ZIP |
+| webview_flutter | 4.14.1 | `packages/reader_epub`，Android 系统 WebView（实测 Huawei 114.0.5.302） |
+| foliate-js | commit `78914ae`，MIT | `tool/epub_reader/vendor` → esbuild 生成 `reader_bundle.js` |
 | PDFium | `chromium/8125`（`bblanchon/pdfium-binaries`，pdfium_dart 0.4.4 固定并校验归档 SHA-256） | 构建时下载并打包进 APK |
 | Melos | 8.10.1 | 根 workspace dev dependency |
 
@@ -96,7 +98,7 @@ flutter build apk --release --target-platform android-arm64
 ## 本机限制
 
 - **PDFium 不要从主 isolate 直接调用**：pdfrx 使用 worker isolate；0.3.0+4 用 `pdfium_dart` 在主 isolate 读取页面几何，真机触发 `Cannot invoke native callback from a different isolate` native crash。0.3.1+5 起几何抽取改用纯 Dart `dart_mupdf_donut`；0.6.0+8 的 PDF 导出通过 `PdfrxEntryFunctions.instance.compute` 在 pdfrx worker isolate 内调用 PDFium。新增 PDFium 写操作必须走 worker compute，不得直接 FFI。
-- **没有 Visual Studio / Windows C++ 工具链**：`flutter test` 在 Windows 主机上会因 pdfrx 与 sqlite3 的 native asset 编译失败。真实依赖的 Flutter 测试在 CI Linux 运行；`melos analyze`、Android APK 构建不受影响。M0 曾用未提交的临时 `pdfrx` stub 验证部分 Widget；M1 起 storage/app 测试依赖 sqlite3 native assets，本机不运行，统一在 CI 验证（M4.1：80 tests）。
+- **没有 Visual Studio / Windows C++ 工具链**：`flutter test` 在 Windows 主机上会因 pdfrx 与 sqlite3 的 native asset 编译失败。真实依赖的 Flutter 测试在 CI Linux 运行；`melos analyze`、Android APK 构建不受影响。M0 曾用未提交的临时 `pdfrx` stub 验证部分 Widget；M1 起 storage/app 测试依赖 sqlite3 native assets，本机不运行，统一在 CI 验证（M5：88 tests）。
 - 控制台首次 `flutter pub get` 可能提示插件需要 symlink/Developer Mode（并有非零退出码，但依赖仍解析成功）。当前无 Windows 桌面开发计划；如要开发 Windows 客户端，需要启用 Developer Mode 并安装 VS C++ 工具链。
 - 本机曾遇到 Kotlin 增量缓存关闭失败（`Could not close incremental caches`），已在 `apps/reader/android/gradle.properties` 设置 `kotlin.incremental=false`。若问题消失，可在独立 PR 中重新评估。
 - 没有检测到 Android 设备或 adb 连接；APK 需要手动安装到平板。
@@ -115,10 +117,13 @@ M1 应用不包含网络权限、AI 配置或远程请求；无需 API Key，断
 
 ## 数据位置（Android）
 
-- SQLite：由 `drift_flutter` 放在应用私有支持目录，卸载应用会清除；schema v3 新增页面几何和笔迹表，v1/v2 数据在打开时自动迁移。
+- SQLite：由 `drift_flutter` 放在应用私有支持目录，卸载应用会清除；当前 schema v4（v3 的页面几何/笔迹；v4 的 `epub_reading_states`），v1/v2/v3 数据在打开时自动迁移。
 - 导入 PDF：`getApplicationDocumentsDirectory()/library/<sha256>.pdf`，不可变副本；不覆盖用户原文件。
 - 页面几何：导入时用纯 Dart 解析器读取 MediaBox/CropBox/旋转/UserUnit 并随版本存入 SQLite；M1 旧文档在打开时懒抽取。PDFium FFI 几何路径已因真机 isolate crash 移除。
 - 笔迹：schema v3 的 `strokes` 表按 documentVersion/page 存合同 JSON；App 在添加/擦除/清空/撤销/重做后按页替换落库。
+- EPUB：`packages/reader_epub` 校验 EPUB（ZIP/mimetype/container/OPF，拒绝加密）；`webview_flutter` 从 `tool/epub_reader` 生成的 bundle 加载 foliate-js。页面 CSP 只允许自有脚本与 blob/data 资源；书籍字节通过 `FlutterBridge` 分块 base64 传入。阅读状态写 `epub_reading_states`（CFI/fraction/fontScale/theme），重开恢复 CFI。
+- WebView 114 兼容：`main.js` 补 `Object.groupBy`/`Map.groupBy` polyfill（foliate-js 需要）。改 JS 后按 `tool/epub_reader/README.md` 用 esbuild 重新生成 `reader_bundle.js`。
+- 备份：ZIP 同时包含 `.pdf`/`.epub` 与全部状态表；恢复接受 schema v3 旧备份（跳过新表），当前 schema 4。备份/恢复是合并语义。
 - 缩放/平移：`PageCanvas` 只变换视图坐标（围绕视口中心），输入点先逆变换回基础视图再用 `PageFit`/`PageGeometry` 映射 PDF 用户坐标；缩放不改变持久化数据。`penOnly` 打开时由 `GestureDetector` 处理双指捏合/单指拖动，关闭时单指用于书写；右上角按钮常驻。打开文档后 800ms 内忽略缩放手势，避免打开点击被新路由手势竞技场当成捏合。
 - 画笔设置：`showInkBrushSettings` 底部面板把 4 种 `InkPenType`、`penWidthPt` 滑块、`penColor` 色板分开；高亮笔使用 `highlighterWidthPt`/`highlighterColor`。生成已有 `Brush` 合同（kind=pen + color/width/opacity），不新增字段、无需迁移；不提供压力/稳定度等参数。
 - 导出：`PdfExportService` 在 pdfrx worker isolate 内用 PDFium 把笔迹路径追加到原页面并保存；阅读器使用 `file_picker`/share 保存。导出不重建原文字对象。

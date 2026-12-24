@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import 'app_theme.dart';
 import 'library_screen.dart';
 import 'telemetry.dart';
 
@@ -46,10 +47,7 @@ class _ReaderAppState extends State<ReaderApp> {
     return MaterialApp(
       title: 'PDF Reader',
       debugShowCheckedModeBanner: false,
-      theme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF3F51B5)),
-        useMaterial3: true,
-      ),
+      theme: buildReaderTheme(),
       home: LibraryScreen(
         telemetry: _telemetry,
         startupError: widget.startupError,

@@ -4,6 +4,7 @@ import 'dart:ui' as ui;
 import 'package:domain/domain.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'app_theme.dart';
 import 'brush_settings_sheet.dart';
 import 'ink_controller.dart';
 import 'page_canvas.dart';
@@ -151,48 +152,49 @@ class ReaderInkToolbar extends StatelessWidget {
     return AnimatedBuilder(
       animation: controller,
       builder: (context, child) {
-        return Material(
-          color: Theme.of(context).colorScheme.surfaceContainerLow,
+        final theme = Theme.of(context);
+        final scheme = theme.colorScheme;
+        final editingHighlighter = controller.tool == InkTool.highlighter;
+        final activeColor = Color(
+          (editingHighlighter
+                  ? controller.highlighterColor
+                  : controller.penColor) |
+              0xFF000000,
+        );
+        final activeWidth = editingHighlighter
+            ? controller.highlighterWidthPt
+            : controller.penWidthPt;
+        return DecoratedBox(
+          decoration: BoxDecoration(
+            color: scheme.surface,
+            border: Border(
+              bottom: BorderSide(
+                color: scheme.outlineVariant.withValues(alpha: 0.65),
+              ),
+            ),
+          ),
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 9),
             child: Wrap(
-              spacing: 4,
-              runSpacing: 4,
+              spacing: 8,
+              runSpacing: 8,
               crossAxisAlignment: WrapCrossAlignment.center,
               children: <Widget>[
-                _ToolButton(
-                  icon: Icons.edit,
-                  label: '手写笔',
-                  selected: controller.tool == InkTool.pen,
-                  onPressed: () => controller.setTool(InkTool.pen),
-                ),
-                _ToolButton(
-                  icon: Icons.border_color,
-                  label: '荧光笔',
-                  selected: controller.tool == InkTool.highlighter,
-                  onPressed: () => controller.setTool(InkTool.highlighter),
-                ),
-                _ToolButton(
-                  icon: Icons.auto_fix_normal,
-                  label: '橡皮擦',
-                  selected: controller.tool == InkTool.eraser,
-                  onPressed: () => controller.setTool(InkTool.eraser),
-                ),
-                IconButton(
-                  tooltip: '画笔设置',
+                _InkToolGroup(controller: controller),
+                _BrushButton(
+                  color: activeColor,
+                  widthLabel: '${activeWidth.toStringAsFixed(1)} pt',
                   onPressed: () => showInkBrushSettings(context, controller),
-                  icon: const Icon(Icons.brush_outlined),
                 ),
-                const SizedBox(width: 8),
                 IconButton(
                   tooltip: '撤销',
                   onPressed: controller.canUndo ? controller.undo : null,
-                  icon: const Icon(Icons.undo),
+                  icon: const Icon(Icons.undo_rounded),
                 ),
                 IconButton(
                   tooltip: '重做',
                   onPressed: controller.canRedo ? controller.redo : null,
-                  icon: const Icon(Icons.redo),
+                  icon: const Icon(Icons.redo_rounded),
                 ),
                 IconButton(
                   tooltip: '清空本页',
@@ -201,19 +203,29 @@ class ReaderInkToolbar extends StatelessWidget {
                       : () => controller.clearPage(controller.currentPage),
                   icon: const Icon(Icons.delete_sweep_outlined),
                 ),
-                const SizedBox(width: 8),
                 Row(
                   mainAxisSize: MainAxisSize.min,
                   children: <Widget>[
-                    const Text('仅手写笔'),
+                    Text(
+                      '仅手写笔',
+                      style: theme.textTheme.labelLarge?.copyWith(
+                        fontWeight: FontWeight.w500,
+                        color: scheme.onSurfaceVariant,
+                      ),
+                    ),
+                    const SizedBox(width: 2),
                     Switch(
                       value: controller.penOnly,
                       onChanged: controller.setPenOnly,
                     ),
                   ],
                 ),
-                const SizedBox(width: 8),
-                Text('笔迹 ${controller.totalStrokes}'),
+                Text(
+                  '笔迹 ${controller.totalStrokes}',
+                  style: theme.textTheme.labelMedium?.copyWith(
+                    color: scheme.onSurfaceVariant,
+                  ),
+                ),
               ],
             ),
           ),
@@ -223,8 +235,49 @@ class ReaderInkToolbar extends StatelessWidget {
   }
 }
 
-class _ToolButton extends StatelessWidget {
-  const _ToolButton({
+class _InkToolGroup extends StatelessWidget {
+  const _InkToolGroup({required this.controller});
+
+  final InkController controller;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Container(
+      padding: const EdgeInsets.all(3),
+      decoration: BoxDecoration(
+        color: scheme.surfaceContainerHigh,
+        borderRadius: BorderRadius.circular(14),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: <Widget>[
+          _InkToolButton(
+            icon: Icons.edit_rounded,
+            label: '手写笔',
+            selected: controller.tool == InkTool.pen,
+            onPressed: () => controller.setTool(InkTool.pen),
+          ),
+          _InkToolButton(
+            icon: Icons.border_color_rounded,
+            label: '荧光笔',
+            selected: controller.tool == InkTool.highlighter,
+            onPressed: () => controller.setTool(InkTool.highlighter),
+          ),
+          _InkToolButton(
+            icon: Icons.auto_fix_normal_rounded,
+            label: '橡皮擦',
+            selected: controller.tool == InkTool.eraser,
+            onPressed: () => controller.setTool(InkTool.eraser),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _InkToolButton extends StatelessWidget {
+  const _InkToolButton({
     required this.icon,
     required this.label,
     required this.selected,
@@ -238,14 +291,127 @@ class _ToolButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    return IconButton(
-      tooltip: label,
-      onPressed: onPressed,
-      icon: Icon(icon),
-      style: IconButton.styleFrom(
-        backgroundColor: selected ? scheme.primaryContainer : null,
-        foregroundColor: selected ? scheme.onPrimaryContainer : null,
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final foreground = selected ? scheme.primary : scheme.onSurfaceVariant;
+    final duration = AppMotion.scaled(context, AppMotion.fast);
+    return Tooltip(
+      message: label,
+      child: AnimatedContainer(
+        duration: duration,
+        curve: AppMotion.easeOut,
+        decoration: BoxDecoration(
+          color: selected ? scheme.surfaceContainerLowest : Colors.transparent,
+          borderRadius: BorderRadius.circular(10),
+          boxShadow: selected
+              ? <BoxShadow>[
+                  BoxShadow(
+                    color: scheme.shadow.withValues(alpha: 0.1),
+                    blurRadius: 6,
+                    offset: const Offset(0, 1),
+                  ),
+                ]
+              : null,
+        ),
+        child: Material(
+          type: MaterialType.transparency,
+          child: InkWell(
+            borderRadius: BorderRadius.circular(10),
+            onTap: onPressed,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 8),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: <Widget>[
+                  Icon(icon, size: 18, color: foreground),
+                  const SizedBox(width: 5),
+                  AnimatedDefaultTextStyle(
+                    duration: duration,
+                    curve: AppMotion.easeOut,
+                    style:
+                        theme.textTheme.labelLarge?.copyWith(
+                          fontSize: 13.5,
+                          fontWeight: selected
+                              ? FontWeight.w600
+                              : FontWeight.w500,
+                          color: foreground,
+                        ) ??
+                        TextStyle(color: foreground),
+                    child: Text(label),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _BrushButton extends StatelessWidget {
+  const _BrushButton({
+    required this.color,
+    required this.widthLabel,
+    required this.onPressed,
+  });
+
+  final Color color;
+  final String widthLabel;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final radius = BorderRadius.circular(12);
+    return Tooltip(
+      message: '画笔设置',
+      child: Material(
+        color: scheme.surfaceContainerLow,
+        surfaceTintColor: Colors.transparent,
+        shape: RoundedRectangleBorder(
+          borderRadius: radius,
+          side: BorderSide(color: scheme.outlineVariant.withValues(alpha: 0.8)),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onPressed,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: <Widget>[
+                Container(
+                  width: 14,
+                  height: 14,
+                  decoration: BoxDecoration(
+                    color: color,
+                    shape: BoxShape.circle,
+                    border: Border.all(
+                      color: scheme.outlineVariant.withValues(alpha: 0.9),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 6),
+                Text(
+                  '画笔',
+                  style: theme.textTheme.labelLarge?.copyWith(
+                    fontWeight: FontWeight.w600,
+                    fontSize: 13.5,
+                  ),
+                ),
+                const SizedBox(width: 4),
+                Text(
+                  widthLabel,
+                  style: theme.textTheme.labelSmall?.copyWith(
+                    color: scheme.onSurfaceVariant,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
       ),
     );
   }
@@ -267,40 +433,90 @@ class ReaderPageBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
     final pageIndex = controller.currentPage;
-    return SafeArea(
-      top: false,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.center,
+    final progress = pageCount <= 0
+        ? 0.0
+        : ((pageIndex + 1) / pageCount).clamp(0.0, 1.0).toDouble();
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: scheme.surface,
+        border: Border(
+          top: BorderSide(color: scheme.outlineVariant.withValues(alpha: 0.65)),
+        ),
+      ),
+      child: SafeArea(
+        top: false,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
           children: <Widget>[
-            IconButton(
-              tooltip: '上一页',
-              onPressed: pageIndex == 0
-                  ? null
-                  : () {
-                      controller.setCurrentPage(pageIndex - 1);
-                      onPageChanged();
-                    },
-              icon: const Icon(Icons.chevron_left),
+            ExcludeSemantics(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(99),
+                  child: LinearProgressIndicator(
+                    value: progress,
+                    minHeight: 3,
+                    backgroundColor: scheme.surfaceContainerHigh,
+                    color: scheme.secondary,
+                  ),
+                ),
+              ),
             ),
-            Text('${pageIndex + 1} / $pageCount'),
-            IconButton(
-              tooltip: '下一页',
-              onPressed: pageIndex == pageCount - 1
-                  ? null
-                  : () {
-                      controller.setCurrentPage(pageIndex + 1);
-                      onPageChanged();
-                    },
-              icon: const Icon(Icons.chevron_right),
-            ),
-            const SizedBox(width: 12),
-            Text(
-              '${pageSize.width.toStringAsFixed(1)} × '
-              '${pageSize.height.toStringAsFixed(1)} pt',
-              style: Theme.of(context).textTheme.bodySmall,
+            Padding(
+              padding: const EdgeInsets.fromLTRB(12, 3, 12, 5),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: <Widget>[
+                  IconButton(
+                    tooltip: '上一页',
+                    onPressed: pageIndex == 0
+                        ? null
+                        : () {
+                            controller.setCurrentPage(pageIndex - 1);
+                            onPageChanged();
+                          },
+                    icon: const Icon(Icons.chevron_left_rounded),
+                  ),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 13,
+                      vertical: 5,
+                    ),
+                    decoration: BoxDecoration(
+                      color: scheme.surfaceContainerHigh,
+                      borderRadius: BorderRadius.circular(99),
+                    ),
+                    child: Text(
+                      '${pageIndex + 1} / $pageCount',
+                      style: theme.textTheme.labelLarge?.copyWith(
+                        fontWeight: FontWeight.w600,
+                        color: scheme.onSurface,
+                      ),
+                    ),
+                  ),
+                  IconButton(
+                    tooltip: '下一页',
+                    onPressed: pageIndex == pageCount - 1
+                        ? null
+                        : () {
+                            controller.setCurrentPage(pageIndex + 1);
+                            onPageChanged();
+                          },
+                    icon: const Icon(Icons.chevron_right_rounded),
+                  ),
+                  const SizedBox(width: 10),
+                  Text(
+                    '${pageSize.width.toStringAsFixed(1)} × '
+                    '${pageSize.height.toStringAsFixed(1)} pt',
+                    style: theme.textTheme.labelSmall?.copyWith(
+                      color: scheme.onSurfaceVariant,
+                    ),
+                  ),
+                ],
+              ),
             ),
           ],
         ),
@@ -317,14 +533,37 @@ class _GeometryWarning extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final mismatches = checks.where((check) => !check.ok).toList();
-    return Container(
-      width: double.infinity,
-      color: Theme.of(context).colorScheme.errorContainer,
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-      child: Text(
-        'E_GEOMETRY_MISMATCH: ${mismatches.length} 页的引擎尺寸/旋转与清单不一致，'
-        '手写坐标可能错位。请导出诊断报告。',
-        style: TextStyle(color: Theme.of(context).colorScheme.onErrorContainer),
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+      child: Container(
+        width: double.infinity,
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+        decoration: BoxDecoration(
+          color: scheme.errorContainer,
+          borderRadius: BorderRadius.circular(14),
+        ),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            Icon(
+              Icons.warning_amber_rounded,
+              size: 18,
+              color: scheme.onErrorContainer,
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                'E_GEOMETRY_MISMATCH: ${mismatches.length} 页的引擎尺寸/旋转与清单不一致，'
+                '手写坐标可能错位。请导出诊断报告。',
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: scheme.onErrorContainer,
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

@@ -15,6 +15,7 @@ import 'package:storage/storage.dart';
 import 'diagnostics_screen.dart';
 import 'epub_reader_screen.dart';
 import 'imported_reader_screen.dart';
+import 'pressable_surface.dart';
 import 'reader_screen.dart';
 import 'sample_loader.dart';
 import 'telemetry.dart';
@@ -433,6 +434,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
     return Scaffold(
       appBar: AppBar(
         title: const Text('书库'),
@@ -455,177 +457,669 @@ class _LibraryScreenState extends State<LibraryScreen> {
             itemBuilder: (context) => const <PopupMenuEntry<String>>[
               PopupMenuItem<String>(
                 value: 'backup',
-                child: ListTile(
-                  leading: Icon(Icons.backup_outlined),
-                  title: Text('备份书库'),
-                ),
+                child: _MenuAction(icon: Icons.backup_outlined, label: '备份书库'),
               ),
               PopupMenuItem<String>(
                 value: 'restore',
-                child: ListTile(
-                  leading: Icon(Icons.restore_outlined),
-                  title: Text('恢复备份'),
-                ),
+                child: _MenuAction(icon: Icons.restore_outlined, label: '恢复备份'),
               ),
             ],
           ),
-          IconButton(
-            tooltip: '导入 EPUB',
-            onPressed: _repository == null || _importing || _busy
-                ? null
-                : _importEpub,
-            icon: const Icon(Icons.auto_stories_outlined),
-          ),
-          IconButton(
-            tooltip: '导入 PDF',
-            onPressed: _repository == null || _importing || _busy
-                ? null
-                : _importPdf,
-            icon: const Icon(Icons.add),
-          ),
+          const SizedBox(width: 4),
         ],
       ),
-      floatingActionButton: _repository == null
-          ? null
-          : FloatingActionButton.extended(
-              onPressed: _importing || _busy ? null : _importPdf,
-              icon: _importing
-                  ? const SizedBox(
-                      width: 16,
-                      height: 16,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    )
-                  : const Icon(Icons.file_open_outlined),
-              label: Text(_importing ? '导入中…' : '导入 PDF'),
-            ),
       body: _buildBody(context),
+      backgroundColor: scheme.surface,
     );
   }
 
   Widget _buildBody(BuildContext context) {
-    if (_loading) {
-      return const Center(child: CircularProgressIndicator());
-    }
-    final error = _error;
-    if (error != null) {
-      return Center(
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: <Widget>[
-              Text('${error.code.code}: ${error.message}'),
-              const SizedBox(height: 12),
-              FilledButton(onPressed: _load, child: const Text('重试')),
-            ],
-          ),
-        ),
-      );
-    }
+    final theme = Theme.of(context);
+    final importEnabled = _repository != null && !_importing && !_busy;
     return RefreshIndicator(
       onRefresh: _refresh,
+      color: theme.colorScheme.primary,
       child: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 16, 16, 96),
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: const EdgeInsets.fromLTRB(20, 4, 20, 28),
         children: <Widget>[
-          if (widget.startupError != null)
-            Card(
-              color: Theme.of(context).colorScheme.errorContainer,
-              child: Padding(
-                padding: const EdgeInsets.all(16),
-                child: Text(
-                  'E_PLUGIN_UNAVAILABLE: PDF 引擎初始化失败。\n'
-                  '${widget.startupError}',
-                  style: TextStyle(
-                    color: Theme.of(context).colorScheme.onErrorContainer,
-                  ),
-                ),
-              ),
-            ),
-          Card(
-            child: ListTile(
-              leading: const Icon(Icons.menu_book_outlined),
-              title: const Text('内置 G0 PDF 样本'),
-              subtitle: const Text('3 页（竖版 / 横版 / 旋转 90°）· 手写、橡皮、撤销与坐标诊断'),
-              trailing: const Icon(Icons.chevron_right),
-              onTap: _openSample,
-            ),
+          if (widget.startupError != null) ...<Widget>[
+            _StartupWarning(error: widget.startupError!),
+            const SizedBox(height: 16),
+          ],
+          _LibraryActions(
+            enabled: importEnabled,
+            importing: _importing,
+            onImportPdf: _importPdf,
+            onImportEpub: _importEpub,
           ),
-          const SizedBox(height: 8),
-          if (_entries.isEmpty)
-            Card(
-              child: Padding(
-                padding: const EdgeInsets.all(24),
-                child: Column(
-                  children: <Widget>[
-                    Icon(
-                      Icons.library_books_outlined,
-                      size: 40,
-                      color: Theme.of(context).colorScheme.outline,
-                    ),
-                    const SizedBox(height: 12),
-                    Text(
-                      '书库还是空的',
-                      style: Theme.of(context).textTheme.titleMedium,
-                    ),
-                    const SizedBox(height: 4),
-                    const Text('导入一个 PDF 或 EPUB 开始阅读；阅读位置会自动保存。'),
-                  ],
-                ),
-              ),
-            )
-          else
-            ..._entries.map(
-              (entry) => Card(
-                child: ListTile(
-                  leading: Icon(
-                    entry.isEpub
-                        ? Icons.auto_stories_outlined
-                        : Icons.picture_as_pdf_outlined,
-                  ),
-                  title: Text(entry.title),
-                  subtitle: Text(
-                    entry.isEpub
-                        ? 'EPUB · 已读 ${(entry.epubFraction.clamp(0.0, 1.0) * 100).round()}% · '
-                              '${_formatDate(entry.updatedAt)}'
-                        : '${entry.pageCount} 页 · '
-                              '读到第 ${entry.lastPageIndex + 1} 页 · '
-                              '${_formatDate(entry.updatedAt)}',
-                  ),
-                  trailing: PopupMenuButton<String>(
-                    tooltip: '文档操作',
-                    onSelected: (value) {
-                      if (value == 'delete') {
-                        unawaited(_deleteEntry(entry));
-                      }
-                    },
-                    itemBuilder: (context) => const <PopupMenuEntry<String>>[
-                      PopupMenuItem<String>(
-                        value: 'delete',
-                        child: ListTile(
-                          leading: Icon(Icons.delete_outline),
-                          title: Text('删除'),
-                        ),
-                      ),
-                    ],
-                  ),
-                  onTap: () => _openEntry(entry),
-                ),
-              ),
-            ),
-          const SizedBox(height: 8),
-          Text(
-            '支持 PDF 与无加密 EPUB：PDF 手写笔迹按页持久化，EPUB 阅读位置用 CFI 保存；'
-            '书库可备份/恢复，删除文档会同时清理私有副本。',
-            style: Theme.of(context).textTheme.bodySmall,
-          ),
+          if (_loading) ...<Widget>[
+            const SizedBox(height: 120),
+            const Center(child: CircularProgressIndicator()),
+          ] else if (_error != null) ...<Widget>[
+            _LibraryError(error: _error!, onRetry: _load),
+          ] else
+            ..._buildLibraryContent(context),
         ],
       ),
     );
   }
 
-  String _formatDate(DateTime value) {
+  List<Widget> _buildLibraryContent(BuildContext context) {
+    return <Widget>[
+      const SizedBox(height: 18),
+      _SectionHeader(title: '我的书架', trailing: '${_entries.length} 本'),
+      const SizedBox(height: 12),
+      if (_entries.isEmpty)
+        const _EmptyLibrary()
+      else
+        LayoutBuilder(
+          builder: (context, constraints) {
+            final columns = constraints.maxWidth >= 860
+                ? 3
+                : constraints.maxWidth >= 540
+                ? 2
+                : 1;
+            const gap = 14.0;
+            final width =
+                ((constraints.maxWidth - gap * (columns - 1)) / columns)
+                    .floorToDouble();
+            return Wrap(
+              spacing: gap,
+              runSpacing: gap,
+              children: <Widget>[
+                for (final entry in _entries)
+                  SizedBox(
+                    width: width,
+                    child: _BookCard(
+                      key: ValueKey<String>('book-${entry.documentId}'),
+                      entry: entry,
+                      onOpen: () => unawaited(_openEntry(entry)),
+                      onDelete: () => unawaited(_deleteEntry(entry)),
+                    ),
+                  ),
+              ],
+            );
+          },
+        ),
+      const SizedBox(height: 26),
+      _SampleCard(onTap: _openSample),
+      const SizedBox(height: 16),
+      const _LocalDataNote(),
+    ];
+  }
+}
+
+class _LibraryActions extends StatelessWidget {
+  const _LibraryActions({
+    required this.enabled,
+    required this.importing,
+    required this.onImportPdf,
+    required this.onImportEpub,
+  });
+
+  final bool enabled;
+  final bool importing;
+  final VoidCallback onImportPdf;
+  final VoidCallback onImportEpub;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final leading = importing
+        ? SizedBox(
+            width: 18,
+            height: 18,
+            child: CircularProgressIndicator(
+              strokeWidth: 2,
+              color: scheme.primary,
+            ),
+          )
+        : null;
+    return Row(
+      children: <Widget>[
+        Expanded(
+          child: FilledButton.icon(
+            onPressed: enabled ? onImportPdf : null,
+            icon: leading ?? const Icon(Icons.add_rounded, size: 20),
+            label: const Text('导入 PDF'),
+          ),
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Tooltip(
+            message: '导入 EPUB',
+            child: OutlinedButton.icon(
+              onPressed: enabled ? onImportEpub : null,
+              icon:
+                  leading ?? const Icon(Icons.auto_stories_outlined, size: 20),
+              label: const Text('导入 EPUB'),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _SectionHeader extends StatelessWidget {
+  const _SectionHeader({required this.title, required this.trailing});
+
+  final String title;
+  final String trailing;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    return Row(
+      children: <Widget>[
+        Expanded(
+          child: Text(
+            title,
+            style: theme.textTheme.titleLarge?.copyWith(
+              fontSize: 19,
+              fontWeight: FontWeight.w700,
+              letterSpacing: -0.1,
+            ),
+          ),
+        ),
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+          decoration: BoxDecoration(
+            color: scheme.surfaceContainerHigh,
+            borderRadius: BorderRadius.circular(99),
+          ),
+          child: Text(
+            trailing,
+            style: theme.textTheme.labelSmall?.copyWith(
+              color: scheme.onSurfaceVariant,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _EmptyLibrary extends StatelessWidget {
+  const _EmptyLibrary();
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.fromLTRB(24, 28, 24, 28),
+      decoration: BoxDecoration(
+        color: scheme.surfaceContainerLowest.withValues(alpha: 0.68),
+        borderRadius: BorderRadius.circular(24),
+        border: Border.all(
+          color: scheme.outlineVariant.withValues(alpha: 0.72),
+        ),
+      ),
+      child: Column(
+        children: <Widget>[
+          Container(
+            width: 72,
+            height: 72,
+            decoration: BoxDecoration(
+              color: scheme.primaryContainer,
+              shape: BoxShape.circle,
+            ),
+            child: Icon(
+              Icons.auto_stories_rounded,
+              size: 32,
+              color: scheme.onPrimaryContainer,
+            ),
+          ),
+          const SizedBox(height: 18),
+          Text(
+            '书库还是空的',
+            style: theme.textTheme.titleLarge?.copyWith(fontSize: 20),
+          ),
+          const SizedBox(height: 6),
+          ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 380),
+            child: Text(
+              '导入一本 PDF 或 EPUB，开始你的下一段阅读。\n阅读进度与手写笔迹会留在本机。',
+              textAlign: TextAlign.center,
+              style: theme.textTheme.bodyMedium?.copyWith(
+                color: scheme.onSurfaceVariant,
+                height: 1.55,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _BookCard extends StatelessWidget {
+  const _BookCard({
+    super.key,
+    required this.entry,
+    required this.onOpen,
+    required this.onDelete,
+  });
+
+  final LibraryEntry entry;
+  final VoidCallback onOpen;
+  final VoidCallback onDelete;
+
+  double get _progress {
+    if (entry.isEpub) return entry.epubFraction.clamp(0.0, 1.0).toDouble();
+    if (entry.pageCount <= 1) return entry.lastPageIndex > 0 ? 1 : 0;
+    return (entry.lastPageIndex / (entry.pageCount - 1))
+        .clamp(0.0, 1.0)
+        .toDouble();
+  }
+
+  String get _meta {
+    if (entry.isEpub) {
+      return 'EPUB · 已读 ${(entry.epubFraction.clamp(0.0, 1.0) * 100).round()}% · '
+          '${_formatDate(entry.updatedAt)}';
+    }
+    return '${entry.pageCount} 页 · '
+        '读到第 ${entry.lastPageIndex + 1} 页 · '
+        '${_formatDate(entry.updatedAt)}';
+  }
+
+  static String _formatDate(DateTime value) {
     final local = value.toLocal();
     String two(int number) => number.toString().padLeft(2, '0');
     return '${local.year}-${two(local.month)}-${two(local.day)}';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    return PressableSurface(
+      onTap: onOpen,
+      padding: const EdgeInsets.fromLTRB(14, 13, 4, 13),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          _BookCover(entry: entry),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Text(
+                  entry.title,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.w600,
+                    height: 1.28,
+                  ),
+                ),
+                const SizedBox(height: 5),
+                Text(
+                  _meta,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: scheme.onSurfaceVariant,
+                    height: 1.35,
+                  ),
+                ),
+                const SizedBox(height: 10),
+                ExcludeSemantics(
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(99),
+                    child: LinearProgressIndicator(
+                      value: _progress,
+                      minHeight: 3,
+                      backgroundColor: scheme.surfaceContainerHigh,
+                      color: entry.isEpub ? scheme.secondary : scheme.primary,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 2),
+          PopupMenuButton<String>(
+            tooltip: '文档操作',
+            padding: EdgeInsets.zero,
+            iconSize: 22,
+            icon: Icon(
+              Icons.more_horiz_rounded,
+              color: scheme.onSurfaceVariant,
+            ),
+            onSelected: (value) {
+              if (value == 'delete') onDelete();
+            },
+            itemBuilder: (context) => <PopupMenuEntry<String>>[
+              PopupMenuItem<String>(
+                value: 'delete',
+                height: 48,
+                child: _MenuAction(
+                  icon: Icons.delete_outline_rounded,
+                  label: '删除',
+                  color: scheme.error,
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _BookPalette {
+  const _BookPalette(this.background, this.foreground);
+
+  final Color background;
+  final Color foreground;
+}
+
+const List<_BookPalette> _coverPalettes = <_BookPalette>[
+  _BookPalette(Color(0xFF2F4B57), Color(0xFFF4EAD8)),
+  _BookPalette(Color(0xFF8D4B33), Color(0xFFFBEFDF)),
+  _BookPalette(Color(0xFF4E5D45), Color(0xFFF3EAD8)),
+  _BookPalette(Color(0xFF6A5634), Color(0xFFF9EDD5)),
+  _BookPalette(Color(0xFF52455F), Color(0xFFF6E9EF)),
+];
+
+class _BookCover extends StatelessWidget {
+  const _BookCover({required this.entry});
+
+  final LibraryEntry entry;
+
+  String get _initial {
+    for (final rune in entry.title.trim().runes) {
+      final isDigit = rune >= 0x30 && rune <= 0x39;
+      final isUpper = rune >= 0x41 && rune <= 0x5A;
+      final isLower = rune >= 0x61 && rune <= 0x7A;
+      final isCjk = rune >= 0x3400 && rune <= 0x9FFF;
+      if (isDigit || isUpper || isLower || isCjk) {
+        return String.fromCharCode(rune).toUpperCase();
+      }
+    }
+    return '书';
+  }
+
+  _BookPalette get _palette {
+    var hash = 0;
+    for (final rune in entry.title.runes) {
+      hash = (hash * 31 + rune) & 0x7fffffff;
+    }
+    return _coverPalettes[hash % _coverPalettes.length];
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = _palette;
+    return ExcludeSemantics(
+      child: Container(
+        width: 54,
+        height: 70,
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(11),
+          boxShadow: <BoxShadow>[
+            BoxShadow(
+              color: palette.background.withValues(alpha: 0.22),
+              blurRadius: 10,
+              offset: const Offset(0, 4),
+            ),
+          ],
+        ),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(11),
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: <Color>[
+                  palette.background,
+                  Color.lerp(palette.background, Colors.black, 0.16)!,
+                ],
+              ),
+            ),
+            child: Stack(
+              children: <Widget>[
+                Positioned(
+                  left: 0,
+                  top: 0,
+                  bottom: 0,
+                  width: 5,
+                  child: ColoredBox(
+                    color: palette.foreground.withValues(alpha: 0.18),
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.only(left: 5, right: 4, bottom: 10),
+                  child: Center(
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(
+                        _initial,
+                        style: TextStyle(
+                          color: palette.foreground,
+                          fontSize: 27,
+                          fontWeight: FontWeight.w700,
+                          height: 1,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+                Positioned(
+                  right: 6,
+                  bottom: 6,
+                  child: Text(
+                    entry.isEpub ? 'EPUB' : 'PDF',
+                    style: TextStyle(
+                      color: palette.foreground.withValues(alpha: 0.72),
+                      fontSize: 7.5,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: 0.6,
+                      height: 1,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _SampleCard extends StatelessWidget {
+  const _SampleCard({required this.onTap});
+
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    return PressableSurface(
+      onTap: onTap,
+      borderRadius: 20,
+      padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+      child: Row(
+        children: <Widget>[
+          Container(
+            width: 44,
+            height: 44,
+            decoration: BoxDecoration(
+              color: scheme.secondaryContainer,
+              borderRadius: BorderRadius.circular(14),
+            ),
+            child: Icon(
+              Icons.menu_book_rounded,
+              size: 22,
+              color: scheme.onSecondaryContainer,
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Text(
+                  '内置 G0 PDF 样本',
+                  style: theme.textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.w600,
+                    fontSize: 16,
+                  ),
+                ),
+                const SizedBox(height: 3),
+                Text(
+                  '3 页（竖版 / 横版 / 旋转 90°）· 手写、橡皮、撤销与坐标诊断',
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: scheme.onSurfaceVariant,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 8),
+          Icon(
+            Icons.arrow_forward_rounded,
+            size: 20,
+            color: scheme.onSurfaceVariant,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _LocalDataNote extends StatelessWidget {
+  const _LocalDataNote();
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: <Widget>[
+        Icon(
+          Icons.lock_outline_rounded,
+          size: 14,
+          color: scheme.onSurfaceVariant.withValues(alpha: 0.8),
+        ),
+        const SizedBox(width: 6),
+        Flexible(
+          child: Text(
+            '本地优先 · 离线可用 · 阅读进度与笔迹自动保存',
+            textAlign: TextAlign.center,
+            style: theme.textTheme.labelSmall?.copyWith(
+              color: scheme.onSurfaceVariant.withValues(alpha: 0.86),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _StartupWarning extends StatelessWidget {
+  const _StartupWarning({required this.error});
+
+  final Object error;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: scheme.errorContainer,
+        borderRadius: BorderRadius.circular(18),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Icon(
+            Icons.error_outline_rounded,
+            size: 20,
+            color: scheme.onErrorContainer,
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(
+              'E_PLUGIN_UNAVAILABLE: PDF 引擎初始化失败。\n$error',
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: scheme.onErrorContainer,
+                height: 1.45,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _LibraryError extends StatelessWidget {
+  const _LibraryError({required this.error, required this.onRetry});
+
+  final AppFailure error;
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 64, 16, 32),
+      child: Column(
+        children: <Widget>[
+          Icon(Icons.error_outline_rounded, size: 36, color: scheme.error),
+          const SizedBox(height: 12),
+          Text(
+            '${error.code.code}: ${error.message}',
+            textAlign: TextAlign.center,
+            style: theme.textTheme.bodyMedium?.copyWith(
+              color: scheme.onSurfaceVariant,
+            ),
+          ),
+          const SizedBox(height: 16),
+          FilledButton(onPressed: onRetry, child: const Text('重试')),
+        ],
+      ),
+    );
+  }
+}
+
+class _MenuAction extends StatelessWidget {
+  const _MenuAction({required this.icon, required this.label, this.color});
+
+  final IconData icon;
+  final String label;
+  final Color? color;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final foreground = color ?? theme.colorScheme.onSurface;
+    return Row(
+      children: <Widget>[
+        Icon(icon, size: 20, color: foreground),
+        const SizedBox(width: 12),
+        Text(
+          label,
+          style: theme.textTheme.bodyMedium?.copyWith(color: foreground),
+        ),
+      ],
+    );
   }
 }

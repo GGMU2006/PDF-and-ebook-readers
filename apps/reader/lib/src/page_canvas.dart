@@ -9,6 +9,7 @@ import 'package:ink/ink.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:reader_pdf/reader_pdf.dart';
 
+import 'app_theme.dart';
 import 'ink_controller.dart';
 import 'telemetry.dart';
 
@@ -189,27 +190,22 @@ class _PageCanvasState extends State<PageCanvas> {
               Positioned(
                 left: 12,
                 bottom: 12,
-                right: 12,
-                child: ValueListenableBuilder<PointerReadout?>(
-                  valueListenable: _readout,
-                  builder: (context, value, child) {
-                    if (value == null) {
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 360),
+                  child: ValueListenableBuilder<PointerReadout?>(
+                    valueListenable: _readout,
+                    builder: (context, value, child) {
+                      if (value == null) return const SizedBox.shrink();
+                      final point = value.pdfPoint;
                       return _ReadoutText(
                         text:
-                            '页面 ${widget.pageIndex + 1} · '
-                            '${widget.pageSize.width.toStringAsFixed(1)} × '
-                            '${widget.pageSize.height.toStringAsFixed(1)} pt',
+                            'PDF ${point.x.toStringAsFixed(1)}, '
+                            '${point.y.toStringAsFixed(1)} pt · '
+                            'p=${value.pressure.toStringAsFixed(2)} · '
+                            '${value.kind.name} · 笔迹 ${value.strokeCount}',
                       );
-                    }
-                    final point = value.pdfPoint;
-                    return _ReadoutText(
-                      text:
-                          'PDF ${point.x.toStringAsFixed(1)}, '
-                          '${point.y.toStringAsFixed(1)} pt · '
-                          'p=${value.pressure.toStringAsFixed(2)} · '
-                          '${value.kind.name} · 笔迹 ${value.strokeCount}',
-                    );
-                  },
+                    },
+                  ),
                 ),
               ),
             ],
@@ -459,6 +455,7 @@ class _PageCanvasState extends State<PageCanvas> {
     }
     _activePointer = null;
     _activeKind = null;
+    _readout.value = null;
   }
 
   String? _rejectionReason(PointerDownEvent event, bool isStylus) {
@@ -528,21 +525,24 @@ class _ReadoutText extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
     return IgnorePointer(
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      child: DecoratedBox(
         decoration: BoxDecoration(
-          color: Theme.of(context).colorScheme.surface.withValues(alpha: 0.88),
-          borderRadius: BorderRadius.circular(8),
-          border: Border.all(
-            color: Theme.of(context).colorScheme.outlineVariant,
-          ),
+          color: scheme.inverseSurface.withValues(alpha: 0.92),
+          borderRadius: BorderRadius.circular(12),
         ),
-        child: Text(
-          text,
-          maxLines: 2,
-          overflow: TextOverflow.ellipsis,
-          style: Theme.of(context).textTheme.bodySmall,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+          child: Text(
+            text,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: theme.textTheme.labelSmall?.copyWith(
+              color: scheme.onInverseSurface,
+            ),
+          ),
         ),
       ),
     );
@@ -610,7 +610,7 @@ class _PagePainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    final background = Paint()..color = const Color(0xFFE9E7E2);
+    final background = Paint()..color = ReaderPalette.readerCanvas;
     canvas.drawRect(Offset.zero & size, background);
     canvas.clipRect(Offset.zero & size);
 
@@ -621,11 +621,11 @@ class _PagePainter extends CustomPainter {
 
     final pageRect = fit.displayRect;
     final shadow = Paint()
-      ..color = const Color(0x33000000)
-      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 8);
-    canvas.drawRect(pageRect.shift(const Offset(0, 3)), shadow);
+      ..color = const Color(0x2B211C17)
+      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 10);
+    canvas.drawRect(pageRect.shift(const Offset(0, 4)), shadow);
 
-    final pageBackground = Paint()..color = const Color(0xFFFFFFFF);
+    final pageBackground = Paint()..color = ReaderPalette.readerPage;
     canvas.drawRect(pageRect, pageBackground);
     if (image != null) {
       canvas.drawImageRect(
@@ -655,7 +655,7 @@ class _PagePainter extends CustomPainter {
       Paint()
         ..style = PaintingStyle.stroke
         ..strokeWidth = 1
-        ..color = const Color(0x22000000),
+        ..color = const Color(0x1F211C17),
     );
     canvas.restore();
   }
@@ -731,39 +731,66 @@ class _ZoomControls extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Material(
-      elevation: 1,
-      color: Theme.of(context).colorScheme.surface.withValues(alpha: 0.92),
-      borderRadius: BorderRadius.circular(10),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: <Widget>[
-          IconButton(
-            key: const ValueKey<String>('zoom-in'),
-            tooltip: '放大',
-            visualDensity: VisualDensity.compact,
-            onPressed: onZoomIn,
-            icon: const Icon(Icons.add),
-          ),
-          Text(
-            '${(zoom * 100).round()}%',
-            style: Theme.of(context).textTheme.labelSmall,
-          ),
-          IconButton(
-            key: const ValueKey<String>('zoom-out'),
-            tooltip: '缩小',
-            visualDensity: VisualDensity.compact,
-            onPressed: onZoomOut,
-            icon: const Icon(Icons.remove),
-          ),
-          IconButton(
-            key: const ValueKey<String>('zoom-reset'),
-            tooltip: '适应页面',
-            visualDensity: VisualDensity.compact,
-            onPressed: onReset,
-            icon: const Icon(Icons.fit_screen_outlined),
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final radius = BorderRadius.circular(18);
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        borderRadius: radius,
+        boxShadow: <BoxShadow>[
+          BoxShadow(
+            color: scheme.shadow.withValues(alpha: 0.09),
+            blurRadius: 16,
+            offset: const Offset(0, 4),
           ),
         ],
+      ),
+      child: Material(
+        color: scheme.surfaceContainerLowest,
+        surfaceTintColor: Colors.transparent,
+        shape: RoundedRectangleBorder(
+          borderRadius: radius,
+          side: BorderSide(
+            color: scheme.outlineVariant.withValues(alpha: 0.75),
+          ),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: <Widget>[
+            IconButton(
+              key: const ValueKey<String>('zoom-in'),
+              tooltip: '放大',
+              onPressed: onZoomIn,
+              icon: const Icon(Icons.add_rounded),
+            ),
+            Text(
+              '${(zoom * 100).round()}%',
+              style: theme.textTheme.labelSmall?.copyWith(
+                color: scheme.onSurfaceVariant,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+            IconButton(
+              key: const ValueKey<String>('zoom-out'),
+              tooltip: '缩小',
+              onPressed: onZoomOut,
+              icon: const Icon(Icons.remove_rounded),
+            ),
+            Divider(
+              height: 1,
+              indent: 10,
+              endIndent: 10,
+              color: scheme.outlineVariant.withValues(alpha: 0.7),
+            ),
+            IconButton(
+              key: const ValueKey<String>('zoom-reset'),
+              tooltip: '适应页面',
+              onPressed: onReset,
+              icon: const Icon(Icons.fit_screen_rounded),
+            ),
+          ],
+        ),
       ),
     );
   }

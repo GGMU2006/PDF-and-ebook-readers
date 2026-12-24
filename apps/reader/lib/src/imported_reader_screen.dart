@@ -245,26 +245,58 @@ class _ImportedReaderScreenState extends State<ImportedReaderScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
     return Scaffold(
       appBar: AppBar(
-        title: Text(widget.entry.title),
-        actions: <Widget>[
-          IconButton(
-            tooltip: '导出带笔记 PDF',
-            onPressed: _exporting ? null : _exportPdf,
-            icon: _exporting
-                ? const SizedBox(
-                    width: 18,
-                    height: 18,
-                    child: CircularProgressIndicator(strokeWidth: 2),
-                  )
-                : const Icon(Icons.ios_share_outlined),
-          ),
-          Center(
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 12),
-              child: Text('${widget.entry.pageCount} 页'),
+        titleSpacing: 4,
+        title: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: <Widget>[
+            Text(
+              widget.entry.title,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: theme.textTheme.titleMedium?.copyWith(
+                fontSize: 18,
+                fontWeight: FontWeight.w600,
+                height: 1.2,
+              ),
             ),
+            const SizedBox(height: 2),
+            Text(
+              'PDF · ${widget.entry.pageCount} 页',
+              style: theme.textTheme.labelSmall?.copyWith(
+                color: scheme.onSurfaceVariant,
+                fontWeight: FontWeight.w500,
+              ),
+            ),
+          ],
+        ),
+        actions: <Widget>[
+          Padding(
+            padding: const EdgeInsets.only(right: 12),
+            child: _exporting
+                ? const SizedBox(
+                    width: 44,
+                    height: 44,
+                    child: Center(
+                      child: SizedBox(
+                        width: 18,
+                        height: 18,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      ),
+                    ),
+                  )
+                : Tooltip(
+                    message: '导出带笔记 PDF',
+                    child: TextButton.icon(
+                      onPressed: _exportPdf,
+                      icon: const Icon(Icons.ios_share_rounded, size: 18),
+                      label: const Text('导出'),
+                    ),
+                  ),
           ),
         ],
       ),

@@ -102,6 +102,10 @@ void main() {
         libraryRepositoryFactory: () async => repository,
       ),
     );
+    await tester.pump();
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 200)),
+    );
     await tester.pumpAndSettle();
 
     expect(find.text('回到马克思'), findsOneWidget);

@@ -17,7 +17,7 @@
 | Flutter 测试（CI） | **通过**：domain 30 + ink 7 + app 19 + reader_pdf 3（0.1.0+1 阶段） | [run #3](https://github.com/GGMU2006/PDF-and-ebook-readers/actions/runs/46689288222) |
 | Flutter 测试（CI，0.1.1+2） | **通过**：domain 30 + ink 7 + app 21 + reader_pdf 3（新增遥测测试） | [run #6](https://github.com/GGMU2006/PDF-and-ebook-readers/actions/runs/46694770519) |
 | Flutter 测试（CI，M1 0.2.0+3） | **通过**：domain 30 + ink 7 + app 22 + reader_pdf 3 + storage 4 = 66 | [run #10](https://github.com/GGMU2006/PDF-and-ebook-readers/actions/runs/46706257422) |
-| Flutter 测试（CI，M4 0.7.0+9） | **通过**：domain 30 + ink 7 + app 27 + reader_pdf 6 + storage 8 = 78（run 编号待确认） | 新增缩放按钮、双指捏合、画笔预设测试 |
+| Flutter 测试（CI，M4 0.7.0+9） | **通过**：domain 30 + ink 7 + app 27 + reader_pdf 6 + storage 8 = 78 | [run #33](https://github.com/GGMU2006/PDF-and-ebook-readers/actions/runs/51623852983) |
 | 首轮真机 APK | 0.1.0+1 / versionCode 1；23,904,090 bytes；SHA-256 `AD813FCC25023C7ABA60F30EF1AA487CB90E5D9B829222DFB1FC3DB2D6FDD077` | 用户平板实测 |
 | 修复版 APK | 0.1.1+2 / versionCode 2；23,904,094 bytes；SHA-256 `0F2B5B1A48BD1D31527FE7DAF61ABC274877D6784DA0513239FD73EC7C013752` | `flutter build apk --release --target-platform android-arm64` |
 | M1 APK | 0.2.0+3 / versionCode 3；27,050,995 bytes；SHA-256 `DAD3ED57917232F0F811765A9188C1716A0095CDCA38705482AAD5DE45381649`；含 libsqlite3/pdfium；无 INTERNET | 构建 + `aapt2`/`tar -tf` |

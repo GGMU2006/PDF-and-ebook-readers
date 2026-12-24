@@ -27,6 +27,7 @@ M4 阅读体验：页面缩放/平移（右上角 ±/适应、双指捏合、单
 | `8b387c9` | 导出 PDF 文本层测试修复 |
 | `0ec3132` | 页面缩放/平移与画笔预设 |
 | `dc1643f` | 忽略打开文档的点击手势，避免首次打开误缩放；补捏合测试 |
+| `e577ed7` | 缩放/画笔/ADR-0008/兼容性文档与 M4 证据 |
 
 ## M1 已完成（保留）
 
@@ -66,7 +67,7 @@ M4 阅读体验：页面缩放/平移（右上角 ±/适应、双指捏合、单
 | 全 workspace 分析 | `dart run melos analyze` | 5 包零问题（--fatal-infos --fatal-warnings） |
 | M3 CI | `dart run melos test` | **通过**：[run #30](https://github.com/GGMU2006/PDF-and-ebook-readers/actions/runs/47365718111)，75 tests（domain 30 + ink 7 + app 24 + reader_pdf 6 + storage 8） |
 | M4 真机缩放 | 29 页文档 + ADB 手指 | 右上角放大到 125% 后重置回 100%；125% 下书写并复位，笔迹位置对齐且强杀重开后仍在（20 条）；蓝笔预设绘制可见、强杀重开后保留；首次打开固定 100% |
-| M4 CI | `dart run melos test` | 待确认 run 编号；78 tests（app 27，新增缩放按钮/捏合/画笔预设） |
+| M4 CI | `dart run melos test` | **通过**：[run #33](https://github.com/GGMU2006/PDF-and-ebook-readers/actions/runs/51623852983)，78 tests（domain 30 + ink 7 + app 27 + reader_pdf 6 + storage 8；新增缩放按钮/捏合/画笔预设） |
 | 导出真机 | 29 页 / 7 条手指笔迹 | 输出 887,180 bytes，`%PDF-1.7`；`pypdf` 读 29 页且第 8 页文字可提取；`pypdfium2` 渲染可见笔迹；无 crash |
 | 备份→删除→恢复 | 真机 + 备份库检查 | 备份 43,788,458 bytes（DB + 2 PDF + manifest）；删除 29 页文档后书库只剩 469 页；恢复后两本回来，第 8 页 1 条笔迹恢复 |
 | 几何/UserUnit | 纯 Dart 解析 fixture + 最小 `/UserUnit 2` PDF | 3 页 MediaBox/旋转/显示尺寸、UserUnit=2 通过 |

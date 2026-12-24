@@ -14,7 +14,7 @@
 
 快速阅读：产品范围看第 1–2 节；技术实现看第 3–10 节；Git 与更新看第 11 节；开发启动、验收和交接看第 12–14 节。
 
-> **M5 EPUB 阅读预览状态（2026-12-25，`0.9.0+11`）**：PDF 手写、几何、持久化、备份恢复、带笔记导出、缩放/画笔设置已完成；用户人工验收 M-Pencil 导入 PDF 书写/导出与真机双指缩放。M5 增加 **EPUB 2/3 最小阅读流程**：导入校验、WebView 114.0.5.302 + foliate-js 排版、目录、上下页、字号 80–160%、浅色/羊皮纸/深色主题、CFI 阅读位置恢复；备份包含 EPUB 文件与状态并兼容 schema v3 旧备份。真机验证 EPUB 2/3 自制样本的导入→目录→翻页→字号/主题→重开恢复；CI run #37 通过（88 tests）。**尚未完成**：EPUB 选文/高亮/文字批注/手写卡片、搜索、图片/脚注/固定版式/大书籍测试，PDF 大文档导出、AI、Windows 客户端和浏览器插件。详见 [`docs/handoff.md`](docs/handoff.md) 和 [`docs/compatibility.md`](docs/compatibility.md)。
+> **M5.1 EPUB 修复状态（2026-12-25，`0.9.1+12`）**：M0–M5 的 PDF/EPUB 功能已通过；M5.1 修复真实《回到马克思》EPUB 的两处问题：OPF 由转换工具重建后缺少图片 manifest 项，现从 ZIP 补全资源后图片（如马克思像）可显示；OPF 无 `dc:title` 时回退 NCX docTitle/清理后的文件名，旧的“未命名 EPUB”书库记录会自动修复为“回到马克思”。真机 9.2 MB EPUB 验证图片与书名；CI run #41 通过（91 tests）。**尚未完成**：EPUB 选文/高亮/批注、搜索、固定版式/大书籍，PDF 大文档导出、AI、Windows 客户端和浏览器插件。详见 [`docs/handoff.md`](docs/handoff.md) 和 [`docs/compatibility.md`](docs/compatibility.md)。
 
 ## 0. 本轮落地的工程约定
 

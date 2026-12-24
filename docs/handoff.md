@@ -1,12 +1,12 @@
 # Handoff
 
-> 状态：M0 短时真机通过；M1 用户手测通过；M2 几何/手写/持久化/备份恢复通过；M3 带笔记 PDF 导出通过；M4 缩放/平移与独立画笔设置通过；M5 EPUB 2/3 最小阅读流程已实现、CI 通过并真机验证。
+> 状态：M0 短时真机通过；M1 用户手测通过；M2 几何/手写/持久化/备份恢复通过；M3 带笔记 PDF 导出通过；M4 缩放/平移与独立画笔设置通过；M5 EPUB 2/3 最小阅读流程通过；M5.1 真实 EPUB 图片与书名修复通过。
 > 更新日期：2026-12-25。
 > 本文件描述实际完成项；设计基线见根 `README.md`。
 
 ## 当前阶段
 
-M5 EPUB 阅读预览：导入并校验无 DRM EPUB、WebView + foliate-js 排版、目录、上下页、字号/主题；阅读位置用 CFI 保存并在重开后恢复；备份恢复包含 EPUB。已真机验证 EPUB 2 与 EPUB 3 示例书。版本 `0.9.0+11`。
+M5 EPUB 阅读预览：导入并校验无 DRM EPUB、WebView + foliate-js 排版、目录、上下页、字号/主题；阅读位置用 CFI 保存并在重开后恢复；备份恢复包含 EPUB。已真机验证 EPUB 2 与 EPUB 3 示例书。版本 `0.9.1+12`（M5.1 修复真实书的图片 manifest 缺失与无标题书名回退/自动修复）。
 
 用户人工验收（2026-12-25 对话确认）：M-Pencil 在导入 PDF 上的书写/导出、真机双指缩放拖动通过；agent 的 ADB 自动化日志之外，这两项以用户手测为准。
 
@@ -33,6 +33,8 @@ M5 EPUB 阅读预览：导入并校验无 DRM EPUB、WebView + foliate-js 排版
 | `4dc9556` | 画笔设置拆分为种类/粗细/颜色；0.8.0+10 |
 | `c304434` | M4 CI 证据链接（run #33） |
 | `d563d93` | M5 EPUB 导入/阅读/CFI 状态/备份与 v4 schema；0.9.0+11 |
+| `20804e8` | M5.1 真实 EPUB 图片 manifest 补全、书名回退/自动修复；0.9.1+12 |
+| `2576a76` | 移除在 CI 中不稳定的标题修复 widget 测试（逻辑由 reader_epub/storage 测试与真机覆盖） |
 
 ## M1 已完成（保留）
 
@@ -76,6 +78,14 @@ M5 EPUB 阅读预览：导入并校验无 DRM EPUB、WebView + foliate-js 排版
 - 书库 `LibraryEntry.isEpub`、导入 EPUB 按钮、EPUB 行显示“已读百分比”。
 - 版本 `0.9.0+11`；APK：`artifacts/PDF-Reader-0.9.0-epub-arm64.apk`，28,355,947 bytes，SHA-256 `21D1479D1928CC6E87F920A5301C872D1D791141931B40AFB73FC833F6614EC8`。
 
+## M5.1 真实 EPUB 修复（0.9.1+12）
+
+- 真实样本：用户 9.2 MB《回到马克思：经济学语境中的哲学话语(第4版)》EPUB（张一兵，z-library 文件名）由 Epuber 重建过 OPF：**无 `dc:title`**，且 **manifest 没有列出任何图片/样式资源**（正文仍引用 `../Images/*.png`），导致 `未命名 EPUB` 和空白图片框。
+- 图片：`tool/epub_reader/main.js` 在 `view.open(file)` 后、`view.init` 前读取 ZIP 条目与 container，把 manifest 缺失的图片/CSS/字体/媒体资源（按扩展名 MIME）补进 `book.resources.manifest`；随后 foliate-js 把相对 `src` 重写成 blob URL。该修复只在内存中进行，不修改 EPUB 文件、不改 CSP、不引入网络。
+- 书名：`inspectEpubFile/Bytes` 回退顺序为 OPF `dc:title` → NCX `docTitle`（清理 `_流式`/`(copy)` 等后缀）→ 清理后的文件名（去除 z-library 噪声）→ `未命名 EPUB`。样式 `回到马克思_流式(copy)` 清理为 `回到马克思`。
+- 旧记录自动修复：`LibraryScreen` 加载/刷新时对 `未命名 EPUB` 的 EPUB 记录调用 inspector，再通过 `updateDocumentTitle` 写回书名；用户无需重导。真机打开后“未命名 EPUB”变为“回到马克思”。
+- 版本 `0.9.1+12`；APK：`artifacts/PDF-Reader-0.9.1-epub-fix-arm64.apk`，28,422,043 bytes，SHA-256 `920657C1B82DBC53162D70D838E70D05B21F6EF5B582ADF4A836BFF8F5FCDDD2`。
+
 ## 证据
 
 | 检查 | 命令 | 结果 |
@@ -86,6 +96,8 @@ M5 EPUB 阅读预览：导入并校验无 DRM EPUB、WebView + foliate-js 排版
 | M4 CI | `dart run melos test` | **通过**：[run #35](https://github.com/GGMU2006/PDF-and-ebook-readers/actions/runs/51626858932)，80 tests（domain 30 + ink 7 + app 29 + reader_pdf 6 + storage 8） |
 | M4.1 画笔设置真机 | 29 页文档 + ADB 手指 | 底部面板显示画笔种类/粗细/颜色（无额外参数）；选铅笔+蓝色+9.0 pt 后绘制可见（笔迹 46→47）；0.8.0+10 安装成功 |
 | M5 CI | `dart run melos test` | **通过**：[run #37](https://github.com/GGMU2006/PDF-and-ebook-readers/actions/runs/51632664615)，88 tests（domain 30 + ink 7 + app 30 + reader_epub 4 + reader_pdf 6 + storage 11） |
+| M5.1 CI | `dart run melos test` | **通过**：[run #41](https://github.com/GGMU2006/PDF-and-ebook-readers/actions/runs/51641018653)，91 tests（domain 30 + ink 7 + app 30 + reader_epub 6 + reader_pdf 6 + storage 12） |
+| M5.1 真机真实书 | 9.2 MB《回到马克思》EPUB | 打开版权信息图片页：马克思像、特里尔故居照片正常显示（图片 blob URL，naturalWidth>0）；书库/阅读页书名显示“回到马克思”（原“未命名 EPUB”自动修复）；0.9.1+12 release 安装后复验通过 |
 | M5 真机 EPUB2 | HarmonyOS / Huawei WebView 114.0.5.302 | 导入“山中读书：EPUB 2 示例”；打开显示中文正文；下一页→第二章 68%；目录 3 项，跳第三章 100%；字号 120%、羊皮纸主题生效；返回后库显示 100%，重开恢复第三章/100%/120%/羊皮纸 |
 | M5 真机 EPUB3 | 同上 | 导入“山中读书：EPUB 3 示例”；打开章节；目录 3 项，跳第二章 68% |
 | M5 备份 | 真机 ZIP + 离线检查 | 43,976,749 bytes、manifest schemaVersion 4；ZIP 含 2 个 `.epub`、`epub_reading_states` 2 行（EPUB2 sepia 120%、EPUB3 light 100%） |
@@ -112,12 +124,13 @@ M5 EPUB 阅读预览：导入并校验无 DRM EPUB、WebView + foliate-js 排版
 7. 画笔设置只在运行时生效（笔型/颜色/粗细重启回默认钢笔 1.8pt 黑）；笔型只以透明度权重区分，无真正笔触纹理或压感曲线；高亮笔可调粗细/颜色但仍是同一种高亮语义。
 8. schemaVersion=4 的 EPUB 备份已真机检查、旧 schema v3 备份兼容由 storage 测试覆盖；恢复仍是**合并**语义，尚未做“备份→清空→全量恢复”或迁移失败回滚演练。
 9. M0 的 30 分钟长时手写/延迟记录仍未做；本机 Windows 缺 VS C++ 工具链，Flutter 测试在 CI 运行；无 AI、Windows 客户端和浏览器插件。
-10. EPUB 只完成只读最小闭环：未做选文/高亮/文字批注/手写卡片、搜索、书签、封面列表；测试书为自制 EPUB 2/3，图片、脚注、复杂排版、固定版式、大文件未验证；“书籍内脚本被 CSP 阻断”按 foliate-js 建议实现，未用恶意样本验证。
+10. EPUB 仍只完成只读最小闭环：未做选文/高亮/文字批注/手写卡片、搜索、书签、封面列表；自制 EPUB 2/3 与真实 9.2MB《回到马克思》已测，但脚注、复杂排版、固定版式、超大文件未验证；“书籍内脚本被 CSP 阻断”按 foliate-js 建议实现，未用恶意样本验证。
 11. EPUB 阅读状态每次 relocate 保存（未节流）；WebView 的正文选择/链接跳转/缩放实际体验和 469 页 PDF 导出仍需后续测试。
+12. EPUB manifest 补全目前只按扩展名补图片/CSS/字体/音视频资源；极端损坏的 OPF、未在 ZIP 内存在的引用或加密字体仍可能失败。书名自动修复只针对占位标题“未命名 EPUB”，不会覆盖用户已有正常书名。
 
 ## 下一项最小任务
 
-1. EPUB 下一步：选文/高亮/文字批注、搜索、脚注与图片样本、固定版式与更大书籍；补真实例子的复杂排版。
+1. EPUB 下一步：用更多真实书复测 manifest/书名回退；做选文/高亮/文字批注、搜索、脚注与固定版式、大书籍。
 2. 补导出进度/取消、大文档（469 页）与失败恢复；再补“清空书库→全量恢复”和迁移回滚。
 3. 长时 M-Pencil 记录、橡皮/清空/撤销逐项真机点验；优化大文档按页懒校验/懒抽取。
 

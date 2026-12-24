@@ -8,7 +8,10 @@ Copied modules: `view.js`, `epub.js`, `epubcfi.js`, `overlayer.js`,
 `paginator.js`, `progress.js`, `text-walker.js`, `fixed-layout.js` and
 `vendor/zip.js`. `main.js` adds the small app bridge (CSP-safe local loading,
 TOC/relocate messages, font/theme settings, byte transfer, WebView 114
-polyfills for `Object.groupBy` and `Map.groupBy`).
+polyfills for `Object.groupBy` and `Map.groupBy`). It also repairs EPUBs whose
+regenerated OPF omits manifest entries for images/CSS/fonts by adding the
+missing ZIP resources to `book.resources.manifest` before the first section
+loads (real-book fix in 0.9.1+12).
 
 Build the committed bundle with esbuild:
 

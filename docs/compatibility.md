@@ -19,11 +19,12 @@
 | Flutter 测试（CI，M1 0.2.0+3） | **通过**：domain 30 + ink 7 + app 22 + reader_pdf 3 + storage 4 = 66 | [run #10](https://github.com/GGMU2006/PDF-and-ebook-readers/actions/runs/46706257422) |
 | Flutter 测试（CI，M4.1 0.8.0+10） | **通过**：domain 30 + ink 7 + app 29 + reader_pdf 6 + storage 8 = 80 | [run #35](https://github.com/GGMU2006/PDF-and-ebook-readers/actions/runs/51626858932) |
 | Flutter 测试（CI，M5 0.9.0+11） | **通过**：domain 30 + ink 7 + app 30 + reader_epub 4 + reader_pdf 6 + storage 11 = 88 | [run #37](https://github.com/GGMU2006/PDF-and-ebook-readers/actions/runs/51632664615) |
+| Flutter 测试（CI，M5.1 0.9.1+12） | **通过**：domain 30 + ink 7 + app 30 + reader_epub 6 + reader_pdf 6 + storage 12 = 91 | [run #41](https://github.com/GGMU2006/PDF-and-ebook-readers/actions/runs/51641018653) |
 | 首轮真机 APK | 0.1.0+1 / versionCode 1；23,904,090 bytes；SHA-256 `AD813FCC25023C7ABA60F30EF1AA487CB90E5D9B829222DFB1FC3DB2D6FDD077` | 用户平板实测 |
 | 修复版 APK | 0.1.1+2 / versionCode 2；23,904,094 bytes；SHA-256 `0F2B5B1A48BD1D31527FE7DAF61ABC274877D6784DA0513239FD73EC7C013752` | `flutter build apk --release --target-platform android-arm64` |
 | M1 APK | 0.2.0+3 / versionCode 3；27,050,995 bytes；SHA-256 `DAD3ED57917232F0F811765A9188C1716A0095CDCA38705482AAD5DE45381649`；含 libsqlite3/pdfium；无 INTERNET | 构建 + `aapt2`/`tar -tf` |
-| M5 EPUB APK | 0.9.0+11 / versionCode 11；28,355,947 bytes；SHA-256 `21D1479D1928CC6E87F920A5301C872D1D791141931B40AFB73FC833F6614EC8`；含 libsqlite3/pdfium、WebView 插件；无 INTERNET | 构建 + 真机导入/阅读 |
-| APK 身份 | `com.ggmu2006.pdfreader`，versionName 0.9.0 / code 11，minSdk 24，targetSdk 36，label “PDF Reader” | `aapt2 dump badging` |
+| M5.1 EPUB 修复 APK | 0.9.1+12 / versionCode 12；28,422,043 bytes；SHA-256 `920657C1B82DBC53162D70D838E70D05B21F6EF5B582ADF4A836BFF8F5FCDDD2`；含 libsqlite3/pdfium、WebView 插件；无 INTERNET | 构建 + 真机真实书复验 |
+| APK 身份 | `com.ggmu2006.pdfreader`，versionName 0.9.1 / code 12，minSdk 24，targetSdk 36，label “PDF Reader” | `aapt2 dump badging` |
 | APK 权限/资源 | 无 INTERNET 权限；`assets/flutter_assets/assets/fixtures/g0-basic.pdf`、`libpdfium.so`、`libpdfrx_pdfium_gate.so` 存在 | `aapt2 dump permissions`、`tar -tf` |
 
 ## 目标设备登记
@@ -36,7 +37,7 @@
 | 屏幕 | 逻辑 1244.44 × 817.78，DPR 2.25，刷新率约 120 Hz（物理约 2800 × 1840） |
 | 系统 WebView 版本 | Huawei WebView **114.0.5.302**（设置 → 应用和服务 → 应用管理 → Huawei WebView） |
 | 手写笔 | HUAWEI M-Pencil 3 |
-| 是否可安装 APK | 是；0.1.0+1、0.1.1+2、0.2.0+3、0.3.1+5、0.4.0+6、0.5.0+7、0.6.0+8、0.7.0+9、0.8.0+10、0.9.0+11 release 内测包均安装并运行 |
+| 是否可安装 APK | 是；0.1.0+1、0.1.1+2、0.2.0+3、0.3.1+5、0.4.0+6、0.5.0+7、0.6.0+8、0.7.0+9、0.8.0+10、0.9.0+11、0.9.1+12 release 内测包均安装并运行 |
 
 ## 首轮真机反馈（0.1.0+1，2026-12-02）
 
@@ -146,8 +147,10 @@ M2 预览最初用 `pdfium_dart` FFI 抽取几何，但 0.3.0+4 在真机打开�
 | 备份含 EPUB | **真机检查**：schema 4、2 个 `.epub`、2 行 EPUB 状态（43,976,749 bytes） |
 | EPUB 备份→删除→恢复 | **真机通过**：删除 EPUB3 后恢复最新备份，EPUB3 回来并显示已读 68% |
 | 旧 v3 备份兼容 | storage 测试通过（跳过新表合并） |
+| 真实 EPUB 图片 | **真机通过**（0.9.1+12）：9.2 MB《回到马克思》版权信息页马克思像/故居照片正常；原缺失图片 manifest 项已从 ZIP 补全 |
+| 真实 EPUB 书名 | **真机通过**：无 OPF title 的书回退 NCX docTitle 为“回到马克思”；库中旧“未命名 EPUB”自动修复，重开仍为“回到马克思” |
 | WebView 114 兼容 | `Object.groupBy`/`Map.groupBy` 已补 polyfill；CSP 限制书籍脚本 |
-| 图片 / 脚注 / 复杂排版 / 固定版式 / 大文件 | 未验证 |
+| 图片 | **真机通过**（0.9.1+12，真实书马克思像/故居照片）；脚注/复杂排版/固定版式/大文件未验证 |
 | EPUB 选文/高亮/文字批注/手写卡片/搜索 | 未实现（下一步） |
 
 ## M3 导出（带笔记 PDF，已真机）
@@ -185,7 +188,7 @@ M2 预览最初用 `pdfium_dart` FFI 抽取几何，但 0.3.0+4 在真机打开�
 7. 真机目前只有短时会话（首轮约 5.4 分钟；第二轮报告未记录独立时长）；G0-2 的 30 分钟长时掌触、断笔/拖尾与高速摄像延迟验收仍未做。
 8. WebView 版本为 Huawei WebView 114.0.5.302；M5 已用自制 EPUB 2/3 样本验证基础渲染、目录、字号/主题与 CFI，但图片、脚注、MathML、复杂排版、固定版式和大书籍未测，不能仅凭版本号判断 EPUB 支持范围。
 9. M1 已由用户手动测试并反馈“没问题”，但没有逐项日志/截图；重复导入去重、文件缺失、进程重启恢复等边界仍未单独记录。
-10. M2–M5 已真机验证；用户 2026-12-25 人工验收 M-Pencil 导入 PDF 书写/导出与真机双指缩放通过。仍缺：M-Pencil 30 分钟长时、橡皮/清空/撤销/重做逐项真机点验、备份全量/回滚演练、469 页大文档导出与进度/取消；画笔设置的笔型/颜色/粗细重启不记忆，笔型只以透明度权重区分。EPUB 仅完成只读最小流程：没有选文/高亮/文字批注/手写卡片/搜索；自制 EPUB 2/3 以外的图片、脚注、复杂排版、固定版式与大文件未验证。0.3.0+4 的 PDFium FFI 版本会 native crash，已由 0.3.1+5 纯 Dart 解析修复；0.4.0+6 增加笔迹持久化；0.5.0+7 增加备份/删除/恢复；0.6.0+8 增加带笔记 PDF 导出；0.7.0+9 增加缩放/平移与画笔预设；0.8.0+10 将画笔种类、粗细、颜色拆开；0.9.0+11 增加 EPUB 最小阅读流程。
+10. M2–M5 已真机验证；用户 2026-12-25 人工验收 M-Pencil 导入 PDF 书写/导出与真机双指缩放通过。仍缺：M-Pencil 30 分钟长时、橡皮/清空/撤销/重做逐项真机点验、备份全量/回滚演练、469 页大文档导出与进度/取消；画笔设置的笔型/颜色/粗细重启不记忆，笔型只以透明度权重区分。EPUB 仅完成只读最小流程：没有选文/高亮/文字批注/手写卡片/搜索；自制 EPUB 2/3 与真实 9.2MB《回到马克思》已测（含图片与书名回退/自动修复），脚注、复杂排版、固定版式、超大文件未验证。0.3.0+4 的 PDFium FFI 版本会 native crash，已由 0.3.1+5 纯 Dart 解析修复；0.4.0+6 增加笔迹持久化；0.5.0+7 增加备份/删除/恢复；0.6.0+8 增加带笔记 PDF 导出；0.7.0+9 增加缩放/平移与画笔预设；0.8.0+10 将画笔种类、粗细、颜色拆开；0.9.0+11 增加 EPUB 最小阅读流程；0.9.1+12 修复真实 EPUB 图片与书名。
 
 ## 剩余真机操作
 

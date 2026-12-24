@@ -99,7 +99,8 @@ M5 EPUB 阅读预览：导入并校验无 DRM EPUB、WebView + foliate-js 排版
 - EPUB：AppBar 增加「EPUB · 可重排版」副标题，目录/显示设置改为带文字标签按钮；目录面板新增数量徽标与末尾箭头；显示设置统一标题、数值胶囊和主题选项；底部栏加阅读进度条并统一暖纸主题。
 - 版本 `0.10.0+13`；APK：`artifacts/PDF-Reader-0.10.0-ui-polish-arm64.apk`，28,553,623 bytes，SHA-256 `C7FD1B5ED4B7C2AAFE1AF43AC3ACB9D81D0C1E48D7B565DA2E483635E5EF2011`。
 - 实际检查：`dart run melos analyze` 全绿；`dart format --output=none --set-exit-if-changed apps/reader/lib apps/reader/test` 通过；`dart test packages/domain packages/ink` 37 项通过；`pnpm.cmd check` 通过；`dart run tool/generate_fixtures.dart --check` 通过；`flutter build apk --release --target-platform android-arm64` 成功；`adb install -r` 覆盖安装成功，设备显示 versionName `0.10.0` / versionCode `13`。真机截图确认了书库、G0 样本、29 页 PDF 阅读器、画笔设置、EPUB 阅读器/目录/显示设置。
-- 未执行/限制：Flutter widget tests 本机因缺 Visual Studio C++ 工具链、`pdfium_dart` 原生资源构建失败而未运行（待 CI）；本轮只改展示层，未重跑长时手写、导出、备份恢复和 EPUB 真机回归，不将这些旧证据重复计为 UI 刷新新增验证。
+- CI：**run #43 全绿**（[51646885017](https://github.com/GGMU2006/PDF-and-ebook-readers/actions/runs/51646885017)，`workflow_dispatch`，head `84b5cb3`）——Contracts 与 Dart and Flutter 两个 job 均 success；`dart run melos test` 91 tests 通过（30+7+30+6+6+12）、analyze、format、fixture check 全过。本机 Flutter widget tests 仍因缺 Visual Studio C++ 工具链、`pdfium_dart` 原生资源构建失败而未运行。
+- 未执行/限制：本轮只改展示层，未重跑长时手写、导出、备份恢复和 EPUB 真机回归，不将这些旧证据重复计为 UI 刷新新增验证。
 
 ## 证据
 

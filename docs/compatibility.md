@@ -165,8 +165,8 @@ M2 预览最初用 `pdfium_dart` FFI 抽取几何，但 0.3.0+4 在真机打开�
 | PDF 阅读器 | **真机截图确认**：G0 样本与 29 页《历史哲学论纲》分别打开，带文字工具组、画笔色点/粗细、导出按钮、底部页码胶囊与进度条 |
 | 画笔设置 | **真机截图确认**：笔触预览、4 种笔型、粗细胶囊、8 色色板；修复底部面板全高问题后复验 |
 | EPUB | **真机截图确认**：`回到马克思` 的阅读页、目录面板（63 项）、显示设置面板；顶部有文字按钮与底部进度条 |
-| 自动检查 | `dart run melos analyze` 全绿；`dart format --set-exit-if-changed apps/reader/lib apps/reader/test` 通过；`dart test packages/domain packages/ink` 37 项通过；`pnpm.cmd check`、fixture check 通过 |
-| Flutter widget tests | **本机未执行**：缺少 Visual Studio C++ 工具链，`pdfium_dart` 原生资源构建失败；需 CI |
+| 自动检查 | 本机：`dart run melos analyze` 全绿；`dart format --set-exit-if-changed apps/reader/lib apps/reader/test` 通过；`dart test packages/domain packages/ink` 37 项通过；`pnpm.cmd check`、fixture check 通过。**CI run #43**（[51646885017](https://github.com/GGMU2006/PDF-and-ebook-readers/actions/runs/51646885017)，head `84b5cb3`）Contracts + Dart and Flutter 全部 success |
+| Flutter widget tests | **CI 通过**：run #43 的 `dart run melos test` 91 tests 通过（30+7+30+6+6+12）；本机未执行（缺 Visual Studio C++ 工具链，`pdfium_dart` 原生资源构建失败） |
 | 回归边界 | 本轮只做 UI 展示层优化；未重跑长时手写、导出、备份恢复、EPUB 真机完整回归，旧证据不重复计为本轮结果 |
 
 ## M3 导出（带笔记 PDF，已真机）

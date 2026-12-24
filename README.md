@@ -16,7 +16,7 @@
 
 > **M5.1 EPUB 修复状态（2026-12-25，`0.9.1+12`）**：M0–M5 的 PDF/EPUB 功能已通过；M5.1 修复真实《回到马克思》EPUB 的两处问题：OPF 由转换工具重建后缺少图片 manifest 项，现从 ZIP 补全资源后图片（如马克思像）可显示；OPF 无 `dc:title` 时回退 NCX docTitle/清理后的文件名，旧的“未命名 EPUB”书库记录会自动修复为“回到马克思”。真机 9.2 MB EPUB 验证图片与书名；CI run #41 通过（91 tests）。**尚未完成**：EPUB 选文/高亮/批注、搜索、固定版式/大书籍，PDF 大文档导出、AI、Windows 客户端和浏览器插件。详见 [`docs/handoff.md`](docs/handoff.md) 和 [`docs/compatibility.md`](docs/compatibility.md)。
 
-> **M6 UI 刷新状态（2026-12-25，`0.10.0+13`）**：按已安装的 `emil-design-eng` 与 `apple-design` skill 统一暖纸/墨色主题，重做书库书卡、PDF 阅读器工具组/底部页码条、画笔设置和 EPUB 顶部/底部栏。只改 `apps/reader/lib/src/` 展示层与版本号，未改协议、笔迹、坐标、导出或 EPUB runtime。29 页 PDF、G0 样本、EPUB 与画笔面板已真机截图确认；Flutter widget tests 待 CI（本机缺 VS C++ 工具链）。详见 [`docs/handoff.md`](docs/handoff.md)。
+> **M6 UI 刷新状态（2026-12-25，`0.10.0+13`）**：按已安装的 `emil-design-eng` 与 `apple-design` skill 统一暖纸/墨色主题，重做书库书卡、PDF 阅读器工具组/底部页码条、画笔设置和 EPUB 顶部/底部栏。只改 `apps/reader/lib/src/` 展示层与版本号，未改协议、笔迹、坐标、导出或 EPUB runtime。29 页 PDF、G0 样本、EPUB 与画笔面板已真机截图确认；CI run #43 全绿（91 tests）。详见 [`docs/handoff.md`](docs/handoff.md)。
 
 ## 0. 本轮落地的工程约定
 

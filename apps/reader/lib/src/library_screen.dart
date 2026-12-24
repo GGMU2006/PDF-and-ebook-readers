@@ -12,6 +12,7 @@ import 'package:reader_pdf/reader_pdf.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:storage/storage.dart';
 
+import 'book_cover_store.dart';
 import 'diagnostics_screen.dart';
 import 'epub_reader_screen.dart';
 import 'imported_reader_screen.dart';
@@ -48,6 +49,9 @@ class _LibraryScreenState extends State<LibraryScreen> {
   bool _loading = true;
   bool _importing = false;
   bool _busy = false;
+  final BookCoverStore _coverStore = BookCoverStore();
+  final Map<String, File> _covers = <String, File>{};
+  final Set<String> _coverRequests = <String>{};
 
   @override
   void initState() {
@@ -113,6 +117,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
         _entries = entries;
         _loading = false;
       });
+      unawaited(_warmCovers());
     } catch (error) {
       await repository?.close();
       if (!mounted) return;
@@ -135,6 +140,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
         _entries = entries;
         _error = null;
       });
+      unawaited(_warmCovers());
     } catch (error) {
       _showFailure(
         error is AppFailure
@@ -174,6 +180,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
         _entries = entries;
         _error = null;
       });
+      unawaited(_warmCovers());
       _showSnack('已导入《${title.isEmpty ? '未命名 PDF' : title}》');
     } on AppFailure catch (error) {
       if (mounted) _showFailure(error);
@@ -216,6 +223,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
         _entries = entries;
         _error = null;
       });
+      unawaited(_warmCovers());
       _showSnack('已导入《${info.title}》');
     } on AppFailure catch (error) {
       if (mounted) _showFailure(error);
@@ -266,6 +274,23 @@ class _LibraryScreenState extends State<LibraryScreen> {
       ),
     );
     if (mounted) await _refresh();
+  }
+
+  /// Builds/warms real file covers in the background. Entries whose source
+  /// has no usable cover stay on the typographic placeholder.
+  Future<void> _warmCovers() async {
+    final pending = <LibraryEntry>[];
+    for (final entry in _entries) {
+      if (_coverRequests.add(entry.versionId)) pending.add(entry);
+    }
+    for (final entry in pending) {
+      if (!mounted) return;
+      final cover = await _coverStore.coverFor(entry);
+      if (!mounted) return;
+      if (cover != null) {
+        setState(() => _covers[entry.versionId] = cover);
+      }
+    }
   }
 
   void _showSnack(String message) {
@@ -534,6 +559,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
                     child: _BookCard(
                       key: ValueKey<String>('book-${entry.documentId}'),
                       entry: entry,
+                      coverFile: _covers[entry.versionId],
                       onOpen: () => unawaited(_openEntry(entry)),
                       onDelete: () => unawaited(_deleteEntry(entry)),
                     ),
@@ -702,11 +728,13 @@ class _BookCard extends StatelessWidget {
   const _BookCard({
     super.key,
     required this.entry,
+    required this.coverFile,
     required this.onOpen,
     required this.onDelete,
   });
 
   final LibraryEntry entry;
+  final File? coverFile;
   final VoidCallback onOpen;
   final VoidCallback onDelete;
 
@@ -744,7 +772,7 @@ class _BookCard extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
-          _BookCover(entry: entry),
+          _BookCover(entry: entry, coverFile: coverFile),
           const SizedBox(width: 14),
           Expanded(
             child: Column(
@@ -829,35 +857,40 @@ const List<_BookPalette> _coverPalettes = <_BookPalette>[
   _BookPalette(Color(0xFF52455F), Color(0xFFF6E9EF)),
 ];
 
+_BookPalette _paletteForTitle(String title) {
+  var hash = 0;
+  for (final rune in title.runes) {
+    hash = (hash * 31 + rune) & 0x7fffffff;
+  }
+  return _coverPalettes[hash % _coverPalettes.length];
+}
+
+String _initialFromTitle(String title) {
+  for (final rune in title.trim().runes) {
+    final isDigit = rune >= 0x30 && rune <= 0x39;
+    final isUpper = rune >= 0x41 && rune <= 0x5A;
+    final isLower = rune >= 0x61 && rune <= 0x7A;
+    final isCjk = rune >= 0x3400 && rune <= 0x9FFF;
+    if (isDigit || isUpper || isLower || isCjk) {
+      return String.fromCharCode(rune).toUpperCase();
+    }
+  }
+  return '书';
+}
+
 class _BookCover extends StatelessWidget {
-  const _BookCover({required this.entry});
+  const _BookCover({required this.entry, this.coverFile});
 
   final LibraryEntry entry;
+  final File? coverFile;
 
-  String get _initial {
-    for (final rune in entry.title.trim().runes) {
-      final isDigit = rune >= 0x30 && rune <= 0x39;
-      final isUpper = rune >= 0x41 && rune <= 0x5A;
-      final isLower = rune >= 0x61 && rune <= 0x7A;
-      final isCjk = rune >= 0x3400 && rune <= 0x9FFF;
-      if (isDigit || isUpper || isLower || isCjk) {
-        return String.fromCharCode(rune).toUpperCase();
-      }
-    }
-    return '书';
-  }
-
-  _BookPalette get _palette {
-    var hash = 0;
-    for (final rune in entry.title.runes) {
-      hash = (hash * 31 + rune) & 0x7fffffff;
-    }
-    return _coverPalettes[hash % _coverPalettes.length];
+  Widget _placeholder() {
+    return _GeneratedBookCover(entry: entry);
   }
 
   @override
   Widget build(BuildContext context) {
-    final palette = _palette;
+    final palette = _paletteForTitle(entry.title);
     return ExcludeSemantics(
       child: Container(
         width: 54,
@@ -874,63 +907,91 @@ class _BookCover extends StatelessWidget {
         ),
         child: ClipRRect(
           borderRadius: BorderRadius.circular(11),
-          child: DecoratedBox(
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: <Color>[
-                  palette.background,
-                  Color.lerp(palette.background, Colors.black, 0.16)!,
-                ],
-              ),
-            ),
-            child: Stack(
-              children: <Widget>[
-                Positioned(
-                  left: 0,
-                  top: 0,
-                  bottom: 0,
-                  width: 5,
-                  child: ColoredBox(
-                    color: palette.foreground.withValues(alpha: 0.18),
-                  ),
+          child: coverFile == null
+              ? _placeholder()
+              : Image.file(
+                  coverFile!,
+                  fit: BoxFit.cover,
+                  cacheWidth: 280,
+                  filterQuality: FilterQuality.medium,
+                  gaplessPlayback: true,
+                  frameBuilder:
+                      (context, child, frame, wasSynchronouslyLoaded) {
+                        if (wasSynchronouslyLoaded || frame != null) {
+                          return child;
+                        }
+                        return _placeholder();
+                      },
+                  errorBuilder: (context, error, stackTrace) => _placeholder(),
                 ),
-                Padding(
-                  padding: const EdgeInsets.only(left: 5, right: 4, bottom: 10),
-                  child: Center(
-                    child: FittedBox(
-                      fit: BoxFit.scaleDown,
-                      child: Text(
-                        _initial,
-                        style: TextStyle(
-                          color: palette.foreground,
-                          fontSize: 27,
-                          fontWeight: FontWeight.w700,
-                          height: 1,
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-                Positioned(
-                  right: 6,
-                  bottom: 6,
-                  child: Text(
-                    entry.isEpub ? 'EPUB' : 'PDF',
-                    style: TextStyle(
-                      color: palette.foreground.withValues(alpha: 0.72),
-                      fontSize: 7.5,
-                      fontWeight: FontWeight.w700,
-                      letterSpacing: 0.6,
-                      height: 1,
-                    ),
-                  ),
-                ),
-              ],
+        ),
+      ),
+    );
+  }
+}
+
+class _GeneratedBookCover extends StatelessWidget {
+  const _GeneratedBookCover({required this.entry});
+
+  final LibraryEntry entry;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = _paletteForTitle(entry.title);
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: <Color>[
+            palette.background,
+            Color.lerp(palette.background, Colors.black, 0.16)!,
+          ],
+        ),
+      ),
+      child: Stack(
+        children: <Widget>[
+          Positioned(
+            left: 0,
+            top: 0,
+            bottom: 0,
+            width: 5,
+            child: ColoredBox(
+              color: palette.foreground.withValues(alpha: 0.18),
             ),
           ),
-        ),
+          Padding(
+            padding: const EdgeInsets.only(left: 5, right: 4, bottom: 10),
+            child: Center(
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  _initialFromTitle(entry.title),
+                  style: TextStyle(
+                    color: palette.foreground,
+                    fontSize: 27,
+                    fontWeight: FontWeight.w700,
+                    height: 1,
+                  ),
+                ),
+              ),
+            ),
+          ),
+          Positioned(
+            right: 6,
+            bottom: 6,
+            child: Text(
+              entry.isEpub ? 'EPUB' : 'PDF',
+              style: TextStyle(
+                color: palette.foreground.withValues(alpha: 0.72),
+                fontSize: 7.5,
+                fontWeight: FontWeight.w700,
+                letterSpacing: 0.6,
+                height: 1,
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }

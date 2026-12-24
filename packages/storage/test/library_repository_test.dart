@@ -1,5 +1,7 @@
+import 'dart:convert';
 import 'dart:io';
 
+import 'package:archive/archive.dart';
 import 'package:domain/domain.dart';
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -171,6 +173,87 @@ void main() {
     expect(await repository.strokesForVersion(entry.versionId), isEmpty);
   });
 
+  test(
+    'imports an EPUB and persists CFI, progress, font size and theme',
+    () async {
+      final source = File('../../tests/fixtures/epub/sample-epub3.epub');
+      final entry = await repository.importEpub(
+        sourceFile: source,
+        title: '山中读书：EPUB 3 示例',
+        spineCount: 3,
+      );
+      expect(entry.format, 'epub');
+      expect(entry.isEpub, isTrue);
+      expect(entry.pageCount, 3);
+      expect(entry.filePath, endsWith('.epub'));
+      expect(await File(entry.filePath).exists(), isTrue);
+
+      await repository.saveEpubState(
+        documentVersionId: entry.versionId,
+        cfi: '/6/4[ch1]!/4/2',
+        fraction: 0.42,
+        fontScale: 1.25,
+        theme: 'sepia',
+      );
+      final state = await repository.epubStateFor(entry.versionId);
+      expect(state, isNotNull);
+      expect(state!.cfi, '/6/4[ch1]!/4/2');
+      expect(state.fraction, 0.42);
+      expect(state.fontScale, 1.25);
+      expect(state.theme, 'sepia');
+
+      final listed = await repository.listDocuments();
+      expect(listed.single.epubCfi, '/6/4[ch1]!/4/2');
+      expect(listed.single.epubFraction, 0.42);
+      expect(listed.single.epubFontScale, 1.25);
+      expect(listed.single.epubTheme, 'sepia');
+
+      final duplicate = await repository.importEpub(
+        sourceFile: source,
+        title: '另一个标题',
+        spineCount: 3,
+      );
+      expect(duplicate.versionId, entry.versionId);
+      expect(await repository.listDocuments(), hasLength(1));
+    },
+  );
+
+  test('backup includes EPUB file and EPUB reading state', () async {
+    final source = File('../../tests/fixtures/epub/sample-epub2.epub');
+    final entry = await repository.importEpub(
+      sourceFile: source,
+      title: '山中读书：EPUB 2 示例',
+      spineCount: 3,
+    );
+    await repository.saveEpubState(
+      documentVersionId: entry.versionId,
+      cfi: '/6/4[ch2]!/4/2',
+      fraction: 0.63,
+      fontScale: 1.1,
+      theme: 'dark',
+    );
+    final backup = File(p.join(temp.path, 'epub-backup.zip'));
+    await repository.createBackup(backup);
+
+    await repository.deleteDocument(entry.documentId);
+    expect(await repository.listDocuments(), isEmpty);
+    expect(await File(entry.filePath).exists(), isFalse);
+
+    final summary = await repository.restoreBackup(backup);
+    expect(summary.documentsAdded, 1);
+    expect(summary.filesAdded, 1);
+    final restored = await repository.listDocuments();
+    expect(restored, hasLength(1));
+    expect(restored.single.isEpub, isTrue);
+    expect(await File(restored.single.filePath).exists(), isTrue);
+    final state = await repository.epubStateFor(restored.single.versionId);
+    expect(state, isNotNull);
+    expect(state!.cfi, '/6/4[ch2]!/4/2');
+    expect(state.fraction, 0.63);
+    expect(state.fontScale, 1.1);
+    expect(state.theme, 'dark');
+  });
+
   test('backs up, deletes and restores a document with its stroke', () async {
     final source = await sourcePdf(<int>[1, 2, 3, 4, 5]);
     final entry = await repository.importPdf(
@@ -207,7 +290,48 @@ void main() {
     expect(strokes[0]!.single.strokeId, stroke.strokeId);
   });
 
-  test('migrates a v1 database to v3 and preserves library rows', () async {
+  test('restores a schema v3 backup without the EPUB state table', () async {
+    final source = await sourcePdf(<int>[1, 2, 3, 4, 5]);
+    final entry = await repository.importPdf(
+      sourceFile: source,
+      title: 'Legacy backup PDF',
+      pageCount: 4,
+    );
+    await repository.saveReadingState(entry.versionId, 2);
+    final backup = File(p.join(temp.path, 'v4-native.zip'));
+    await repository.createBackup(backup);
+
+    final decoded = ZipDecoder().decodeBytes(await backup.readAsBytes());
+    final legacy = Archive();
+    for (final file in decoded) {
+      if (!file.isFile) continue;
+      var bytes = file.readBytes();
+      if (file.name == 'reader.sqlite' && bytes != null) {
+        final snapshot = File(p.join(temp.path, 'legacy.sqlite'));
+        await snapshot.writeAsBytes(bytes, flush: true);
+        final raw = sqlite.sqlite3.open(snapshot.path);
+        raw.execute('DROP TABLE epub_reading_states');
+        raw.execute('PRAGMA user_version = 3');
+        raw.close();
+        bytes = await snapshot.readAsBytes();
+      } else if (file.name == 'manifest.json' && bytes != null) {
+        final manifest = jsonDecode(utf8.decode(bytes)) as Map<String, Object?>;
+        manifest['schemaVersion'] = 3;
+        bytes = utf8.encode(jsonEncode(manifest));
+      }
+      legacy.addFile(ArchiveFile(file.name, bytes!.length, bytes));
+    }
+    final legacyBackup = File(p.join(temp.path, 'v3-backup.zip'));
+    await legacyBackup.writeAsBytes(ZipEncoder().encode(legacy), flush: true);
+
+    await repository.deleteDocument(entry.documentId);
+    final summary = await repository.restoreBackup(legacyBackup);
+    expect(summary.documentsAdded, 1);
+    expect(await repository.listDocuments(), hasLength(1));
+    expect(await repository.lastPageFor(entry.versionId), 2);
+  });
+
+  test('migrates a v1 database to v4 and preserves library rows', () async {
     final path = p.join(temp.path, 'v1.sqlite');
     final raw = sqlite.sqlite3.open(path);
     raw.execute('PRAGMA user_version = 1');
@@ -333,7 +457,8 @@ void main() {
       final version = await migrated
           .customSelect('PRAGMA user_version')
           .getSingle();
-      expect(version.read<int>('user_version'), 3);
+      expect(version.read<int>('user_version'), 4);
+      expect(await migrated.select(migrated.epubReadingStates).get(), isEmpty);
     } finally {
       await migrated.close();
     }

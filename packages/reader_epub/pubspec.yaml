@@ -1,0 +1,27 @@
+name: reader_epub
+version: 0.1.0
+publish_to: none
+resolution: workspace
+
+description: EPUB validation metadata and a restricted foliate-js WebView bridge for the reader.
+environment:
+  sdk: ^3.14.0
+
+dependencies:
+  archive: ^4.7.1
+  domain: ^0.1.0
+  flutter:
+    sdk: flutter
+  material_ui: ^1.1.0
+  path: ^1.9.1
+  webview_flutter: ^4.14.1
+  xml: ^6.6.1
+
+dev_dependencies:
+  flutter_lints: ^6.0.0
+  flutter_test:
+    sdk: flutter
+
+flutter:
+  assets:
+    - assets/epub_reader/

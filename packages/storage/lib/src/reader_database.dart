@@ -83,6 +83,24 @@ class ReadingStates extends Table {
   Set<Column<Object>> get primaryKey => <Column<Object>>{documentVersionId};
 }
 
+/// Semantic reading state for a reflowable EPUB.
+///
+/// [cfi] is the canonical location; [fraction] is display progress only and
+/// may change when font size or viewport changes.
+@DataClassName('EpubReadingStateRow')
+class EpubReadingStates extends Table {
+  TextColumn get documentVersionId =>
+      text().references(DocumentVersions, #id, onDelete: KeyAction.cascade)();
+  TextColumn get cfi => text()();
+  RealColumn get fraction => real()();
+  RealColumn get fontScale => real()();
+  TextColumn get theme => text()();
+  DateTimeColumn get updatedAt => dateTime()();
+
+  @override
+  Set<Column<Object>> get primaryKey => <Column<Object>>{documentVersionId};
+}
+
 /// Persisted ink stroke, stored as a contract-valid stroke JSON document.
 @DataClassName('StrokeRow')
 class Strokes extends Table {
@@ -105,6 +123,7 @@ class Strokes extends Table {
     LibraryAssets,
     PageGeometries,
     ReadingStates,
+    EpubReadingStates,
     Strokes,
   ],
 )
@@ -115,7 +134,7 @@ class ReaderDatabase extends _$ReaderDatabase {
   ReaderDatabase.open() : super(driftDatabase(name: 'reader'));
 
   @override
-  int get schemaVersion => 3;
+  int get schemaVersion => 4;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -128,6 +147,9 @@ class ReaderDatabase extends _$ReaderDatabase {
       }
       if (from < 3) {
         await m.createTable(strokes);
+      }
+      if (from < 4) {
+        await m.createTable(epubReadingStates);
       }
     },
     beforeOpen: (details) async {

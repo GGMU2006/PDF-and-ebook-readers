@@ -8,6 +8,7 @@ workspace:
   - packages/domain
   - packages/ink
   - packages/reader_pdf
+  - packages/reader_epub
   - packages/storage
   - apps/reader
 

@@ -15,6 +15,8 @@ final class FakeLibraryRepository implements LibraryRepository {
       <String, List<PageGeometry>>{};
   final Map<String, Map<int, List<Stroke>>> _strokes =
       <String, Map<int, List<Stroke>>>{};
+  final Map<String, EpubReadingState> _epubStates =
+      <String, EpubReadingState>{};
   bool closed = false;
 
   @override
@@ -32,12 +34,42 @@ final class FakeLibraryRepository implements LibraryRepository {
   }
 
   @override
+  Future<LibraryEntry> importEpub({
+    required File sourceFile,
+    required String title,
+    required int spineCount,
+  }) async {
+    throw UnimplementedError('not used in widget tests');
+  }
+
+  @override
   Future<int?> lastPageFor(String documentVersionId) async =>
       _pages[documentVersionId];
 
   @override
   Future<void> saveReadingState(String documentVersionId, int pageIndex) async {
     _pages[documentVersionId] = pageIndex;
+  }
+
+  @override
+  Future<EpubReadingState?> epubStateFor(String documentVersionId) async =>
+      _epubStates[documentVersionId];
+
+  @override
+  Future<void> saveEpubState({
+    required String documentVersionId,
+    required String cfi,
+    required double fraction,
+    required double fontScale,
+    required String theme,
+  }) async {
+    _epubStates[documentVersionId] = EpubReadingState(
+      cfi: cfi,
+      fraction: fraction,
+      fontScale: fontScale,
+      theme: theme,
+      updatedAt: DateTime.now(),
+    );
   }
 
   @override
@@ -105,13 +137,16 @@ LibraryEntry testEntry({
   String title = 'Test Book',
   int pageCount = 12,
   int lastPageIndex = 3,
+  String format = 'pdf',
+  double epubFraction = 0,
+  String? epubCfi,
 }) {
   final now = DateTime.utc(2026, 12, 2);
   return LibraryEntry(
     documentId: '11111111-1111-4111-8111-111111111111',
     versionId: '22222222-2222-4222-8222-222222222222',
     title: title,
-    format: 'pdf',
+    format: format,
     pageCount: pageCount,
     sizeBytes: 1024,
     sha256: List<String>.filled(64, 'a').join(),
@@ -120,5 +155,7 @@ LibraryEntry testEntry({
     importedAt: now,
     updatedAt: now,
     lastPageIndex: lastPageIndex,
+    epubCfi: epubCfi,
+    epubFraction: epubFraction,
   );
 }

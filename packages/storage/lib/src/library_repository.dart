@@ -26,6 +26,10 @@ final class LibraryEntry {
     required this.importedAt,
     required this.updatedAt,
     required this.lastPageIndex,
+    this.epubCfi,
+    this.epubFraction = 0,
+    this.epubFontScale = 1,
+    this.epubTheme = 'light',
   });
 
   final String documentId;
@@ -40,6 +44,29 @@ final class LibraryEntry {
   final DateTime importedAt;
   final DateTime updatedAt;
   final int lastPageIndex;
+  final String? epubCfi;
+  final double epubFraction;
+  final double epubFontScale;
+  final String epubTheme;
+
+  bool get isEpub => format == 'epub';
+}
+
+/// Semantic reading state of a reflowable EPUB.
+final class EpubReadingState {
+  const EpubReadingState({
+    required this.cfi,
+    required this.fraction,
+    required this.fontScale,
+    required this.theme,
+    required this.updatedAt,
+  });
+
+  final String cfi;
+  final double fraction;
+  final double fontScale;
+  final String theme;
+  final DateTime updatedAt;
 }
 
 /// Storage operations needed by the library UI; fakeable in widget tests.
@@ -55,9 +82,25 @@ abstract interface class LibraryRepository {
     List<PageGeometry>? pageGeometries,
   });
 
+  Future<LibraryEntry> importEpub({
+    required File sourceFile,
+    required String title,
+    required int spineCount,
+  });
+
   Future<int?> lastPageFor(String documentVersionId);
 
   Future<void> saveReadingState(String documentVersionId, int pageIndex);
+
+  Future<EpubReadingState?> epubStateFor(String documentVersionId);
+
+  Future<void> saveEpubState({
+    required String documentVersionId,
+    required String cfi,
+    required double fraction,
+    required double fontScale,
+    required String theme,
+  });
 
   /// Replaces all stored page geometries for [documentVersionId].
   Future<void> savePageGeometries(
@@ -275,6 +318,189 @@ final class DriftLibraryRepository implements LibraryRepository {
   }
 
   @override
+  Future<LibraryEntry> importEpub({
+    required File sourceFile,
+    required String title,
+    required int spineCount,
+  }) async {
+    if (!await sourceFile.exists()) {
+      throw const AppFailure(FailureCode.invalidArgument, '要导入的 EPUB 不存在');
+    }
+    if (spineCount <= 0) {
+      throw const AppFailure(FailureCode.invalidArgument, 'EPUB 章节数无效');
+    }
+    final normalizedTitle = title.trim().isEmpty ? '未命名 EPUB' : title.trim();
+    final sourceSize = await sourceFile.length();
+    final sha256Hex = await _sha256OfFile(sourceFile);
+
+    final existing =
+        await (database.select(database.documentVersions)
+              ..where((table) => table.sha256.equals(sha256Hex))
+              ..limit(1))
+            .getSingleOrNull();
+    if (existing != null) {
+      return await _entryForVersion(existing);
+    }
+
+    await libraryRoot.create(recursive: true);
+    final tempFile = File(
+      p.join(libraryRoot.path, '.import-${newEntityId()}.tmp'),
+    );
+    final storedPath = '$sha256Hex.epub';
+    final finalFile = File(p.join(libraryRoot.path, storedPath));
+    var createdFile = false;
+    var committed = false;
+    try {
+      await sourceFile.copy(tempFile.path);
+      final copiedSize = await tempFile.length();
+      if (copiedSize != sourceSize) {
+        throw const AppFailure(
+          FailureCode.invalidArgument,
+          '导入时文件大小不一致，可能已被修改',
+        );
+      }
+      final copiedHash = await _sha256OfFile(tempFile);
+      if (copiedHash != sha256Hex) {
+        throw const AppFailure(
+          FailureCode.invalidArgument,
+          '导入时文件内容哈希不一致，可能已被修改',
+        );
+      }
+      if (await finalFile.exists()) {
+        await tempFile.delete();
+      } else {
+        await tempFile.rename(finalFile.path);
+        createdFile = true;
+      }
+
+      final now = _clock();
+      final documentId = newEntityId();
+      final versionId = newEntityId();
+      await database.transaction(() async {
+        await database
+            .into(database.documents)
+            .insert(
+              DocumentsCompanion.insert(
+                id: documentId,
+                title: normalizedTitle,
+                format: 'epub',
+                createdAt: now,
+                updatedAt: now,
+              ),
+            );
+        await database
+            .into(database.documentVersions)
+            .insert(
+              DocumentVersionsCompanion.insert(
+                id: versionId,
+                documentId: documentId,
+                sha256: sha256Hex,
+                sizeBytes: sourceSize,
+                format: 'epub',
+                pageCount: spineCount,
+                storedPath: storedPath,
+                importerVersion: 'm5-epub',
+                createdAt: now,
+              ),
+            );
+        await database
+            .into(database.libraryAssets)
+            .insert(
+              LibraryAssetsCompanion.insert(
+                id: newEntityId(),
+                sha256: sha256Hex,
+                relativePath: 'library/$storedPath',
+                mediaType: 'application/epub+zip',
+                sizeBytes: sourceSize,
+                createdAt: now,
+              ),
+            );
+      });
+      committed = true;
+      final version = await (database.select(
+        database.documentVersions,
+      )..where((table) => table.id.equals(versionId))).getSingle();
+      return await _entryForVersion(version);
+    } catch (error) {
+      if (!committed && createdFile && await finalFile.exists()) {
+        await finalFile.delete();
+      }
+      if (await tempFile.exists()) {
+        await tempFile.delete();
+      }
+      if (error is AppFailure) rethrow;
+      throw AppFailure(
+        FailureCode.invalidArgument,
+        '导入 EPUB 失败：$error',
+        cause: error,
+      );
+    }
+  }
+
+  @override
+  Future<EpubReadingState?> epubStateFor(String documentVersionId) async {
+    final state =
+        await (database.select(database.epubReadingStates)..where(
+              (table) => table.documentVersionId.equals(documentVersionId),
+            ))
+            .getSingleOrNull();
+    if (state == null) return null;
+    return EpubReadingState(
+      cfi: state.cfi,
+      fraction: state.fraction,
+      fontScale: state.fontScale,
+      theme: state.theme,
+      updatedAt: state.updatedAt,
+    );
+  }
+
+  @override
+  Future<void> saveEpubState({
+    required String documentVersionId,
+    required String cfi,
+    required double fraction,
+    required double fontScale,
+    required String theme,
+  }) async {
+    if (cfi.trim().isEmpty) {
+      throw const AppFailure(FailureCode.invalidArgument, 'EPUB 位置无效');
+    }
+    if (!fraction.isFinite || fraction < 0 || fraction > 1) {
+      throw const AppFailure(FailureCode.invalidArgument, 'EPUB 进度无效');
+    }
+    if (!fontScale.isFinite || fontScale < 0.5 || fontScale > 3) {
+      throw const AppFailure(FailureCode.invalidArgument, 'EPUB 字号无效');
+    }
+    if (theme != 'light' && theme != 'sepia' && theme != 'dark') {
+      throw const AppFailure(FailureCode.invalidArgument, 'EPUB 主题无效');
+    }
+    final version = await (database.select(
+      database.documentVersions,
+    )..where((table) => table.id.equals(documentVersionId))).getSingleOrNull();
+    if (version == null) {
+      throw const AppFailure(FailureCode.invalidArgument, '文档版本不存在');
+    }
+    final now = _clock();
+    await database.transaction(() async {
+      await database
+          .into(database.epubReadingStates)
+          .insertOnConflictUpdate(
+            EpubReadingStatesCompanion.insert(
+              documentVersionId: documentVersionId,
+              cfi: cfi,
+              fraction: fraction,
+              fontScale: fontScale,
+              theme: theme,
+              updatedAt: now,
+            ),
+          );
+      await (database.update(database.documents)
+            ..where((table) => table.id.equals(version.documentId)))
+          .write(DocumentsCompanion(updatedAt: Value<DateTime>(now)));
+    });
+  }
+
+  @override
   Future<int?> lastPageFor(String documentVersionId) async {
     final state =
         await (database.select(database.readingStates)..where(
@@ -488,6 +714,11 @@ final class DriftLibraryRepository implements LibraryRepository {
         await (database.select(database.readingStates)
               ..where((table) => table.documentVersionId.equals(version.id)))
             .getSingleOrNull();
+    final epubState = document.format == 'epub'
+        ? await (database.select(database.epubReadingStates)
+                ..where((table) => table.documentVersionId.equals(version.id)))
+              .getSingleOrNull()
+        : null;
     return LibraryEntry(
       documentId: document.id,
       versionId: version.id,
@@ -501,6 +732,10 @@ final class DriftLibraryRepository implements LibraryRepository {
       importedAt: version.createdAt,
       updatedAt: document.updatedAt,
       lastPageIndex: state?.pageIndex ?? 0,
+      epubCfi: epubState?.cfi,
+      epubFraction: epubState?.fraction ?? 0,
+      epubFontScale: epubState?.fontScale ?? 1,
+      epubTheme: epubState?.theme ?? 'light',
     );
   }
 

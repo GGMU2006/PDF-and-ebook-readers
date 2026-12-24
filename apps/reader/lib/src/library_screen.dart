@@ -7,11 +7,13 @@ import 'package:file_selector/file_selector.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
+import 'package:reader_epub/reader_epub.dart';
 import 'package:reader_pdf/reader_pdf.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:storage/storage.dart';
 
 import 'diagnostics_screen.dart';
+import 'epub_reader_screen.dart';
 import 'imported_reader_screen.dart';
 import 'reader_screen.dart';
 import 'sample_loader.dart';
@@ -156,9 +158,70 @@ class _LibraryScreenState extends State<LibraryScreen> {
     }
   }
 
+  Future<void> _importEpub() async {
+    final repository = _repository;
+    if (repository == null || _importing) return;
+    setState(() => _importing = true);
+    try {
+      final picked = await openFile(
+        acceptedTypeGroups: const <XTypeGroup>[
+          XTypeGroup(
+            label: 'EPUB',
+            extensions: <String>['epub'],
+            mimeTypes: <String>['application/epub+zip'],
+          ),
+        ],
+      );
+      if (picked == null) return;
+      final source = File(picked.path);
+      final info = await inspectEpubFile(source.path);
+      await repository.importEpub(
+        sourceFile: source,
+        title: info.title,
+        spineCount: info.spineCount,
+      );
+      final entries = await repository.listDocuments();
+      if (!mounted) return;
+      setState(() {
+        _entries = entries;
+        _error = null;
+      });
+      _showSnack('已导入《${info.title}》');
+    } on AppFailure catch (error) {
+      if (mounted) _showFailure(error);
+    } catch (error) {
+      if (mounted) {
+        _showFailure(
+          AppFailure(
+            FailureCode.invalidArgument,
+            'EPUB 导入失败：$error',
+            cause: error,
+          ),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _importing = false);
+    }
+  }
+
   Future<void> _openEntry(LibraryEntry entry) async {
     final repository = _repository;
     if (repository == null) return;
+    if (entry.isEpub) {
+      final state = await repository.epubStateFor(entry.versionId);
+      if (!mounted) return;
+      await Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (context) => EpubReaderScreen(
+            entry: entry,
+            repository: repository,
+            initialState: state,
+          ),
+        ),
+      );
+      if (mounted) await _refresh();
+      return;
+    }
     final page = (await repository.lastPageFor(entry.versionId)) ?? 0;
     final initialPage = page.clamp(0, entry.pageCount - 1).toInt();
     if (!mounted) return;
@@ -284,7 +347,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
       if (mounted) {
         _showSnack(
           '恢复完成：新增 ${summary.documentsAdded} 本文档、'
-          '${summary.filesAdded} 个 PDF 文件',
+          '${summary.filesAdded} 个文件',
         );
       }
     } on AppFailure catch (error) {
@@ -378,6 +441,13 @@ class _LibraryScreenState extends State<LibraryScreen> {
             ],
           ),
           IconButton(
+            tooltip: '导入 EPUB',
+            onPressed: _repository == null || _importing || _busy
+                ? null
+                : _importEpub,
+            icon: const Icon(Icons.auto_stories_outlined),
+          ),
+          IconButton(
             tooltip: '导入 PDF',
             onPressed: _repository == null || _importing || _busy
                 ? null
@@ -469,7 +539,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
                       style: Theme.of(context).textTheme.titleMedium,
                     ),
                     const SizedBox(height: 4),
-                    const Text('导入一个 PDF 开始阅读；阅读位置会自动保存。'),
+                    const Text('导入一个 PDF 或 EPUB 开始阅读；阅读位置会自动保存。'),
                   ],
                 ),
               ),
@@ -478,12 +548,19 @@ class _LibraryScreenState extends State<LibraryScreen> {
             ..._entries.map(
               (entry) => Card(
                 child: ListTile(
-                  leading: const Icon(Icons.picture_as_pdf_outlined),
+                  leading: Icon(
+                    entry.isEpub
+                        ? Icons.auto_stories_outlined
+                        : Icons.picture_as_pdf_outlined,
+                  ),
                   title: Text(entry.title),
                   subtitle: Text(
-                    '${entry.pageCount} 页 · '
-                    '读到第 ${entry.lastPageIndex + 1} 页 · '
-                    '${_formatDate(entry.updatedAt)}',
+                    entry.isEpub
+                        ? 'EPUB · 已读 ${(entry.epubFraction.clamp(0.0, 1.0) * 100).round()}% · '
+                              '${_formatDate(entry.updatedAt)}'
+                        : '${entry.pageCount} 页 · '
+                              '读到第 ${entry.lastPageIndex + 1} 页 · '
+                              '${_formatDate(entry.updatedAt)}',
                   ),
                   trailing: PopupMenuButton<String>(
                     tooltip: '文档操作',
@@ -508,7 +585,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
             ),
           const SizedBox(height: 8),
           Text(
-            'M2 预览：导入 PDF 使用原生页面几何手写，笔迹按页持久化，阅读位置自动恢复；'
+            '支持 PDF 与无加密 EPUB：PDF 手写笔迹按页持久化，EPUB 阅读位置用 CFI 保存；'
             '书库可备份/恢复，删除文档会同时清理私有副本。',
             style: Theme.of(context).textTheme.bodySmall,
           ),

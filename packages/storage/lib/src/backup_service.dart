@@ -50,8 +50,9 @@ final class BackupService {
       );
       if (await libraryRoot.exists()) {
         await for (final entity in libraryRoot.list()) {
+          final extension = p.extension(entity.path).toLowerCase();
           if (entity is! File ||
-              p.extension(entity.path).toLowerCase() != '.pdf') {
+              (extension != '.pdf' && extension != '.epub')) {
             continue;
           }
           final bytes = await entity.readAsBytes();
@@ -105,7 +106,8 @@ final class BackupService {
     }
     final manifest = _decodeManifest(manifestBytes);
     final backupSchema = manifest['schemaVersion'];
-    if (backupSchema is! int || backupSchema != database.schemaVersion) {
+    if (backupSchema is! int ||
+        (backupSchema != 3 && backupSchema != database.schemaVersion)) {
       throw const AppFailure(FailureCode.storage, '备份 schema 版本不兼容');
     }
 
@@ -121,12 +123,15 @@ final class BackupService {
         final attachedVersion = await database
             .customSelect('PRAGMA backup.user_version')
             .getSingle();
-        if (attachedVersion.read<int>('user_version') !=
-            database.schemaVersion) {
+        final attachedSchema = attachedVersion.read<int>('user_version');
+        if (attachedSchema != 3 && attachedSchema != database.schemaVersion) {
           throw const AppFailure(FailureCode.storage, '备份数据库版本不兼容');
         }
         for (final statement in _mergeStatements) {
           await database.customStatement(statement);
+        }
+        if (attachedSchema >= 4) {
+          await database.customStatement(_mergeEpubReadingStates);
         }
       } finally {
         await database.customStatement('DETACH DATABASE backup');
@@ -137,7 +142,8 @@ final class BackupService {
       for (final entry in files.entries) {
         if (!entry.key.startsWith('library/')) continue;
         final fileName = p.basename(entry.key);
-        if (p.extension(fileName).toLowerCase() != '.pdf') continue;
+        final extension = p.extension(fileName).toLowerCase();
+        if (extension != '.pdf' && extension != '.epub') continue;
         final target = File(p.join(libraryRoot.path, fileName));
         if (await target.exists()) continue;
         await target.writeAsBytes(entry.value, flush: true);
@@ -210,3 +216,9 @@ const List<String> _mergeStatements = <String>[
       'SELECT stroke_id, document_version_id, page_index, z_index, stroke_json, '
       'created_at FROM backup.strokes',
 ];
+
+const String _mergeEpubReadingStates =
+    'INSERT OR IGNORE INTO epub_reading_states '
+    '(document_version_id, cfi, fraction, font_scale, theme, updated_at) '
+    'SELECT document_version_id, cfi, fraction, font_scale, theme, updated_at '
+    'FROM backup.epub_reading_states';

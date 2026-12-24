@@ -2356,6 +2356,433 @@ class ReadingStatesCompanion extends UpdateCompanion<ReadingState> {
   }
 }
 
+class $EpubReadingStatesTable extends EpubReadingStates
+    with TableInfo<$EpubReadingStatesTable, EpubReadingStateRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $EpubReadingStatesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _documentVersionIdMeta = const VerificationMeta(
+    'documentVersionId',
+  );
+  @override
+  late final GeneratedColumn<String> documentVersionId =
+      GeneratedColumn<String>(
+        'document_version_id',
+        aliasedName,
+        false,
+        type: DriftSqlType.string,
+        requiredDuringInsert: true,
+        defaultConstraints: GeneratedColumn.constraintIsAlways(
+          'REFERENCES document_versions (id) ON DELETE CASCADE',
+        ),
+      );
+  static const VerificationMeta _cfiMeta = const VerificationMeta('cfi');
+  @override
+  late final GeneratedColumn<String> cfi = GeneratedColumn<String>(
+    'cfi',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _fractionMeta = const VerificationMeta(
+    'fraction',
+  );
+  @override
+  late final GeneratedColumn<double> fraction = GeneratedColumn<double>(
+    'fraction',
+    aliasedName,
+    false,
+    type: DriftSqlType.double,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _fontScaleMeta = const VerificationMeta(
+    'fontScale',
+  );
+  @override
+  late final GeneratedColumn<double> fontScale = GeneratedColumn<double>(
+    'font_scale',
+    aliasedName,
+    false,
+    type: DriftSqlType.double,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _themeMeta = const VerificationMeta('theme');
+  @override
+  late final GeneratedColumn<String> theme = GeneratedColumn<String>(
+    'theme',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    documentVersionId,
+    cfi,
+    fraction,
+    fontScale,
+    theme,
+    updatedAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'epub_reading_states';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<EpubReadingStateRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('document_version_id')) {
+      context.handle(
+        _documentVersionIdMeta,
+        documentVersionId.isAcceptableOrUnknown(
+          data['document_version_id']!,
+          _documentVersionIdMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_documentVersionIdMeta);
+    }
+    if (data.containsKey('cfi')) {
+      context.handle(
+        _cfiMeta,
+        cfi.isAcceptableOrUnknown(data['cfi']!, _cfiMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_cfiMeta);
+    }
+    if (data.containsKey('fraction')) {
+      context.handle(
+        _fractionMeta,
+        fraction.isAcceptableOrUnknown(data['fraction']!, _fractionMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_fractionMeta);
+    }
+    if (data.containsKey('font_scale')) {
+      context.handle(
+        _fontScaleMeta,
+        fontScale.isAcceptableOrUnknown(data['font_scale']!, _fontScaleMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_fontScaleMeta);
+    }
+    if (data.containsKey('theme')) {
+      context.handle(
+        _themeMeta,
+        theme.isAcceptableOrUnknown(data['theme']!, _themeMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_themeMeta);
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_updatedAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {documentVersionId};
+  @override
+  EpubReadingStateRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return EpubReadingStateRow(
+      documentVersionId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}document_version_id'],
+      )!,
+      cfi: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}cfi'],
+      )!,
+      fraction: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}fraction'],
+      )!,
+      fontScale: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}font_scale'],
+      )!,
+      theme: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}theme'],
+      )!,
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}updated_at'],
+      )!,
+    );
+  }
+
+  @override
+  $EpubReadingStatesTable createAlias(String alias) {
+    return $EpubReadingStatesTable(attachedDatabase, alias);
+  }
+}
+
+class EpubReadingStateRow extends DataClass
+    implements Insertable<EpubReadingStateRow> {
+  final String documentVersionId;
+  final String cfi;
+  final double fraction;
+  final double fontScale;
+  final String theme;
+  final DateTime updatedAt;
+  const EpubReadingStateRow({
+    required this.documentVersionId,
+    required this.cfi,
+    required this.fraction,
+    required this.fontScale,
+    required this.theme,
+    required this.updatedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['document_version_id'] = Variable<String>(documentVersionId);
+    map['cfi'] = Variable<String>(cfi);
+    map['fraction'] = Variable<double>(fraction);
+    map['font_scale'] = Variable<double>(fontScale);
+    map['theme'] = Variable<String>(theme);
+    map['updated_at'] = Variable<DateTime>(updatedAt);
+    return map;
+  }
+
+  EpubReadingStatesCompanion toCompanion(bool nullToAbsent) {
+    return EpubReadingStatesCompanion(
+      documentVersionId: Value(documentVersionId),
+      cfi: Value(cfi),
+      fraction: Value(fraction),
+      fontScale: Value(fontScale),
+      theme: Value(theme),
+      updatedAt: Value(updatedAt),
+    );
+  }
+
+  factory EpubReadingStateRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return EpubReadingStateRow(
+      documentVersionId: serializer.fromJson<String>(json['documentVersionId']),
+      cfi: serializer.fromJson<String>(json['cfi']),
+      fraction: serializer.fromJson<double>(json['fraction']),
+      fontScale: serializer.fromJson<double>(json['fontScale']),
+      theme: serializer.fromJson<String>(json['theme']),
+      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'documentVersionId': serializer.toJson<String>(documentVersionId),
+      'cfi': serializer.toJson<String>(cfi),
+      'fraction': serializer.toJson<double>(fraction),
+      'fontScale': serializer.toJson<double>(fontScale),
+      'theme': serializer.toJson<String>(theme),
+      'updatedAt': serializer.toJson<DateTime>(updatedAt),
+    };
+  }
+
+  EpubReadingStateRow copyWith({
+    String? documentVersionId,
+    String? cfi,
+    double? fraction,
+    double? fontScale,
+    String? theme,
+    DateTime? updatedAt,
+  }) => EpubReadingStateRow(
+    documentVersionId: documentVersionId ?? this.documentVersionId,
+    cfi: cfi ?? this.cfi,
+    fraction: fraction ?? this.fraction,
+    fontScale: fontScale ?? this.fontScale,
+    theme: theme ?? this.theme,
+    updatedAt: updatedAt ?? this.updatedAt,
+  );
+  EpubReadingStateRow copyWithCompanion(EpubReadingStatesCompanion data) {
+    return EpubReadingStateRow(
+      documentVersionId: data.documentVersionId.present
+          ? data.documentVersionId.value
+          : this.documentVersionId,
+      cfi: data.cfi.present ? data.cfi.value : this.cfi,
+      fraction: data.fraction.present ? data.fraction.value : this.fraction,
+      fontScale: data.fontScale.present ? data.fontScale.value : this.fontScale,
+      theme: data.theme.present ? data.theme.value : this.theme,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('EpubReadingStateRow(')
+          ..write('documentVersionId: $documentVersionId, ')
+          ..write('cfi: $cfi, ')
+          ..write('fraction: $fraction, ')
+          ..write('fontScale: $fontScale, ')
+          ..write('theme: $theme, ')
+          ..write('updatedAt: $updatedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    documentVersionId,
+    cfi,
+    fraction,
+    fontScale,
+    theme,
+    updatedAt,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is EpubReadingStateRow &&
+          other.documentVersionId == this.documentVersionId &&
+          other.cfi == this.cfi &&
+          other.fraction == this.fraction &&
+          other.fontScale == this.fontScale &&
+          other.theme == this.theme &&
+          other.updatedAt == this.updatedAt);
+}
+
+class EpubReadingStatesCompanion extends UpdateCompanion<EpubReadingStateRow> {
+  final Value<String> documentVersionId;
+  final Value<String> cfi;
+  final Value<double> fraction;
+  final Value<double> fontScale;
+  final Value<String> theme;
+  final Value<DateTime> updatedAt;
+  final Value<int> rowid;
+  const EpubReadingStatesCompanion({
+    this.documentVersionId = const Value.absent(),
+    this.cfi = const Value.absent(),
+    this.fraction = const Value.absent(),
+    this.fontScale = const Value.absent(),
+    this.theme = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  EpubReadingStatesCompanion.insert({
+    required String documentVersionId,
+    required String cfi,
+    required double fraction,
+    required double fontScale,
+    required String theme,
+    required DateTime updatedAt,
+    this.rowid = const Value.absent(),
+  }) : documentVersionId = Value(documentVersionId),
+       cfi = Value(cfi),
+       fraction = Value(fraction),
+       fontScale = Value(fontScale),
+       theme = Value(theme),
+       updatedAt = Value(updatedAt);
+  static Insertable<EpubReadingStateRow> custom({
+    Expression<String>? documentVersionId,
+    Expression<String>? cfi,
+    Expression<double>? fraction,
+    Expression<double>? fontScale,
+    Expression<String>? theme,
+    Expression<DateTime>? updatedAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (documentVersionId != null) 'document_version_id': documentVersionId,
+      if (cfi != null) 'cfi': cfi,
+      if (fraction != null) 'fraction': fraction,
+      if (fontScale != null) 'font_scale': fontScale,
+      if (theme != null) 'theme': theme,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  EpubReadingStatesCompanion copyWith({
+    Value<String>? documentVersionId,
+    Value<String>? cfi,
+    Value<double>? fraction,
+    Value<double>? fontScale,
+    Value<String>? theme,
+    Value<DateTime>? updatedAt,
+    Value<int>? rowid,
+  }) {
+    return EpubReadingStatesCompanion(
+      documentVersionId: documentVersionId ?? this.documentVersionId,
+      cfi: cfi ?? this.cfi,
+      fraction: fraction ?? this.fraction,
+      fontScale: fontScale ?? this.fontScale,
+      theme: theme ?? this.theme,
+      updatedAt: updatedAt ?? this.updatedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (documentVersionId.present) {
+      map['document_version_id'] = Variable<String>(documentVersionId.value);
+    }
+    if (cfi.present) {
+      map['cfi'] = Variable<String>(cfi.value);
+    }
+    if (fraction.present) {
+      map['fraction'] = Variable<double>(fraction.value);
+    }
+    if (fontScale.present) {
+      map['font_scale'] = Variable<double>(fontScale.value);
+    }
+    if (theme.present) {
+      map['theme'] = Variable<String>(theme.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<DateTime>(updatedAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('EpubReadingStatesCompanion(')
+          ..write('documentVersionId: $documentVersionId, ')
+          ..write('cfi: $cfi, ')
+          ..write('fraction: $fraction, ')
+          ..write('fontScale: $fontScale, ')
+          ..write('theme: $theme, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 class $StrokesTable extends Strokes with TableInfo<$StrokesTable, StrokeRow> {
   @override
   final GeneratedDatabase attachedDatabase;
@@ -2795,6 +3222,8 @@ abstract class _$ReaderDatabase extends GeneratedDatabase {
   late final $LibraryAssetsTable libraryAssets = $LibraryAssetsTable(this);
   late final $PageGeometriesTable pageGeometries = $PageGeometriesTable(this);
   late final $ReadingStatesTable readingStates = $ReadingStatesTable(this);
+  late final $EpubReadingStatesTable epubReadingStates =
+      $EpubReadingStatesTable(this);
   late final $StrokesTable strokes = $StrokesTable(this);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
@@ -2806,6 +3235,7 @@ abstract class _$ReaderDatabase extends GeneratedDatabase {
     libraryAssets,
     pageGeometries,
     readingStates,
+    epubReadingStates,
     strokes,
   ];
   @override
@@ -2830,6 +3260,13 @@ abstract class _$ReaderDatabase extends GeneratedDatabase {
         limitUpdateKind: UpdateKind.delete,
       ),
       result: [TableUpdate('reading_states', kind: UpdateKind.delete)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'document_versions',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('epub_reading_states', kind: UpdateKind.delete)],
     ),
     WritePropagation(
       on: TableUpdateQuery.onTableName(
@@ -3241,6 +3678,31 @@ final class $$DocumentVersionsTableReferences
     );
   }
 
+  static MultiTypedResultKey<$EpubReadingStatesTable, List<EpubReadingStateRow>>
+  _epubReadingStatesRefsTable(_$ReaderDatabase db) =>
+      MultiTypedResultKey.fromTable(
+        db.epubReadingStates,
+        aliasName:
+            'document_versions__id__epub_reading_states__document_version_id',
+      );
+
+  $$EpubReadingStatesTableProcessedTableManager get epubReadingStatesRefs {
+    final manager =
+        $$EpubReadingStatesTableTableManager(
+          $_db,
+          $_db.epubReadingStates,
+        ).filter(
+          (f) => f.documentVersionId.id.sqlEquals($_itemColumn<String>('id')!),
+        );
+
+    final cache = $_typedResult.readTableOrNull(
+      _epubReadingStatesRefsTable($_db),
+    );
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
   static MultiTypedResultKey<$StrokesTable, List<StrokeRow>> _strokesRefsTable(
     _$ReaderDatabase db,
   ) => MultiTypedResultKey.fromTable(
@@ -3373,6 +3835,31 @@ class $$DocumentVersionsTableFilterComposer
           }) => $$ReadingStatesTableFilterComposer(
             $db: $db,
             $table: $db.readingStates,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> epubReadingStatesRefs(
+    Expression<bool> Function($$EpubReadingStatesTableFilterComposer f) f,
+  ) {
+    final $$EpubReadingStatesTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.epubReadingStates,
+      getReferencedColumn: (t) => t.documentVersionId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$EpubReadingStatesTableFilterComposer(
+            $db: $db,
+            $table: $db.epubReadingStates,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
@@ -3591,6 +4078,32 @@ class $$DocumentVersionsTableAnnotationComposer
     return f(composer);
   }
 
+  Expression<T> epubReadingStatesRefs<T extends Object>(
+    Expression<T> Function($$EpubReadingStatesTableAnnotationComposer a) f,
+  ) {
+    final $$EpubReadingStatesTableAnnotationComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.id,
+          referencedTable: $db.epubReadingStates,
+          getReferencedColumn: (t) => t.documentVersionId,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$EpubReadingStatesTableAnnotationComposer(
+                $db: $db,
+                $table: $db.epubReadingStates,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return f(composer);
+  }
+
   Expression<T> strokesRefs<T extends Object>(
     Expression<T> Function($$StrokesTableAnnotationComposer a) f,
   ) {
@@ -3634,6 +4147,7 @@ class $$DocumentVersionsTableTableManager
             bool documentId,
             bool pageGeometriesRefs,
             bool readingStatesRefs,
+            bool epubReadingStatesRefs,
             bool strokesRefs,
           })
         > {
@@ -3711,6 +4225,7 @@ class $$DocumentVersionsTableTableManager
                 documentId = false,
                 pageGeometriesRefs = false,
                 readingStatesRefs = false,
+                epubReadingStatesRefs = false,
                 strokesRefs = false,
               }) {
                 return PrefetchHooks(
@@ -3718,6 +4233,7 @@ class $$DocumentVersionsTableTableManager
                   explicitlyWatchedTables: [
                     if (pageGeometriesRefs) db.pageGeometries,
                     if (readingStatesRefs) db.readingStates,
+                    if (epubReadingStatesRefs) db.epubReadingStates,
                     if (strokesRefs) db.strokes,
                   ],
                   addJoins:
@@ -3792,6 +4308,26 @@ class $$DocumentVersionsTableTableManager
                           referencedColumn: 'document_version_id',
                           typedResults: items,
                         ),
+                      if (epubReadingStatesRefs)
+                        await $_getPrefetchedDataByColumns<
+                          DocumentVersion,
+                          $DocumentVersionsTable,
+                          EpubReadingStateRow,
+                          $EpubReadingStatesTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$DocumentVersionsTableReferences
+                              ._epubReadingStatesRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$DocumentVersionsTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).epubReadingStatesRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'document_version_id',
+                          typedResults: items,
+                        ),
                       if (strokesRefs)
                         await $_getPrefetchedDataByColumns<
                           DocumentVersion,
@@ -3836,6 +4372,7 @@ typedef $$DocumentVersionsTableProcessedTableManager =
         bool documentId,
         bool pageGeometriesRefs,
         bool readingStatesRefs,
+        bool epubReadingStatesRefs,
         bool strokesRefs,
       })
     >;
@@ -4826,6 +5363,358 @@ typedef $$ReadingStatesTableProcessedTableManager =
       ReadingState,
       PrefetchHooks Function({bool documentVersionId})
     >;
+typedef $$EpubReadingStatesTableCreateCompanionBuilder =
+    EpubReadingStatesCompanion Function({
+      required String documentVersionId,
+      required String cfi,
+      required double fraction,
+      required double fontScale,
+      required String theme,
+      required DateTime updatedAt,
+      Value<int> rowid,
+    });
+typedef $$EpubReadingStatesTableUpdateCompanionBuilder =
+    EpubReadingStatesCompanion Function({
+      Value<String> documentVersionId,
+      Value<String> cfi,
+      Value<double> fraction,
+      Value<double> fontScale,
+      Value<String> theme,
+      Value<DateTime> updatedAt,
+      Value<int> rowid,
+    });
+
+final class $$EpubReadingStatesTableReferences
+    extends
+        BaseReferences<
+          _$ReaderDatabase,
+          $EpubReadingStatesTable,
+          EpubReadingStateRow
+        > {
+  $$EpubReadingStatesTableReferences(
+    super.$_db,
+    super.$_table,
+    super.$_typedResult,
+  );
+
+  static $DocumentVersionsTable _documentVersionIdTable(_$ReaderDatabase db) =>
+      db.documentVersions.createAlias(
+        'epub_reading_states__document_version_id__document_versions__id',
+      );
+
+  $$DocumentVersionsTableProcessedTableManager get documentVersionId {
+    final $_column = $_itemColumn<String>('document_version_id')!;
+
+    final manager = $$DocumentVersionsTableTableManager(
+      $_db,
+      $_db.documentVersions,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_documentVersionIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$EpubReadingStatesTableFilterComposer
+    extends Composer<_$ReaderDatabase, $EpubReadingStatesTable> {
+  $$EpubReadingStatesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get cfi => $composableBuilder(
+    column: $table.cfi,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get fraction => $composableBuilder(
+    column: $table.fraction,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get fontScale => $composableBuilder(
+    column: $table.fontScale,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get theme => $composableBuilder(
+    column: $table.theme,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$DocumentVersionsTableFilterComposer get documentVersionId {
+    final $$DocumentVersionsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.documentVersionId,
+      referencedTable: $db.documentVersions,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$DocumentVersionsTableFilterComposer(
+            $db: $db,
+            $table: $db.documentVersions,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$EpubReadingStatesTableOrderingComposer
+    extends Composer<_$ReaderDatabase, $EpubReadingStatesTable> {
+  $$EpubReadingStatesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get cfi => $composableBuilder(
+    column: $table.cfi,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get fraction => $composableBuilder(
+    column: $table.fraction,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get fontScale => $composableBuilder(
+    column: $table.fontScale,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get theme => $composableBuilder(
+    column: $table.theme,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$DocumentVersionsTableOrderingComposer get documentVersionId {
+    final $$DocumentVersionsTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.documentVersionId,
+      referencedTable: $db.documentVersions,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$DocumentVersionsTableOrderingComposer(
+            $db: $db,
+            $table: $db.documentVersions,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$EpubReadingStatesTableAnnotationComposer
+    extends Composer<_$ReaderDatabase, $EpubReadingStatesTable> {
+  $$EpubReadingStatesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get cfi =>
+      $composableBuilder(column: $table.cfi, builder: (column) => column);
+
+  GeneratedColumn<double> get fraction =>
+      $composableBuilder(column: $table.fraction, builder: (column) => column);
+
+  GeneratedColumn<double> get fontScale =>
+      $composableBuilder(column: $table.fontScale, builder: (column) => column);
+
+  GeneratedColumn<String> get theme =>
+      $composableBuilder(column: $table.theme, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+
+  $$DocumentVersionsTableAnnotationComposer get documentVersionId {
+    final $$DocumentVersionsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.documentVersionId,
+      referencedTable: $db.documentVersions,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$DocumentVersionsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.documentVersions,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$EpubReadingStatesTableTableManager
+    extends
+        RootTableManager<
+          _$ReaderDatabase,
+          $EpubReadingStatesTable,
+          EpubReadingStateRow,
+          $$EpubReadingStatesTableFilterComposer,
+          $$EpubReadingStatesTableOrderingComposer,
+          $$EpubReadingStatesTableAnnotationComposer,
+          $$EpubReadingStatesTableCreateCompanionBuilder,
+          $$EpubReadingStatesTableUpdateCompanionBuilder,
+          (EpubReadingStateRow, $$EpubReadingStatesTableReferences),
+          EpubReadingStateRow,
+          PrefetchHooks Function({bool documentVersionId})
+        > {
+  $$EpubReadingStatesTableTableManager(
+    _$ReaderDatabase db,
+    $EpubReadingStatesTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$EpubReadingStatesTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$EpubReadingStatesTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$EpubReadingStatesTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<String> documentVersionId = const Value.absent(),
+                Value<String> cfi = const Value.absent(),
+                Value<double> fraction = const Value.absent(),
+                Value<double> fontScale = const Value.absent(),
+                Value<String> theme = const Value.absent(),
+                Value<DateTime> updatedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => EpubReadingStatesCompanion(
+                documentVersionId: documentVersionId,
+                cfi: cfi,
+                fraction: fraction,
+                fontScale: fontScale,
+                theme: theme,
+                updatedAt: updatedAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String documentVersionId,
+                required String cfi,
+                required double fraction,
+                required double fontScale,
+                required String theme,
+                required DateTime updatedAt,
+                Value<int> rowid = const Value.absent(),
+              }) => EpubReadingStatesCompanion.insert(
+                documentVersionId: documentVersionId,
+                cfi: cfi,
+                fraction: fraction,
+                fontScale: fontScale,
+                theme: theme,
+                updatedAt: updatedAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$EpubReadingStatesTable, EpubReadingStateRow>(
+                    table,
+                  ),
+                  $$EpubReadingStatesTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({documentVersionId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (documentVersionId) {
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.documentVersionId,
+                        referencedTable: $$EpubReadingStatesTableReferences
+                            ._documentVersionIdTable(db),
+                        referencedColumn: $$EpubReadingStatesTableReferences
+                            ._documentVersionIdTable(db)
+                            .id,
+                      ) as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$EpubReadingStatesTableProcessedTableManager =
+    ProcessedTableManager<
+      _$ReaderDatabase,
+      $EpubReadingStatesTable,
+      EpubReadingStateRow,
+      $$EpubReadingStatesTableFilterComposer,
+      $$EpubReadingStatesTableOrderingComposer,
+      $$EpubReadingStatesTableAnnotationComposer,
+      $$EpubReadingStatesTableCreateCompanionBuilder,
+      $$EpubReadingStatesTableUpdateCompanionBuilder,
+      (EpubReadingStateRow, $$EpubReadingStatesTableReferences),
+      EpubReadingStateRow,
+      PrefetchHooks Function({bool documentVersionId})
+    >;
 typedef $$StrokesTableCreateCompanionBuilder = StrokesCompanion Function({
   required String strokeId,
   required String documentVersionId,
@@ -5176,6 +6065,8 @@ class $ReaderDatabaseManager {
       $$PageGeometriesTableTableManager(_db, _db.pageGeometries);
   $$ReadingStatesTableTableManager get readingStates =>
       $$ReadingStatesTableTableManager(_db, _db.readingStates);
+  $$EpubReadingStatesTableTableManager get epubReadingStates =>
+      $$EpubReadingStatesTableTableManager(_db, _db.epubReadingStates);
   $$StrokesTableTableManager get strokes =>
       $$StrokesTableTableManager(_db, _db.strokes);
 }

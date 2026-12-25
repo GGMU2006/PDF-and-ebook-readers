@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:ui' as ui;
@@ -5,6 +6,7 @@ import 'dart:ui' as ui;
 import 'package:domain/domain.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:ink/ink.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pdfreader/src/fixture_manifest.dart';
 import 'package:pdfreader/src/ink_controller.dart';
@@ -336,5 +338,68 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.textContaining('E_PDF_OPEN'), findsOneWidget);
     expect(find.text('重试'), findsOneWidget);
+  });
+
+  testWidgets('page ink is revealed only when the page image is ready', (
+    tester,
+  ) async {
+    final telemetry = TelemetryRecorder();
+    addTearDown(telemetry.dispose);
+    final controller = InkController(
+      documentVersionId: '6f0c2f5e-8a4d-4f7b-9d3e-2b1a4c5d6e7f',
+      pageCount: 3,
+    );
+    addTearDown(controller.dispose);
+    controller.restore(<int, List<Stroke>>{
+      1: <Stroke>[
+        Stroke(
+          strokeId: '77777777-7777-4777-8777-777777777777',
+          documentVersionId: '6f0c2f5e-8a4d-4f7b-9d3e-2b1a4c5d6e7f',
+          pageIndex: 1,
+          brush: Brush.pen(),
+          samples: <StrokeSample>[
+            StrokeSample(x: 100, y: 100, pressure: 0.5, relativeMs: 0),
+            StrokeSample(x: 180, y: 160, pressure: 0.5, relativeMs: 10),
+          ],
+        ),
+      ],
+    });
+    controller.setCurrentPage(1);
+
+    final imageCompleter = Completer<ui.Image>();
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: PageCanvas(
+            pageIndex: 1,
+            pageSize: const ui.Size(595, 842),
+            geometry: PageGeometry.standard(width: 595, height: 842),
+            loadPageImage: (_) => imageCompleter.future,
+            controller: controller,
+            telemetry: telemetry,
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+
+    dynamic painter() => tester
+        .widget<CustomPaint>(find.byKey(const ValueKey<String>('page-paint')))
+        .painter;
+    expect(painter().showInk, isFalse);
+    expect(painter().image, isNull);
+
+    final recorder = ui.PictureRecorder();
+    ui.Canvas(recorder).drawRect(
+      const ui.Rect.fromLTWH(0, 0, 10, 10),
+      ui.Paint()..color = const ui.Color(0xFFFFFFFF),
+    );
+    final image = await recorder.endRecording().toImage(10, 10);
+    imageCompleter.complete(image);
+    await tester.pump();
+    await tester.pump();
+
+    expect(painter().showInk, isTrue);
+    expect(painter().image, isNotNull);
   });
 }

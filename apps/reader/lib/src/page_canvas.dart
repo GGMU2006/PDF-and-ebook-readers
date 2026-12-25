@@ -180,6 +180,7 @@ class _PageCanvasState extends State<PageCanvas> {
                   zoom: _zoom,
                   pan: _pan,
                   viewportCenter: _viewportCenter,
+                  showInk: _image != null && _imagePage == widget.pageIndex,
                 ),
               ),
               if (_loading && _image == null)
@@ -632,6 +633,7 @@ class _PagePainter extends CustomPainter {
     required this.zoom,
     required this.pan,
     required this.viewportCenter,
+    required this.showInk,
   }) : super(repaint: controller);
 
   final ui.Image? image;
@@ -642,6 +644,7 @@ class _PagePainter extends CustomPainter {
   final double zoom;
   final Offset pan;
   final Offset viewportCenter;
+  final bool showInk;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -671,19 +674,24 @@ class _PagePainter extends CustomPainter {
       );
     }
 
-    canvas.save();
-    canvas.clipRect(pageRect);
-    for (final stroke in controller.strokesForPage(pageIndex)) {
-      _paintSamples(canvas, stroke.brush, stroke.samples);
+    // A page switch creates a fresh canvas state. The old page image is gone,
+    // so paint the saved/active ink only after the new page image is available;
+    // otherwise ink briefly floats over a blank page before the page appears.
+    if (showInk) {
+      canvas.save();
+      canvas.clipRect(pageRect);
+      for (final stroke in controller.strokesForPage(pageIndex)) {
+        _paintSamples(canvas, stroke.brush, stroke.samples);
+      }
+      if (controller.activePageIndex == pageIndex) {
+        _paintSamples(
+          canvas,
+          controller.activeBrush ?? Brush.pen(),
+          controller.activeSamples,
+        );
+      }
+      canvas.restore();
     }
-    if (controller.activePageIndex == pageIndex) {
-      _paintSamples(
-        canvas,
-        controller.activeBrush ?? Brush.pen(),
-        controller.activeSamples,
-      );
-    }
-    canvas.restore();
 
     canvas.drawRect(
       pageRect,
@@ -747,6 +755,7 @@ class _PagePainter extends CustomPainter {
         oldDelegate.zoom != zoom ||
         oldDelegate.pan != pan ||
         oldDelegate.viewportCenter != viewportCenter ||
+        oldDelegate.showInk != showInk ||
         oldDelegate.pageIndex != pageIndex;
   }
 }

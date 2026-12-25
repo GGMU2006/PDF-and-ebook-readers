@@ -1,6 +1,6 @@
 # Handoff
 
-> 状态：M0 短时真机通过；M1 用户手测通过；M2 几何/手写/持久化/备份恢复通过；M3 带笔记 PDF 导出通过；M4 缩放/平移与独立画笔设置通过；M5 EPUB 2/3 最小阅读流程通过；M5.1 真实 EPUB 图片与书名修复通过；M6 UI 刷新已构建、覆盖安装并真机截图确认；M6.1 页面缩放边界与真实文件封面已真机复验。
+> 状态：M0 短时真机通过；M1 用户手测通过；M2 几何/手写/持久化/备份恢复通过；M3 带笔记 PDF 导出通过；M4 缩放/平移与独立画笔设置通过；M5 EPUB 2/3 最小阅读流程通过；M5.1 真实 EPUB 图片与书名修复通过；M6 UI 刷新已构建、覆盖安装并真机截图确认；M6.1 页面缩放边界与真实文件封面已真机复验；M6.2 翻页笔迹时序已修复并真机复验。
 > 更新日期：2026-12-25。
 > 本文件描述实际完成项；设计基线见根 `README.md`。
 
@@ -13,6 +13,8 @@ M5 EPUB 阅读预览：导入并校验无 DRM EPUB、WebView + foliate-js 排版
 **M6 UI 刷新（`0.10.0+13`，2026-12-25）**：按 `emil-design-eng` 与 `apple-design` skill 做展示层优化——暖纸/墨色主题、书库书卡、阅读器工具组/底部页码条、画笔设置面板和 EPUB 顶部/底部栏。只改 `apps/reader/lib/src/` 与版本号；书库数据、笔迹、坐标、schema、导出与 EPUB runtime 均未变。
 
 **M6.1 缩放边界与真实封面（`0.11.0+14`，2026-12-25）**：最小缩放改为适应页面（100%），页面拖动被约束在视口内，缩回 100% 自动回中；PDF 渲染首页、EPUB 提取内嵌封面，并以内容哈希缓存在 `library/.cover-cache/`，无封面文件继续使用首字占位。详见下方 M6.1 节与 `docs/ui-refresh-report.md`。
+
+**M6.2 翻页笔迹时序（`0.11.1+15`，2026-12-25）**：用户反馈翻页时会先看到新页笔迹、后看到页面。`PageCanvas` 按页重建后，新页图片尚未就绪（`_image` 为空）时 painter 仍绘制了该页笔迹；现仅在 `_image` 存在且 `_imagePage == pageIndex` 时绘制笔迹，页面与笔迹一起出现。新增 widget 回归测试 `page ink is revealed only when the page image is ready`。详见下方 M6.2 节。
 
 ## 重要架构偏离
 
@@ -41,6 +43,7 @@ M5 EPUB 阅读预览：导入并校验无 DRM EPUB、WebView + foliate-js 排版
 | `2576a76` | 移除在 CI 中不稳定的标题修复 widget 测试（逻辑由 reader_epub/storage 测试与真机覆盖） |
 | `82c39ee` / `84b5cb3` / `09e280a` | M6 UI 刷新、文档与 CI 证据（0.10.0+13） |
 | `62d39e1` / `d6a7e45` | M6.1 缩放边界与真实文件封面（0.11.0+14） |
+| `4c5ccc4` | M6.2 翻页笔迹仅在页面图片就绪后绘制；0.11.1+15 |
 
 ## M1 已完成（保留）
 
@@ -117,6 +120,15 @@ M5 EPUB 阅读预览：导入并校验无 DRM EPUB、WebView + foliate-js 排版
 - CI：**run #45 全绿**（[51648851467](https://github.com/GGMU2006/PDF-and-ebook-readers/actions/runs/51648851467)，head `d6a7e45`）——Contracts 与 Dart and Flutter 均 success；`dart run melos test` **97 tests** 通过（domain 30 + ink 7 + app 31 + reader_epub 11 + reader_pdf 6 + storage 12），包含新增 1 个缩放边界测试与 5 个 EPUB 封面测试。
 - 未执行/限制：没有在真机上做双指捏合边界的专项点验（双指逻辑走同一 `_constrainPan`，widget 测试在 CI 通过）；未重跑长时手写、导出、备份恢复或 EPUB 阅读整链；封面缓存不进备份（恢复后由原文件重新生成），数据库/协议版本未变。
 
+## M6.2 翻页笔迹时序（`0.11.1+15`）
+
+- 用户反馈：翻页时先显示笔迹，再显示页面。原因：`PageCanvas` 用 `ValueKey<int>(pageIndex)` 重建，新页图片异步加载；加载完成前 `_image == null`，但 `_PagePainter` 已经用 `controller.strokesForPage(pageIndex)` 绘制了新页保存的笔迹（以及进行中的笔迹），于是笔迹短暂悬在空白页上。
+- 修复（提交 `4c5ccc4`）：`_PagePainter` 增加 `showInk: _image != null && _imagePage == widget.pageIndex`；保存笔迹与进行中笔迹都只在当前页图片可用时绘制；`shouldRepaint` 纳入该状态。重新放大渲染同一页时 `_imagePage == pageIndex`，笔迹不受影响；页面错误时不显示孤立的笔迹。仅改 `PageCanvas` 展示门控，不改坐标、笔迹 schema、持久化或导出。
+- 回归测试：`apps/reader/test/reader_screen_test.dart` 新增 `page ink is revealed only when the page image is ready`，用 `Completer<ui.Image>` 手动控制 `loadPageImage`，断言图片未完成时 painter 的 `showInk == false`、`image == null`，完成加载后才 `showInk == true`。CI 中 app 测试从 31 增至 32。
+- CI：**run #47 全绿**（[51803675322](https://github.com/GGMU2006/PDF-and-ebook-readers/actions/runs/51803675322)，head `4c5ccc4`）——Contracts 与 Dart and Flutter 均 success；`dart run melos test` **98 tests** 通过（domain 30 + ink 7 + app 32 + reader_epub 11 + reader_pdf 6 + storage 12）。`main` 与 `codex/ui-polish` 均快进到 `4c5ccc4`。
+- 版本 `0.11.1+15`；APK：`artifacts/PDF-Reader-0.11.1-page-ink-arm64.apk`，28,553,623 bytes，SHA-256 `2369248E898279AE227D925A198989F6DD96692B1C9BA1B3ED05F866AE81A4B1`。
+- 真机：MatePad Air 上 `adb install -r` 覆盖安装成功（versionName `0.11.1` / versionCode `15`），原有 6 本书与阅读状态保留。在 G0 样本第 2 页临时关闭“仅手写笔”后画 1 条笔迹，回第 1 页再翻到第 2 页，页面正常显示且笔迹叠加；撤销后“笔迹 0”，重新打开“仅手写笔”并返回书库。该设备无 `screenrecord`，未能逐帧录屏；时序由上述可控异步 widget 测试锁定。
+
 ## 证据
 
 | 检查 | 命令 | 结果 |
@@ -128,6 +140,8 @@ M5 EPUB 阅读预览：导入并校验无 DRM EPUB、WebView + foliate-js 排版
 | M4.1 画笔设置真机 | 29 页文档 + ADB 手指 | 底部面板显示画笔种类/粗细/颜色（无额外参数）；选铅笔+蓝色+9.0 pt 后绘制可见（笔迹 46→47）；0.8.0+10 安装成功 |
 | M5 CI | `dart run melos test` | **通过**：[run #37](https://github.com/GGMU2006/PDF-and-ebook-readers/actions/runs/51632664615)，88 tests（domain 30 + ink 7 + app 30 + reader_epub 4 + reader_pdf 6 + storage 11） |
 | M5.1 CI | `dart run melos test` | **通过**：[run #41](https://github.com/GGMU2006/PDF-and-ebook-readers/actions/runs/51641018653)，91 tests（domain 30 + ink 7 + app 30 + reader_epub 6 + reader_pdf 6 + storage 12） |
+| M6.2 CI | `dart run melos test` | **通过**：[run #47](https://github.com/GGMU2006/PDF-and-ebook-readers/actions/runs/51803675322)，98 tests（domain 30 + ink 7 + app 32 + reader_epub 11 + reader_pdf 6 + storage 12）；新增翻页笔迹时序 widget 测试 |
+| M6.2 真机翻页 | G0 样本 / 0.11.1+15 | 临时在第 2 页画 1 条笔迹，回第 1 页再翻回第 2 页：页面与笔迹正常叠加；撤销后笔迹 0；恢复“仅手写笔”设置；系统无 screenrecord，逐帧时序由 widget 测试覆盖 |
 | M5.1 真机真实书 | 9.2 MB《回到马克思》EPUB | 打开版权信息图片页：马克思像、特里尔故居照片正常显示（图片 blob URL，naturalWidth>0）；书库/阅读页书名显示“回到马克思”（原“未命名 EPUB”自动修复）；0.9.1+12 release 安装后复验通过 |
 | M5 真机 EPUB2 | HarmonyOS / Huawei WebView 114.0.5.302 | 导入“山中读书：EPUB 2 示例”；打开显示中文正文；下一页→第二章 68%；目录 3 项，跳第三章 100%；字号 120%、羊皮纸主题生效；返回后库显示 100%，重开恢复第三章/100%/120%/羊皮纸 |
 | M5 真机 EPUB3 | 同上 | 导入“山中读书：EPUB 3 示例”；打开章节；目录 3 项，跳第二章 68% |
@@ -158,6 +172,7 @@ M5 EPUB 阅读预览：导入并校验无 DRM EPUB、WebView + foliate-js 排版
 10. EPUB 仍只完成只读最小闭环：未做选文/高亮/文字批注/手写卡片、搜索、书签、封面列表；自制 EPUB 2/3 与真实 9.2MB《回到马克思》已测，但脚注、复杂排版、固定版式、超大文件未验证；“书籍内脚本被 CSP 阻断”按 foliate-js 建议实现，未用恶意样本验证。
 11. EPUB 阅读状态每次 relocate 保存（未节流）；WebView 的正文选择/链接跳转/缩放实际体验和 469 页 PDF 导出仍需后续测试。
 12. EPUB manifest 补全目前只按扩展名补图片/CSS/字体/音视频资源；极端损坏的 OPF、未在 ZIP 内存在的引用或加密字体仍可能失败。书名自动修复只针对占位标题“未命名 EPUB”，不会覆盖用户已有正常书名。
+13. M6.2 翻页时“笔迹先于页面”的修复由可控异步 widget 测试锁定绘制顺序；真机只复验了常规翻页显示，设备无 `screenrecord`，未做逐帧录屏证据。翻页图片尚未预加载，图片就绪前显示加载指示且不显示笔迹。
 
 ## 下一项最小任务
 

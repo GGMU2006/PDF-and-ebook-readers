@@ -20,13 +20,15 @@
 | Flutter 测试（CI，M4.1 0.8.0+10） | **通过**：domain 30 + ink 7 + app 29 + reader_pdf 6 + storage 8 = 80 | [run #35](https://github.com/GGMU2006/PDF-and-ebook-readers/actions/runs/51626858932) |
 | Flutter 测试（CI，M5 0.9.0+11） | **通过**：domain 30 + ink 7 + app 30 + reader_epub 4 + reader_pdf 6 + storage 11 = 88 | [run #37](https://github.com/GGMU2006/PDF-and-ebook-readers/actions/runs/51632664615) |
 | Flutter 测试（CI，M5.1 0.9.1+12） | **通过**：domain 30 + ink 7 + app 30 + reader_epub 6 + reader_pdf 6 + storage 12 = 91 | [run #41](https://github.com/GGMU2006/PDF-and-ebook-readers/actions/runs/51641018653) |
+| Flutter 测试（CI，M6.2 0.11.1+15） | **通过**：domain 30 + ink 7 + app 32 + reader_epub 11 + reader_pdf 6 + storage 12 = 98（新增翻页笔迹时序 widget 测试） | [run #47](https://github.com/GGMU2006/PDF-and-ebook-readers/actions/runs/51803675322) |
 | 首轮真机 APK | 0.1.0+1 / versionCode 1；23,904,090 bytes；SHA-256 `AD813FCC25023C7ABA60F30EF1AA487CB90E5D9B829222DFB1FC3DB2D6FDD077` | 用户平板实测 |
 | 修复版 APK | 0.1.1+2 / versionCode 2；23,904,094 bytes；SHA-256 `0F2B5B1A48BD1D31527FE7DAF61ABC274877D6784DA0513239FD73EC7C013752` | `flutter build apk --release --target-platform android-arm64` |
 | M1 APK | 0.2.0+3 / versionCode 3；27,050,995 bytes；SHA-256 `DAD3ED57917232F0F811765A9188C1716A0095CDCA38705482AAD5DE45381649`；含 libsqlite3/pdfium；无 INTERNET | 构建 + `aapt2`/`tar -tf` |
 | M5.1 EPUB 修复 APK | 0.9.1+12 / versionCode 12；28,422,043 bytes；SHA-256 `920657C1B82DBC53162D70D838E70D05B21F6EF5B582ADF4A836BFF8F5FCDDD2`；含 libsqlite3/pdfium、WebView 插件；无 INTERNET | 构建 + 真机真实书复验 |
 | M6 UI 刷新 APK | 0.10.0+13 / versionCode 13；28,553,623 bytes；SHA-256 `C7FD1B5ED4B7C2AAFE1AF43AC3ACB9D81D0C1E48D7B565DA2E483635E5EF2011`；`adb install -r` 覆盖安装成功，原书库与阅读状态保留 | 构建 + 真机安装 |
 | M6.1 缩放边界与真实封面 APK | 0.11.0+14 / versionCode 14；28,553,623 bytes；SHA-256 `669116505C2594FD6CBA610C3D4A2838DEB581F72774CD79841BFA641D2C31CB`；`adb install -r` 覆盖安装成功，原 6 本书与进度保留 | 构建 + 真机安装 |
-| APK 身份 | `com.ggmu2006.pdfreader`，versionName 0.11.0 / code 14，minSdk 24，targetSdk 36，label “PDF Reader” | `aapt2 dump badging` / `dumpsys package` |
+| M6.2 翻页笔迹时序 APK | 0.11.1+15 / versionCode 15；28,553,623 bytes；SHA-256 `2369248E898279AE227D925A198989F6DD96692B1C9BA1B3ED05F866AE81A4B1`；`adb install -r` 覆盖 0.11.0+14，原 6 本书与阅读状态保留 | 构建 + 真机安装 |
+| APK 身份 | `com.ggmu2006.pdfreader`，versionName 0.11.1 / code 15，minSdk 24，targetSdk 36，label “PDF Reader” | `aapt2 dump badging` / `dumpsys package` |
 | APK 权限/资源 | 无 INTERNET 权限；`assets/flutter_assets/assets/fixtures/g0-basic.pdf`、`libpdfium.so`、`libpdfrx_pdfium_gate.so` 存在 | `aapt2 dump permissions`、`tar -tf` |
 
 ## 目标设备登记
@@ -39,7 +41,7 @@
 | 屏幕 | 逻辑 1244.44 × 817.78，DPR 2.25，刷新率约 120 Hz（物理约 2800 × 1840） |
 | 系统 WebView 版本 | Huawei WebView **114.0.5.302**（设置 → 应用和服务 → 应用管理 → Huawei WebView） |
 | 手写笔 | HUAWEI M-Pencil 3 |
-| 是否可安装 APK | 是；0.1.0+1、0.1.1+2、0.2.0+3、0.3.1+5、0.4.0+6、0.5.0+7、0.6.0+8、0.7.0+9、0.8.0+10、0.9.0+11、0.9.1+12 release 内测包均安装并运行 |
+| 是否可安装 APK | 是；0.1.0+1、0.1.1+2、0.2.0+3、0.3.1+5、0.4.0+6、0.5.0+7、0.6.0+8、0.7.0+9、0.8.0+10、0.9.0+11、0.9.1+12、0.10.0+13、0.11.0+14、0.11.1+15 release 内测包均安装并运行 |
 
 ## 首轮真机反馈（0.1.0+1，2026-12-02）
 
@@ -183,6 +185,17 @@ M2 预览最初用 `pdfium_dart` FFI 抽取几何，但 0.3.0+4 在真机打开�
 | 自动检查（本机） | `dart run melos analyze` 全绿；format 通过；纯 Dart 37 tests 通过；`flutter test packages/reader_epub/test/epub_cover_test.dart packages/reader_epub/test/epub_inspect_test.dart` 11 tests 通过；contracts/fixtures 通过 |
 | CI | **run #45 全绿**（[51648851467](https://github.com/GGMU2006/PDF-and-ebook-readers/actions/runs/51648851467)，head `d6a7e45`）：Contracts + Dart and Flutter success；`dart run melos test` 97 tests 通过（30+7+31+11+6+12），包含新增的缩放边界与 EPUB 封面测试 |
 | 回归边界 | 本轮未改 PDF 坐标/笔迹 schema/导出/EPUB runtime；未重跑长时手写、导出、备份恢复或 EPUB 阅读整链；双指边界的专项真机点验未做（widget 逻辑测试通过） |
+
+## M6.2 翻页笔迹时序（0.11.1+15）
+
+| 项目 | 状态 |
+| --- | --- |
+| 用户反馈复现 | 翻页时新页笔迹在页面图片加载完成前出现；根因是 `PageCanvas` 按页重建后 `_image == null` 时 painter 仍绘制笔迹 |
+| 修复 | `_PagePainter.showInk = _image != null && _imagePage == pageIndex`；保存/进行中的笔迹均仅在当前页图片就绪后绘制；重新渲染同一页（放大）不被隐藏 |
+| 自动化 | **CI 通过**：新增 widget 测试用 `Completer<ui.Image>` 延迟 `loadPageImage`，验证加载前 `showInk=false`、加载后 `showInk=true`；CI run #47，98 tests 全绿 |
+| 真机 | **通过**：0.11.1+15 覆盖安装，versionName `0.11.1` / versionCode `15`，6 本书与进度保留；G0 样本第 2 页临时 1 条笔迹，回第 1 页再翻回，页面正常且笔迹叠加；撤销后笔迹 0；恢复“仅手写笔”设置并返回书库 |
+| 证据边界 | 设备无 `screenrecord`，未逐帧录屏；绘制顺序由可控异步 widget 测试锁定 |
+| 回归边界 | 未改笔迹 schema/坐标/持久化/导出；只改 `PageCanvas` 绘制门控与版本号 |
 
 ## M3 导出（带笔记 PDF，已真机）
 

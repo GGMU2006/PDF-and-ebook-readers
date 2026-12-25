@@ -127,6 +127,7 @@ M1 应用不包含网络权限、AI 配置或远程请求；无需 API Key，断
 - 备份：ZIP 同时包含 `.pdf`/`.epub` 与全部状态表；恢复接受 schema v3 旧备份（跳过新表），当前 schema 4。备份/恢复是合并语义。
 - 缩放/平移：`PageCanvas` 只变换视图坐标（围绕视口中心），输入点先逆变换回基础视图再用 `PageFit`/`PageGeometry` 映射 PDF 用户坐标；缩放不改变持久化数据。`penOnly` 打开时由 `GestureDetector` 处理双指捏合/单指拖动，关闭时单指用于书写；右上角按钮常驻。打开文档后 800ms 内忽略缩放手势，避免打开点击被新路由手势竞技场当成捏合。
 - 画笔设置：`showInkBrushSettings` 底部面板把 4 种 `InkPenType`、`penWidthPt` 滑块、`penColor` 色板分开；高亮笔使用 `highlighterWidthPt`/`highlighterColor`。生成已有 `Brush` 合同（kind=pen + color/width/opacity），不新增字段、无需迁移；不提供压力/稳定度等参数。
+- 翻页笔迹时序：`PageCanvas` 以 `pageIndex` 为 key 重建，新页图片异步加载；`_PagePainter.showInk` 仅在 `_image != null && _imagePage == pageIndex` 时绘制该页保存/进行中的笔迹，防止新页笔迹先出现在空白页上。页面和笔迹在图片就绪当帧一起出现；放大重渲染同一页时仍显示笔迹。
 - 导出：`PdfExportService` 在 pdfrx worker isolate 内用 PDFium 把笔迹路径追加到原页面并保存；阅读器使用 `file_picker`/share 保存。导出不重建原文字对象。
 - 备份：`VACUUM INTO` 生成 `reader.sqlite`，ZIP 内带 `manifest.json` 与 `library/*.pdf`；恢复用 `ATTACH` + `INSERT OR IGNORE` 合并，保留当前文档。
 - 删除：级联删除版本/几何/笔迹/阅读位置，并清理不再被引用的私有 PDF。

@@ -1,7 +1,7 @@
 # PDF Reader UI 刷新报告
 
 日期：2026-12-25  
-最终版本：`0.11.0+14`（versionCode 14）  
+UI 刷新版本：`0.11.0+14`（versionCode 14；后续追加修复 `0.11.1+15` 见第 9 节）<br>
 分支：`codex/ui-polish`  
 设备：HUAWEI MatePad Air（DBY2-W00），HarmonyOS 4.2 / Android API 31，1840×2800，120 Hz
 
@@ -200,3 +200,11 @@ CI：**run #45 全绿**，97 tests（见第 5 节）
 ## 8. 结论
 
 两项追加问题都已修复并真机确认：页面不再被缩成很小的图或拖出视野，缩回 100% 自动回中；书库显示 PDF 首页 / EPUB 内嵌封面，无封面才回退首字占位。整体 UI 刷新与回归通过 CI #43 → #45，最终安装包为 `PDF-Reader-0.11.0-zoom-covers-arm64.apk`。
+
+## 9. 后续追加：M6.2 翻页笔迹时序（0.11.1+15）
+
+- 用户反馈：翻页时先显示新页笔迹，再显示页面。`PageCanvas` 以 `pageIndex` 为 `ValueKey` 重建后，新页图片异步加载；加载前的 painter 虽然 `_image == null`，仍按新的 `pageIndex` 绘制了已保存/进行中的笔迹，导致笔迹短暂悬在空白页上。
+- 修复（提交 `4c5ccc4`）：`_PagePainter` 只在 `_image != null && _imagePage == pageIndex` 时绘制该页笔迹（`showInk` 门控）；页面加载完成后页面与笔迹同帧出现。仅改绘制门控，不改坐标、笔迹 schema、持久化或导出。
+- 回归测试：`reader_screen_test.dart` 新增 `page ink is revealed only when the page image is ready`，用 `Completer<ui.Image>` 控制 `loadPageImage`，断言图片完成前 `showInk=false`、完成后 `showInk=true`。
+- CI：**run #47 全绿**（[51803675322](https://github.com/GGMU2006/PDF-and-ebook-readers/actions/runs/51803675322)，head `4c5ccc4`），98 tests（domain 30 + ink 7 + app 32 + reader_epub 11 + reader_pdf 6 + storage 12）。
+- 真机：MatePad Air 覆盖安装 0.11.1+15（versionCode 15），6 本书与阅读状态保留；G0 样本第 2 页临时 1 条笔迹，回第 1 页再翻回，页面正常、笔迹叠加；撤销后笔迹 0；恢复“仅手写笔”设置并返回书库。设备无 `screenrecord`，未逐帧录屏；时序由 widget 测试锁定。APK：`artifacts/PDF-Reader-0.11.1-page-ink-arm64.apk`，28,553,623 bytes，SHA-256 `2369248E898279AE227D925A198989F6DD96692B1C9BA1B3ED05F866AE81A4B1`。

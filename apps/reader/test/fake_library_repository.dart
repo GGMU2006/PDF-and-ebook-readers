@@ -137,10 +137,7 @@ final class FakeLibraryRepository implements LibraryRepository {
       updatedAt: now,
     );
     _epubAnnotations
-        .putIfAbsent(
-          documentVersionId,
-          () => <EpubTextAnnotation>[],
-        )
+        .putIfAbsent(documentVersionId, () => <EpubTextAnnotation>[])
         .add(annotation);
     return annotation;
   }

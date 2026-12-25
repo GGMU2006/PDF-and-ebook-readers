@@ -210,7 +210,16 @@ const flattenToc = (items, depth = 0, output = []) => {
 }
 
 const reportError = error => {
-    post({ type: 'error', message: String(error?.message ?? error) })
+    const message = String(error?.message ?? error)
+    // Chromium reports a benign ResizeObserver loop warning as a global error
+    // after an overlay is attached. It does not prevent the annotation from
+    // drawing and must not replace the reading surface with an error banner.
+    if (message.includes('ResizeObserver loop limit exceeded') ||
+        message.includes('ResizeObserver loop completed with undelivered notifications.')) {
+        console.warn(message)
+        return
+    }
+    post({ type: 'error', message })
 }
 
 // EPUB text highlights and selection → CFI range.

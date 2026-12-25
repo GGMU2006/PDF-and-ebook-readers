@@ -25,7 +25,7 @@ F:\Projects\PDF Reader\PDF-and-ebook-readers
 | pnpm | 12.25.1 | 用户 npm 前缀（`C:\Users\<user>\AppData\Roaming\npm`） |
 | Git | 2.55.0.windows.3 | 系统安装 |
 | pdfrx | 3.2.0 | `packages/reader_pdf` |
-| Drift / drift_flutter | 2.35.4 / 0.3.1 | `packages/storage`，schema v4 |
+| Drift / drift_flutter | 2.35.4 / 0.3.1 | `packages/storage`，schema v5 |
 | SQLite（sqlite3 native assets） | sqlite3 3.9.2 | 随 APK 构建 |
 | dart_mupdf_donut | 1.0.0 | `packages/reader_pdf` 纯 Dart 页面几何解析（MediaBox/CropBox/Rotation/UserUnit） |
 | file_selector | 1.1.0 | `apps/reader`，Android SAF 文件选择 |
@@ -117,14 +117,15 @@ M1 应用不包含网络权限、AI 配置或远程请求；无需 API Key，断
 
 ## 数据位置（Android）
 
-- SQLite：由 `drift_flutter` 放在应用私有支持目录，卸载应用会清除；当前 schema v4（v3 的页面几何/笔迹；v4 的 `epub_reading_states`），v1/v2/v3 数据在打开时自动迁移。
+- SQLite：由 `drift_flutter` 放在应用私有支持目录，卸载应用会清除；当前 schema v5（v3 的页面几何/笔迹；v4 的 `epub_reading_states`；v5 的 `epub_text_annotations`），v1–v4 数据在打开时自动迁移。
 - 导入 PDF：`getApplicationDocumentsDirectory()/library/<sha256>.pdf`，不可变副本；不覆盖用户原文件。
 - 页面几何：导入时用纯 Dart 解析器读取 MediaBox/CropBox/旋转/UserUnit 并随版本存入 SQLite；M1 旧文档在打开时懒抽取。PDFium FFI 几何路径已因真机 isolate crash 移除。
 - 笔迹：schema v3 的 `strokes` 表按 documentVersion/page 存合同 JSON；App 在添加/擦除/清空/撤销/重做后按页替换落库。
 - EPUB：`packages/reader_epub` 校验 EPUB（ZIP/mimetype/container/OPF，拒绝加密）；`webview_flutter` 从 `tool/epub_reader` 生成的 bundle 加载 foliate-js。页面 CSP 只允许自有脚本与 blob/data 资源；书籍字节通过 `FlutterBridge` 分块 base64 传入。阅读状态写 `epub_reading_states`（CFI/fraction/fontScale/theme），重开恢复 CFI。
+- EPUB 文字高亮/批注（M7）：`selectionchange` → `view.getCFI(index, range)` → `epubcfi(...)` range + `exactQuote` + 前后 40 字 → Flutter 浮条「高亮/批注」；`epub_text_annotations` 存颜色、可选批注、revision；`Overlayer.highlight` 绘制，`create-overlay` 重加、`show-annotation` 打开编辑，`goToCfi` 跳转。改字号/主题会触发 paginator 重排并重画 overlay。`ResizeObserver loop …` 是 Chromium 良性警告，`reportError` 中过滤，不作为阅读错误。
 - 真实 EPUB 兼容：一些转换工具会重建 OPF 但丢掉 manifest 的图片项。`tool/epub_reader/main.js` 在 `view.open` 后读取 ZIP/container，把缺失的图片/CSS/字体/音视频资源补进 `resources.manifest`，foliate 才能把 `src` 重写为 blob URL。书名回退顺序：OPF `dc:title` → NCX `docTitle`（清理 `_流式`/`(copy)` 后缀）→ 清理 z-library 噪声的文件名 → `未命名 EPUB`；`LibraryScreen` 会对旧 `未命名 EPUB` 记录调用 `updateDocumentTitle` 自动修复。
 - WebView 114 兼容：`main.js` 补 `Object.groupBy`/`Map.groupBy` polyfill（foliate-js 需要）。改 JS 后按 `tool/epub_reader/README.md` 用 esbuild 重新生成 `reader_bundle.js`。
-- 备份：ZIP 同时包含 `.pdf`/`.epub` 与全部状态表；恢复接受 schema v3 旧备份（跳过新表），当前 schema 4。备份/恢复是合并语义。
+- 备份：ZIP 同时包含 `.pdf`/`.epub` 与全部状态表；当前 schema 5，恢复接受 schema 3/4/5 备份（低版本里缺失的表跳过合并）。备份/恢复是合并语义；v5 备份含 EPUB 文字批注。
 - 缩放/平移：`PageCanvas` 只变换视图坐标（围绕视口中心），输入点先逆变换回基础视图再用 `PageFit`/`PageGeometry` 映射 PDF 用户坐标；缩放不改变持久化数据。`penOnly` 打开时由 `GestureDetector` 处理双指捏合/单指拖动，关闭时单指用于书写；右上角按钮常驻。打开文档后 800ms 内忽略缩放手势，避免打开点击被新路由手势竞技场当成捏合。
 - 画笔设置：`showInkBrushSettings` 底部面板把 4 种 `InkPenType`、`penWidthPt` 滑块、`penColor` 色板分开；高亮笔使用 `highlighterWidthPt`/`highlighterColor`。生成已有 `Brush` 合同（kind=pen + color/width/opacity），不新增字段、无需迁移；不提供压力/稳定度等参数。
 - 翻页笔迹时序：`PageCanvas` 以 `pageIndex` 为 key 重建，新页图片异步加载；`_PagePainter.showInk` 仅在 `_image != null && _imagePage == pageIndex` 时绘制该页保存/进行中的笔迹，防止新页笔迹先出现在空白页上。页面和笔迹在图片就绪当帧一起出现；放大重渲染同一页时仍显示笔迹。

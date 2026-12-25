@@ -101,6 +101,32 @@ class EpubReadingStates extends Table {
   Set<Column<Object>> get primaryKey => <Column<Object>>{documentVersionId};
 }
 
+/// Text highlight + optional comment in a reflowable EPUB.
+///
+/// [cfiRange] is the canonical anchor; [exactQuote], [prefix] and [suffix]
+/// preserve the selected text and its surrounding context for validation after
+/// reflow. This is the first concrete storage projection of the design's
+/// Anchor + Annotation pair for EPUB text notes.
+@DataClassName('EpubTextAnnotationRow')
+class EpubTextAnnotations extends Table {
+  TextColumn get id => text()();
+  TextColumn get documentVersionId =>
+      text().references(DocumentVersions, #id, onDelete: KeyAction.cascade)();
+  TextColumn get spineHref => text()();
+  TextColumn get cfiRange => text()();
+  TextColumn get exactQuote => text()();
+  TextColumn get prefix => text().nullable()();
+  TextColumn get suffix => text().nullable()();
+  IntColumn get colorArgb => integer()();
+  TextColumn get note => text().nullable()();
+  IntColumn get revision => integer().withDefault(const Constant(1))();
+  DateTimeColumn get createdAt => dateTime()();
+  DateTimeColumn get updatedAt => dateTime()();
+
+  @override
+  Set<Column<Object>> get primaryKey => <Column<Object>>{id};
+}
+
 /// Persisted ink stroke, stored as a contract-valid stroke JSON document.
 @DataClassName('StrokeRow')
 class Strokes extends Table {
@@ -124,6 +150,7 @@ class Strokes extends Table {
     PageGeometries,
     ReadingStates,
     EpubReadingStates,
+    EpubTextAnnotations,
     Strokes,
   ],
 )
@@ -134,7 +161,7 @@ class ReaderDatabase extends _$ReaderDatabase {
   ReaderDatabase.open() : super(driftDatabase(name: 'reader'));
 
   @override
-  int get schemaVersion => 4;
+  int get schemaVersion => 5;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -150,6 +177,9 @@ class ReaderDatabase extends _$ReaderDatabase {
       }
       if (from < 4) {
         await m.createTable(epubReadingStates);
+      }
+      if (from < 5) {
+        await m.createTable(epubTextAnnotations);
       }
     },
     beforeOpen: (details) async {

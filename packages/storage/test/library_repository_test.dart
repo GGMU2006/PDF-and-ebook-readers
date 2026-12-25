@@ -234,6 +234,81 @@ void main() {
     },
   );
 
+  test('stores, updates and deletes EPUB text annotations', () async {
+    final source = File('../../tests/fixtures/epub/sample-epub3.epub');
+    final entry = await repository.importEpub(
+      sourceFile: source,
+      title: '山中读书：EPUB 3 示例',
+      spineCount: 3,
+    );
+    final annotation = await repository.addEpubTextAnnotation(
+      documentVersionId: entry.versionId,
+      spineHref: 'Text/chapter1.xhtml',
+      cfiRange: 'epubcfi(/6/4[ch1]!/4/2/1:0,/4/2/1:12)',
+      exactQuote: '山中读书',
+      prefix: '开头',
+      suffix: '示例',
+      colorArgb: 0xFFF3D36B,
+      note: '重点',
+    );
+    expect(annotation.documentVersionId, entry.versionId);
+    expect(annotation.spineHref, 'Text/chapter1.xhtml');
+    expect(annotation.cfiRange, startsWith('epubcfi('));
+    expect(annotation.exactQuote, '山中读书');
+    expect(annotation.prefix, '开头');
+    expect(annotation.suffix, '示例');
+    expect(annotation.colorArgb, 0xFFF3D36B);
+    expect(annotation.note, '重点');
+    expect(annotation.revision, 1);
+
+    final listed = await repository.epubTextAnnotationsFor(entry.versionId);
+    expect(listed, hasLength(1));
+    expect(listed.single.id, annotation.id);
+
+    final updated = await repository.updateEpubTextAnnotation(
+      annotationId: annotation.id,
+      colorArgb: 0xFF9BC4EF,
+      note: '  修改后的批注  ',
+    );
+    expect(updated.colorArgb, 0xFF9BC4EF);
+    expect(updated.note, '修改后的批注');
+    expect(updated.revision, 2);
+    expect(updated.cfiRange, annotation.cfiRange);
+    expect(updated.createdAt, annotation.createdAt);
+    expect(updated.exactQuote, annotation.exactQuote);
+
+    await expectLater(
+      repository.addEpubTextAnnotation(
+        documentVersionId: entry.versionId,
+        spineHref: 'Text/chapter1.xhtml',
+        cfiRange: annotation.cfiRange,
+        exactQuote: '另一段文字',
+        colorArgb: 0xFFF3D36B,
+      ),
+      throwsA(isA<AppFailure>()),
+    );
+    await expectLater(
+      repository.addEpubTextAnnotation(
+        documentVersionId: entry.versionId,
+        spineHref: 'Text/chapter1.xhtml',
+        cfiRange: '/6/4',
+        exactQuote: '文字',
+        colorArgb: 0xFFF3D36B,
+      ),
+      throwsA(isA<AppFailure>()),
+    );
+
+    await repository.deleteEpubTextAnnotation(annotation.id);
+    expect(await repository.epubTextAnnotationsFor(entry.versionId), isEmpty);
+    await expectLater(
+      repository.updateEpubTextAnnotation(
+        annotationId: annotation.id,
+        colorArgb: 0xFFF3D36B,
+      ),
+      throwsA(isA<AppFailure>()),
+    );
+  });
+
   test('backup includes EPUB file and EPUB reading state', () async {
     final source = File('../../tests/fixtures/epub/sample-epub2.epub');
     final entry = await repository.importEpub(
@@ -248,11 +323,22 @@ void main() {
       fontScale: 1.1,
       theme: 'dark',
     );
+    final annotation = await repository.addEpubTextAnnotation(
+      documentVersionId: entry.versionId,
+      spineHref: 'Text/chapter2.xhtml',
+      cfiRange: 'epubcfi(/6/4[ch2]!/4/2/1:0,/4/2/1:16)',
+      exactQuote: '第二段选文',
+      prefix: '前后',
+      suffix: '文',
+      colorArgb: 0xFFF3D36B,
+      note: '备份里的批注',
+    );
     final backup = File(p.join(temp.path, 'epub-backup.zip'));
     await repository.createBackup(backup);
 
     await repository.deleteDocument(entry.documentId);
     expect(await repository.listDocuments(), isEmpty);
+    expect(await repository.epubTextAnnotationsFor(entry.versionId), isEmpty);
     expect(await File(entry.filePath).exists(), isFalse);
 
     final summary = await repository.restoreBackup(backup);
@@ -268,6 +354,16 @@ void main() {
     expect(state.fraction, 0.63);
     expect(state.fontScale, 1.1);
     expect(state.theme, 'dark');
+    final restoredAnnotations = await repository.epubTextAnnotationsFor(
+      restored.single.versionId,
+    );
+    expect(restoredAnnotations, hasLength(1));
+    expect(restoredAnnotations.single.id, annotation.id);
+    expect(restoredAnnotations.single.exactQuote, '第二段选文');
+    expect(restoredAnnotations.single.note, '备份里的批注');
+    expect(restoredAnnotations.single.colorArgb, 0xFFF3D36B);
+    expect(restoredAnnotations.single.prefix, '前后');
+    expect(restoredAnnotations.single.suffix, '文');
   });
 
   test('backs up, deletes and restores a document with its stroke', () async {
@@ -327,6 +423,7 @@ void main() {
         await snapshot.writeAsBytes(bytes, flush: true);
         final raw = sqlite.sqlite3.open(snapshot.path);
         raw.execute('DROP TABLE epub_reading_states');
+        raw.execute('DROP TABLE epub_text_annotations');
         raw.execute('PRAGMA user_version = 3');
         raw.close();
         bytes = await snapshot.readAsBytes();
@@ -347,7 +444,72 @@ void main() {
     expect(await repository.lastPageFor(entry.versionId), 2);
   });
 
-  test('migrates a v1 database to v4 and preserves library rows', () async {
+  test(
+    'restores a schema v4 backup after the annotation table exists',
+    () async {
+      final source = File('../../tests/fixtures/epub/sample-epub2.epub');
+      final entry = await repository.importEpub(
+        sourceFile: source,
+        title: '旧版 EPUB',
+        spineCount: 3,
+      );
+      await repository.saveEpubState(
+        documentVersionId: entry.versionId,
+        cfi: '/6/4[ch2]!/4/2',
+        fraction: 0.5,
+        fontScale: 1,
+        theme: 'light',
+      );
+      await repository.addEpubTextAnnotation(
+        documentVersionId: entry.versionId,
+        spineHref: 'Text/chapter2.xhtml',
+        cfiRange: 'epubcfi(/6/4[ch2]!/4/2/1:0,/4/2/1:8)',
+        exactQuote: '旧备份中的选文',
+        colorArgb: 0xFFF3D36B,
+      );
+      final backup = File(p.join(temp.path, 'v5-native.zip'));
+      await repository.createBackup(backup);
+
+      final decoded = ZipDecoder().decodeBytes(await backup.readAsBytes());
+      final legacy = Archive();
+      for (final file in decoded) {
+        if (!file.isFile) continue;
+        var bytes = file.readBytes();
+        if (file.name == 'reader.sqlite' && bytes != null) {
+          final snapshot = File(p.join(temp.path, 'v4.sqlite'));
+          await snapshot.writeAsBytes(bytes, flush: true);
+          final raw = sqlite.sqlite3.open(snapshot.path);
+          raw.execute('DROP TABLE epub_text_annotations');
+          raw.execute('PRAGMA user_version = 4');
+          raw.close();
+          bytes = await snapshot.readAsBytes();
+        } else if (file.name == 'manifest.json' && bytes != null) {
+          final manifest =
+              jsonDecode(utf8.decode(bytes)) as Map<String, Object?>;
+          manifest['schemaVersion'] = 4;
+          bytes = utf8.encode(jsonEncode(manifest));
+        }
+        legacy.addFile(ArchiveFile(file.name, bytes!.length, bytes));
+      }
+      final legacyBackup = File(p.join(temp.path, 'v4-backup.zip'));
+      await legacyBackup.writeAsBytes(ZipEncoder().encode(legacy), flush: true);
+
+      await repository.deleteDocument(entry.documentId);
+      final summary = await repository.restoreBackup(legacyBackup);
+      expect(summary.documentsAdded, 1);
+      final restored = await repository.listDocuments();
+      expect(restored, hasLength(1));
+      final state = await repository.epubStateFor(restored.single.versionId);
+      expect(state, isNotNull);
+      expect(state!.cfi, '/6/4[ch2]!/4/2');
+      expect(
+        await repository.epubTextAnnotationsFor(restored.single.versionId),
+        isEmpty,
+      );
+    },
+  );
+
+  test('migrates a v1 database to v5 and preserves library rows', () async {
     final path = p.join(temp.path, 'v1.sqlite');
     final raw = sqlite.sqlite3.open(path);
     raw.execute('PRAGMA user_version = 1');
@@ -473,8 +635,12 @@ void main() {
       final version = await migrated
           .customSelect('PRAGMA user_version')
           .getSingle();
-      expect(version.read<int>('user_version'), 4);
+      expect(version.read<int>('user_version'), 5);
       expect(await migrated.select(migrated.epubReadingStates).get(), isEmpty);
+      expect(
+        await migrated.select(migrated.epubTextAnnotations).get(),
+        isEmpty,
+      );
     } finally {
       await migrated.close();
     }

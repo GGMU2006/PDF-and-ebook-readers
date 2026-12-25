@@ -25,6 +25,45 @@ typedef EpubRelocateCallback = void Function(
 typedef EpubTocCallback = void Function(List<EpubTocItem> items);
 typedef EpubErrorCallback = void Function(String message);
 
+/// The minimal highlight data the WebView runtime needs to draw an overlay.
+final class EpubReaderAnnotation {
+  const EpubReaderAnnotation({
+    required this.id,
+    required this.cfi,
+    required this.colorArgb,
+  });
+
+  final String id;
+  final String cfi;
+  final int colorArgb;
+
+  Map<String, Object?> toJson() => <String, Object?>{
+    'id': id,
+    'cfi': cfi,
+    'colorArgb': colorArgb,
+  };
+}
+
+/// A non-empty text selection reported by the current EPUB document.
+final class EpubReaderSelection {
+  const EpubReaderSelection({
+    required this.cfi,
+    required this.spineHref,
+    required this.quote,
+    this.prefix = '',
+    this.suffix = '',
+  });
+
+  final String cfi;
+  final String spineHref;
+  final String quote;
+  final String prefix;
+  final String suffix;
+}
+
+typedef EpubSelectionCallback = void Function(EpubReaderSelection selection);
+typedef EpubAnnotationTapCallback = void Function(String annotationId);
+
 /// Restricted foliate-js WebView reader.
 ///
 /// The host sends EPUB bytes over a JavaScript channel in base64 chunks; the
@@ -39,6 +78,10 @@ class EpubReaderView extends StatefulWidget {
     required this.initialTheme,
     required this.onRelocate,
     required this.onToc,
+    this.initialAnnotations = const <EpubReaderAnnotation>[],
+    this.onSelection,
+    this.onSelectionCleared,
+    this.onAnnotationTap,
     this.onReady,
     this.onError,
   });
@@ -49,6 +92,10 @@ class EpubReaderView extends StatefulWidget {
   final String initialTheme;
   final EpubRelocateCallback onRelocate;
   final EpubTocCallback onToc;
+  final List<EpubReaderAnnotation> initialAnnotations;
+  final EpubSelectionCallback? onSelection;
+  final VoidCallback? onSelectionCleared;
+  final EpubAnnotationTapCallback? onAnnotationTap;
   final VoidCallback? onReady;
   final EpubErrorCallback? onError;
 
@@ -141,6 +188,25 @@ class EpubReaderViewState extends State<EpubReaderView> {
               : 0,
           '${payload['tocLabel'] ?? ''}',
         );
+      case 'selection':
+        final cfi = '${payload['cfi'] ?? ''}';
+        final quote = '${payload['quote'] ?? ''}';
+        if (cfi.isEmpty || quote.isEmpty) return;
+        widget.onSelection?.call(
+          EpubReaderSelection(
+            cfi: cfi,
+            spineHref: '${payload['spineHref'] ?? ''}',
+            quote: quote,
+            prefix: '${payload['prefix'] ?? ''}',
+            suffix: '${payload['suffix'] ?? ''}',
+          ),
+        );
+      case 'selectionCleared':
+        widget.onSelectionCleared?.call();
+      case 'annotationTap':
+        final id = '${payload['id'] ?? ''}';
+        if (id.isEmpty) return;
+        widget.onAnnotationTap?.call(id);
       case 'ready':
         _ready = true;
         if (!_disposed) widget.onReady?.call();
@@ -156,6 +222,10 @@ class EpubReaderViewState extends State<EpubReaderView> {
         'cfi': widget.initialCfi ?? '',
         'fontScale': widget.initialFontScale,
         'theme': widget.initialTheme,
+        'annotations': <Map<String, Object?>>[
+          for (final annotation in widget.initialAnnotations)
+            annotation.toJson(),
+        ],
       });
       await _controller.runJavaScript('window.epubApp.configure($config);');
       await _controller.runJavaScript('window.epubApp.begin(${bytes.length});');
@@ -188,6 +258,30 @@ class EpubReaderViewState extends State<EpubReaderView> {
 
   Future<void> setTheme(String theme) {
     return _run('window.epubApp.setTheme(${jsonEncode(theme)});');
+  }
+
+  Future<void> addAnnotation(EpubReaderAnnotation annotation) {
+    return _run(
+      'window.epubApp.addAnnotation(${jsonEncode(annotation.toJson())});',
+    );
+  }
+
+  Future<void> updateAnnotation(EpubReaderAnnotation annotation) {
+    return _run(
+      'window.epubApp.updateAnnotation(${jsonEncode(annotation.toJson())});',
+    );
+  }
+
+  Future<void> removeAnnotation(String id) {
+    return _run('window.epubApp.removeAnnotation(${jsonEncode(id)});');
+  }
+
+  Future<void> clearSelection() {
+    return _run('window.epubApp.clearSelection();');
+  }
+
+  Future<void> goToCfi(String cfi) {
+    return _run('window.epubApp.goToCfi(${jsonEncode(cfi)});');
   }
 
   Future<void> _run(String script) async {

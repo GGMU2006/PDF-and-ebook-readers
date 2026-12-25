@@ -17,6 +17,8 @@ final class FakeLibraryRepository implements LibraryRepository {
       <String, Map<int, List<Stroke>>>{};
   final Map<String, EpubReadingState> _epubStates =
       <String, EpubReadingState>{};
+  final Map<String, List<EpubTextAnnotation>> _epubAnnotations =
+      <String, List<EpubTextAnnotation>>{};
   bool closed = false;
 
   @override
@@ -97,6 +99,87 @@ final class FakeLibraryRepository implements LibraryRepository {
       theme: theme,
       updatedAt: DateTime.now(),
     );
+  }
+
+  @override
+  Future<List<EpubTextAnnotation>> epubTextAnnotationsFor(
+    String documentVersionId,
+  ) async {
+    return List<EpubTextAnnotation>.of(
+      _epubAnnotations[documentVersionId] ?? const <EpubTextAnnotation>[],
+    );
+  }
+
+  @override
+  Future<EpubTextAnnotation> addEpubTextAnnotation({
+    required String documentVersionId,
+    required String spineHref,
+    required String cfiRange,
+    required String exactQuote,
+    String? prefix,
+    String? suffix,
+    required int colorArgb,
+    String? note,
+  }) async {
+    final now = DateTime.now();
+    final annotation = EpubTextAnnotation(
+      id: newEntityId(),
+      documentVersionId: documentVersionId,
+      spineHref: spineHref,
+      cfiRange: cfiRange,
+      exactQuote: exactQuote,
+      prefix: prefix,
+      suffix: suffix,
+      colorArgb: colorArgb,
+      note: note,
+      revision: 1,
+      createdAt: now,
+      updatedAt: now,
+    );
+    _epubAnnotations
+        .putIfAbsent(
+          documentVersionId,
+          () => <EpubTextAnnotation>[],
+        )
+        .add(annotation);
+    return annotation;
+  }
+
+  @override
+  Future<EpubTextAnnotation> updateEpubTextAnnotation({
+    required String annotationId,
+    required int colorArgb,
+    String? note,
+  }) async {
+    for (final list in _epubAnnotations.values) {
+      final index = list.indexWhere((a) => a.id == annotationId);
+      if (index < 0) continue;
+      final old = list[index];
+      final updated = EpubTextAnnotation(
+        id: old.id,
+        documentVersionId: old.documentVersionId,
+        spineHref: old.spineHref,
+        cfiRange: old.cfiRange,
+        exactQuote: old.exactQuote,
+        prefix: old.prefix,
+        suffix: old.suffix,
+        colorArgb: colorArgb,
+        note: note,
+        revision: old.revision + 1,
+        createdAt: old.createdAt,
+        updatedAt: DateTime.now(),
+      );
+      list[index] = updated;
+      return updated;
+    }
+    throw StateError('annotation not found');
+  }
+
+  @override
+  Future<void> deleteEpubTextAnnotation(String annotationId) async {
+    for (final list in _epubAnnotations.values) {
+      list.removeWhere((a) => a.id == annotationId);
+    }
   }
 
   @override

@@ -69,6 +69,39 @@ final class EpubReadingState {
   final DateTime updatedAt;
 }
 
+/// A text highlight with an optional comment in a reflowable EPUB.
+final class EpubTextAnnotation {
+  const EpubTextAnnotation({
+    required this.id,
+    required this.documentVersionId,
+    required this.spineHref,
+    required this.cfiRange,
+    required this.exactQuote,
+    required this.colorArgb,
+    required this.revision,
+    required this.createdAt,
+    required this.updatedAt,
+    this.prefix,
+    this.suffix,
+    this.note,
+  });
+
+  final String id;
+  final String documentVersionId;
+  final String spineHref;
+  final String cfiRange;
+  final String exactQuote;
+  final String? prefix;
+  final String? suffix;
+  final int colorArgb;
+  final String? note;
+  final int revision;
+  final DateTime createdAt;
+  final DateTime updatedAt;
+
+  bool get hasNote => note != null && note!.trim().isNotEmpty;
+}
+
 /// Storage operations needed by the library UI; fakeable in widget tests.
 abstract interface class LibraryRepository {
   Future<List<LibraryEntry>> listDocuments();
@@ -103,6 +136,32 @@ abstract interface class LibraryRepository {
     required double fontScale,
     required String theme,
   });
+
+  /// All EPUB text highlights/comments, ordered by creation time.
+  Future<List<EpubTextAnnotation>> epubTextAnnotationsFor(
+    String documentVersionId,
+  );
+
+  /// Creates one EPUB text highlight; text anchors are immutable afterwards.
+  Future<EpubTextAnnotation> addEpubTextAnnotation({
+    required String documentVersionId,
+    required String spineHref,
+    required String cfiRange,
+    required String exactQuote,
+    String? prefix,
+    String? suffix,
+    required int colorArgb,
+    String? note,
+  });
+
+  /// Changes only the highlight color and optional comment of an annotation.
+  Future<EpubTextAnnotation> updateEpubTextAnnotation({
+    required String annotationId,
+    required int colorArgb,
+    String? note,
+  });
+
+  Future<void> deleteEpubTextAnnotation(String annotationId);
 
   /// Replaces all stored page geometries for [documentVersionId].
   Future<void> savePageGeometries(
@@ -503,6 +562,148 @@ final class DriftLibraryRepository implements LibraryRepository {
   }
 
   @override
+  Future<List<EpubTextAnnotation>> epubTextAnnotationsFor(
+    String documentVersionId,
+  ) async {
+    final rows =
+        await (database.select(database.epubTextAnnotations)
+              ..where(
+                (table) => table.documentVersionId.equals(documentVersionId),
+              )
+              ..orderBy([
+                (table) => OrderingTerm.asc(table.createdAt),
+                (table) => OrderingTerm.asc(table.id),
+              ]))
+            .get();
+    return <EpubTextAnnotation>[
+      for (final row in rows) _epubAnnotationFromRow(row),
+    ];
+  }
+
+  @override
+  Future<EpubTextAnnotation> addEpubTextAnnotation({
+    required String documentVersionId,
+    required String spineHref,
+    required String cfiRange,
+    required String exactQuote,
+    String? prefix,
+    String? suffix,
+    required int colorArgb,
+    String? note,
+  }) async {
+    _validateAnnotationColor(colorArgb);
+    final href = spineHref.trim();
+    final cfi = cfiRange.trim();
+    final quote = exactQuote.trim();
+    if (href.isEmpty ||
+        cfi.isEmpty ||
+        !cfi.startsWith('epubcfi(') ||
+        !cfi.endsWith(')') ||
+        quote.isEmpty) {
+      throw const AppFailure(FailureCode.invalidArgument, 'EPUB 选文锚点无效');
+    }
+    final version = await (database.select(
+      database.documentVersions,
+    )..where((table) => table.id.equals(documentVersionId))).getSingleOrNull();
+    if (version == null) {
+      throw const AppFailure(FailureCode.invalidArgument, '文档版本不存在');
+    }
+    final duplicate =
+        await (database.select(database.epubTextAnnotations)..where(
+              (table) =>
+                  table.documentVersionId.equals(documentVersionId) &
+                  table.cfiRange.equals(cfi),
+            ))
+            .getSingleOrNull();
+    if (duplicate != null) {
+      throw const AppFailure(FailureCode.invalidArgument, '这段文字已经添加过高亮');
+    }
+    final now = _clock();
+    final id = newEntityId();
+    final annotation = EpubTextAnnotation(
+      id: id,
+      documentVersionId: documentVersionId,
+      spineHref: href,
+      cfiRange: cfi,
+      exactQuote: quote,
+      prefix: _optionalAnnotationText(prefix),
+      suffix: _optionalAnnotationText(suffix),
+      colorArgb: colorArgb,
+      note: _optionalAnnotationText(note),
+      revision: 1,
+      createdAt: now,
+      updatedAt: now,
+    );
+    await database.transaction(() async {
+      await database
+          .into(database.epubTextAnnotations)
+          .insert(
+            EpubTextAnnotationsCompanion.insert(
+              id: annotation.id,
+              documentVersionId: annotation.documentVersionId,
+              spineHref: annotation.spineHref,
+              cfiRange: annotation.cfiRange,
+              exactQuote: annotation.exactQuote,
+              prefix: Value<String?>(annotation.prefix),
+              suffix: Value<String?>(annotation.suffix),
+              colorArgb: annotation.colorArgb,
+              note: Value<String?>(annotation.note),
+              revision: Value<int>(annotation.revision),
+              createdAt: annotation.createdAt,
+              updatedAt: annotation.updatedAt,
+            ),
+          );
+      await (database.update(database.documents)
+            ..where((table) => table.id.equals(version.documentId)))
+          .write(DocumentsCompanion(updatedAt: Value<DateTime>(now)));
+    });
+    return annotation;
+  }
+
+  @override
+  Future<EpubTextAnnotation> updateEpubTextAnnotation({
+    required String annotationId,
+    required int colorArgb,
+    String? note,
+  }) async {
+    _validateAnnotationColor(colorArgb);
+    final row = await (database.select(
+      database.epubTextAnnotations,
+    )..where((table) => table.id.equals(annotationId))).getSingleOrNull();
+    if (row == null) {
+      throw const AppFailure(FailureCode.invalidArgument, '批注不存在');
+    }
+    final now = _clock();
+    final cleanedNote = _optionalAnnotationText(note);
+    final revision = row.revision + 1;
+    await (database.update(
+      database.epubTextAnnotations,
+    )..where((table) => table.id.equals(annotationId))).write(
+      EpubTextAnnotationsCompanion(
+        colorArgb: Value<int>(colorArgb),
+        note: Value<String?>(cleanedNote),
+        revision: Value<int>(revision),
+        updatedAt: Value<DateTime>(now),
+      ),
+    );
+    return _epubAnnotationFromRow(
+      row.copyWith(
+        colorArgb: colorArgb,
+        note: Value<String?>(cleanedNote),
+        revision: revision,
+        updatedAt: now,
+      ),
+    );
+  }
+
+  @override
+  Future<void> deleteEpubTextAnnotation(String annotationId) async {
+    await (database.delete(
+      database.epubTextAnnotations,
+    )..where((table) => table.id.equals(annotationId))).go();
+  }
+
+  @override
   Future<void> updateDocumentTitle(String documentId, String title) async {
     final normalized = title.trim();
     if (normalized.isEmpty) {
@@ -814,4 +1015,32 @@ final class DriftLibraryRepository implements LibraryRepository {
     final digest = await sha256.bind(file.openRead()).first;
     return digest.toString();
   }
+}
+
+EpubTextAnnotation _epubAnnotationFromRow(EpubTextAnnotationRow row) {
+  return EpubTextAnnotation(
+    id: row.id,
+    documentVersionId: row.documentVersionId,
+    spineHref: row.spineHref,
+    cfiRange: row.cfiRange,
+    exactQuote: row.exactQuote,
+    prefix: row.prefix,
+    suffix: row.suffix,
+    colorArgb: row.colorArgb,
+    note: row.note,
+    revision: row.revision,
+    createdAt: row.createdAt,
+    updatedAt: row.updatedAt,
+  );
+}
+
+void _validateAnnotationColor(int value) {
+  if (value < 0 || value > 0xFFFFFFFF) {
+    throw const AppFailure(FailureCode.invalidArgument, '高亮颜色无效');
+  }
+}
+
+String? _optionalAnnotationText(String? value) {
+  final text = value?.trim();
+  return text == null || text.isEmpty ? null : text;
 }

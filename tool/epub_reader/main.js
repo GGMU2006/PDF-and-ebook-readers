@@ -1,4 +1,5 @@
 import './vendor/view.js'
+import { Overlayer } from './vendor/overlayer.js'
 import { ZipReader, BlobReader, TextWriter, configure } from './vendor/vendor/zip.js'
 
 configure({ useWebWorkers: false })
@@ -125,7 +126,7 @@ if (typeof Map.groupBy !== 'function') {
 const view = document.getElementById('view')
 const bridge = globalThis.FlutterBridge
 
-let state = { fontScale: 1, theme: 'light', cfi: '' }
+let state = { fontScale: 1, theme: 'light', cfi: '', annotations: [] }
 let chunks = []
 let expectedBytes = 0
 let receivedBytes = 0
@@ -212,6 +213,209 @@ const reportError = error => {
     post({ type: 'error', message: String(error?.message ?? error) })
 }
 
+// EPUB text highlights and selection → CFI range.
+
+let annotationsById = new Map()
+let annotationsByValue = new Map()
+let annotationsByIndex = new Map()
+
+const annotationFromWire = value => {
+    if (!value || typeof value !== 'object') return null
+    const id = typeof value.id === 'string' ? value.id : ''
+    const cfi = typeof value.cfi === 'string' ? value.cfi : ''
+    if (!id || !cfi) return null
+    const numeric = Number(value.colorArgb)
+    return {
+        id,
+        cfi,
+        colorArgb: Number.isFinite(numeric) ? numeric >>> 0 : 0xFFF3D36B,
+    }
+}
+
+const annotationColor = annotation => {
+    const value = Number(annotation?.colorArgb) >>> 0
+    return `#${(value & 0xFFFFFF).toString(16).padStart(6, '0')}`
+}
+
+const foliateAnnotation = annotation => ({
+    value: annotation.cfi,
+    id: annotation.id,
+    color: annotationColor(annotation),
+})
+
+const rebuildAnnotationMaps = () => {
+    annotationsById = new Map()
+    annotationsByValue = new Map()
+    annotationsByIndex = new Map()
+    for (const raw of state.annotations ?? []) {
+        const annotation = annotationFromWire(raw)
+        if (!annotation) continue
+        let index = null
+        try {
+            const resolved = view.book ? view.resolveCFI(annotation.cfi) : null
+            if (resolved && Number.isInteger(resolved.index) && resolved.index >= 0) {
+                index = resolved.index
+            }
+        } catch (error) {
+            console.warn('Unresolved EPUB annotation', annotation.id, error)
+        }
+        const indexed = { ...annotation, index }
+        annotationsById.set(indexed.id, indexed)
+        annotationsByValue.set(indexed.cfi, indexed)
+        if (index !== null) {
+            const list = annotationsByIndex.get(index) ?? []
+            list.push(indexed)
+            annotationsByIndex.set(index, list)
+        }
+    }
+}
+
+const upsertEpubAnnotation = async value => {
+    const annotation = annotationFromWire(value)
+    if (!annotation) return false
+    const previous = annotationsById.get(annotation.id)
+    state.annotations = [
+        ...(state.annotations ?? []).filter(item => annotationFromWire(item)?.id !== annotation.id),
+        annotation,
+    ]
+    rebuildAnnotationMaps()
+    const indexed = annotationsById.get(annotation.id)
+    if (!indexed || indexed.index === null) return false
+    try {
+        if (previous && previous.cfi !== indexed.cfi) {
+            await view.addAnnotation(foliateAnnotation(previous), true)
+        }
+        await view.addAnnotation(foliateAnnotation(indexed))
+        return true
+    } catch (error) {
+        console.warn('Could not draw EPUB annotation', error)
+        return false
+    }
+}
+
+const removeEpubAnnotation = async id => {
+    const key = String(id ?? '')
+    const previous = annotationsById.get(key)
+    state.annotations = (state.annotations ?? []).filter(
+        item => annotationFromWire(item)?.id !== key,
+    )
+    rebuildAnnotationMaps()
+    if (!previous) return
+    try {
+        await view.addAnnotation(foliateAnnotation(previous), true)
+    } catch (error) {
+        console.warn('Could not remove EPUB annotation', error)
+    }
+}
+
+let selectionTimer = null
+let lastSelectionKey = ''
+
+const normalizedText = value => String(value ?? '').replace(/\s+/g, ' ').trim()
+
+const selectionContext = (doc, range) => {
+    try {
+        const before = doc.createRange()
+        before.setStart(doc.body, 0)
+        before.setEnd(range.startContainer, range.startOffset)
+        const prefix = normalizedText(before.toString()).slice(-40)
+        const after = doc.createRange()
+        after.setStart(range.endContainer, range.endOffset)
+        after.setEnd(doc.body, doc.body.childNodes.length)
+        const suffix = normalizedText(after.toString()).slice(0, 40)
+        return { prefix, suffix }
+    } catch (error) {
+        return { prefix: '', suffix: '' }
+    }
+}
+
+const reportSelection = (doc, index) => {
+    let selection
+    try {
+        selection = doc.getSelection?.()
+    } catch (error) {
+        return
+    }
+    if (!selection || selection.rangeCount === 0 || selection.isCollapsed) {
+        if (lastSelectionKey) {
+            lastSelectionKey = ''
+            post({ type: 'selectionCleared' })
+        }
+        return
+    }
+    let range
+    try {
+        range = selection.getRangeAt(0)
+    } catch (error) {
+        return
+    }
+    const quote = normalizedText(range.toString())
+    if (!quote) return
+    let cfi = ''
+    try {
+        cfi = view.getCFI(index, range)
+    } catch (error) {
+        console.warn('Could not compute selection CFI', error)
+    }
+    if (!cfi || !cfi.startsWith('epubcfi(')) return
+    const key = `${cfi}|${quote}`
+    if (key === lastSelectionKey) return
+    lastSelectionKey = key
+    const { prefix, suffix } = selectionContext(doc, range)
+    post({
+        type: 'selection',
+        cfi,
+        spineHref: view.book?.sections?.[index]?.id ?? '',
+        quote,
+        prefix,
+        suffix,
+    })
+}
+
+const installSelectionListener = (doc, index) => {
+    doc.addEventListener('selectionchange', () => {
+        clearTimeout(selectionTimer)
+        selectionTimer = setTimeout(() => reportSelection(doc, index), 220)
+    })
+}
+
+const clearCurrentSelection = () => {
+    clearTimeout(selectionTimer)
+    selectionTimer = null
+    lastSelectionKey = ''
+    try {
+        for (const content of view.renderer?.getContents?.() ?? []) {
+            content.doc?.getSelection?.()?.removeAllRanges()
+        }
+    } catch (error) {
+        console.warn('Could not clear EPUB selection', error)
+    }
+    post({ type: 'selectionCleared' })
+}
+
+view.addEventListener('create-overlay', event => {
+    const index = event.detail?.index
+    for (const annotation of annotationsByIndex.get(index) ?? []) {
+        view.addAnnotation(foliateAnnotation(annotation)).catch(error =>
+            console.warn('Could not restore EPUB annotation', error))
+    }
+})
+
+view.addEventListener('draw-annotation', event => {
+    const { draw, annotation } = event.detail ?? {}
+    if (draw) draw(Overlayer.highlight, { color: annotation?.color ?? '#F3D36B' })
+})
+
+view.addEventListener('show-annotation', event => {
+    const annotation = annotationsByValue.get(event.detail?.value)
+    if (annotation) post({ type: 'annotationTap', id: annotation.id, cfi: annotation.cfi })
+})
+
+view.addEventListener('load', event => {
+    const { doc, index } = event.detail ?? {}
+    if (doc && Number.isInteger(index)) installSelectionListener(doc, index)
+})
+
 view.addEventListener('relocate', event => {
     const detail = event.detail ?? {}
     const cfi = detail.cfi ?? ''
@@ -233,6 +437,7 @@ const openBook = async file => {
         } catch (error) {
             console.warn('Could not repair EPUB manifest', error)
         }
+        rebuildAnnotationMaps()
         view.renderer?.setStyles?.(bookCss())
         applyOuterTheme()
 
@@ -272,6 +477,9 @@ window.epubApp = {
             fontScale: Number(config?.fontScale) || 1,
             theme: config?.theme || 'light',
             cfi: config?.cfi || '',
+            annotations: (Array.isArray(config?.annotations) ? config.annotations : [])
+                .map(annotationFromWire)
+                .filter(Boolean),
         }
     },
     begin(total) {
@@ -304,22 +512,43 @@ window.epubApp = {
         await openBook(file)
     },
     async next() {
+        clearCurrentSelection()
         try { await view.next() } catch (error) { reportError(error) }
     },
     async prev() {
+        clearCurrentSelection()
         try { await view.prev() } catch (error) { reportError(error) }
     },
     async goTo(href) {
+        clearCurrentSelection()
         try { await view.goTo(href) } catch (error) { reportError(error) }
+    },
+    async goToCfi(cfi) {
+        clearCurrentSelection()
+        try { await view.goTo(cfi) } catch (error) { reportError(error) }
+    },
+    async addAnnotation(annotation) {
+        await upsertEpubAnnotation(annotation)
+    },
+    async updateAnnotation(annotation) {
+        await upsertEpubAnnotation(annotation)
+    },
+    async removeAnnotation(id) {
+        await removeEpubAnnotation(id)
+    },
+    clearSelection() {
+        clearCurrentSelection()
     },
     setFontScale(value) {
         const numeric = Number(value)
         if (!Number.isFinite(numeric)) return
+        clearCurrentSelection()
         state.fontScale = Math.min(1.6, Math.max(0.8, numeric))
         applySettings()
     },
     setTheme(value) {
         if (!themePalette[value]) return
+        clearCurrentSelection()
         state.theme = value
         applySettings()
     },

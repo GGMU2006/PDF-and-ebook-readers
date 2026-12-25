@@ -107,7 +107,8 @@ final class BackupService {
     final manifest = _decodeManifest(manifestBytes);
     final backupSchema = manifest['schemaVersion'];
     if (backupSchema is! int ||
-        (backupSchema != 3 && backupSchema != database.schemaVersion)) {
+        backupSchema < 3 ||
+        backupSchema > database.schemaVersion) {
       throw const AppFailure(FailureCode.storage, '备份 schema 版本不兼容');
     }
 
@@ -124,7 +125,7 @@ final class BackupService {
             .customSelect('PRAGMA backup.user_version')
             .getSingle();
         final attachedSchema = attachedVersion.read<int>('user_version');
-        if (attachedSchema != 3 && attachedSchema != database.schemaVersion) {
+        if (attachedSchema < 3 || attachedSchema > database.schemaVersion) {
           throw const AppFailure(FailureCode.storage, '备份数据库版本不兼容');
         }
         for (final statement in _mergeStatements) {
@@ -132,6 +133,9 @@ final class BackupService {
         }
         if (attachedSchema >= 4) {
           await database.customStatement(_mergeEpubReadingStates);
+        }
+        if (attachedSchema >= 5) {
+          await database.customStatement(_mergeEpubTextAnnotations);
         }
       } finally {
         await database.customStatement('DETACH DATABASE backup');
@@ -222,3 +226,11 @@ const String _mergeEpubReadingStates =
     '(document_version_id, cfi, fraction, font_scale, theme, updated_at) '
     'SELECT document_version_id, cfi, fraction, font_scale, theme, updated_at '
     'FROM backup.epub_reading_states';
+
+const String _mergeEpubTextAnnotations =
+    'INSERT OR IGNORE INTO epub_text_annotations '
+    '(id, document_version_id, spine_href, cfi_range, exact_quote, prefix, '
+    'suffix, color_argb, note, revision, created_at, updated_at) '
+    'SELECT id, document_version_id, spine_href, cfi_range, exact_quote, prefix, '
+    'suffix, color_argb, note, revision, created_at, updated_at '
+    'FROM backup.epub_text_annotations';

@@ -2783,6 +2783,716 @@ class EpubReadingStatesCompanion extends UpdateCompanion<EpubReadingStateRow> {
   }
 }
 
+class $EpubTextAnnotationsTable extends EpubTextAnnotations
+    with TableInfo<$EpubTextAnnotationsTable, EpubTextAnnotationRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $EpubTextAnnotationsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _documentVersionIdMeta = const VerificationMeta(
+    'documentVersionId',
+  );
+  @override
+  late final GeneratedColumn<String> documentVersionId =
+      GeneratedColumn<String>(
+        'document_version_id',
+        aliasedName,
+        false,
+        type: DriftSqlType.string,
+        requiredDuringInsert: true,
+        defaultConstraints: GeneratedColumn.constraintIsAlways(
+          'REFERENCES document_versions (id) ON DELETE CASCADE',
+        ),
+      );
+  static const VerificationMeta _spineHrefMeta = const VerificationMeta(
+    'spineHref',
+  );
+  @override
+  late final GeneratedColumn<String> spineHref = GeneratedColumn<String>(
+    'spine_href',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _cfiRangeMeta = const VerificationMeta(
+    'cfiRange',
+  );
+  @override
+  late final GeneratedColumn<String> cfiRange = GeneratedColumn<String>(
+    'cfi_range',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _exactQuoteMeta = const VerificationMeta(
+    'exactQuote',
+  );
+  @override
+  late final GeneratedColumn<String> exactQuote = GeneratedColumn<String>(
+    'exact_quote',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _prefixMeta = const VerificationMeta('prefix');
+  @override
+  late final GeneratedColumn<String> prefix = GeneratedColumn<String>(
+    'prefix',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _suffixMeta = const VerificationMeta('suffix');
+  @override
+  late final GeneratedColumn<String> suffix = GeneratedColumn<String>(
+    'suffix',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _colorArgbMeta = const VerificationMeta(
+    'colorArgb',
+  );
+  @override
+  late final GeneratedColumn<int> colorArgb = GeneratedColumn<int>(
+    'color_argb',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _noteMeta = const VerificationMeta('note');
+  @override
+  late final GeneratedColumn<String> note = GeneratedColumn<String>(
+    'note',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _revisionMeta = const VerificationMeta(
+    'revision',
+  );
+  @override
+  late final GeneratedColumn<int> revision = GeneratedColumn<int>(
+    'revision',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(1),
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    documentVersionId,
+    spineHref,
+    cfiRange,
+    exactQuote,
+    prefix,
+    suffix,
+    colorArgb,
+    note,
+    revision,
+    createdAt,
+    updatedAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'epub_text_annotations';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<EpubTextAnnotationRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('document_version_id')) {
+      context.handle(
+        _documentVersionIdMeta,
+        documentVersionId.isAcceptableOrUnknown(
+          data['document_version_id']!,
+          _documentVersionIdMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_documentVersionIdMeta);
+    }
+    if (data.containsKey('spine_href')) {
+      context.handle(
+        _spineHrefMeta,
+        spineHref.isAcceptableOrUnknown(data['spine_href']!, _spineHrefMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_spineHrefMeta);
+    }
+    if (data.containsKey('cfi_range')) {
+      context.handle(
+        _cfiRangeMeta,
+        cfiRange.isAcceptableOrUnknown(data['cfi_range']!, _cfiRangeMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_cfiRangeMeta);
+    }
+    if (data.containsKey('exact_quote')) {
+      context.handle(
+        _exactQuoteMeta,
+        exactQuote.isAcceptableOrUnknown(data['exact_quote']!, _exactQuoteMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_exactQuoteMeta);
+    }
+    if (data.containsKey('prefix')) {
+      context.handle(
+        _prefixMeta,
+        prefix.isAcceptableOrUnknown(data['prefix']!, _prefixMeta),
+      );
+    }
+    if (data.containsKey('suffix')) {
+      context.handle(
+        _suffixMeta,
+        suffix.isAcceptableOrUnknown(data['suffix']!, _suffixMeta),
+      );
+    }
+    if (data.containsKey('color_argb')) {
+      context.handle(
+        _colorArgbMeta,
+        colorArgb.isAcceptableOrUnknown(data['color_argb']!, _colorArgbMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_colorArgbMeta);
+    }
+    if (data.containsKey('note')) {
+      context.handle(
+        _noteMeta,
+        note.isAcceptableOrUnknown(data['note']!, _noteMeta),
+      );
+    }
+    if (data.containsKey('revision')) {
+      context.handle(
+        _revisionMeta,
+        revision.isAcceptableOrUnknown(data['revision']!, _revisionMeta),
+      );
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_createdAtMeta);
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_updatedAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  EpubTextAnnotationRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return EpubTextAnnotationRow(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      documentVersionId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}document_version_id'],
+      )!,
+      spineHref: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}spine_href'],
+      )!,
+      cfiRange: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}cfi_range'],
+      )!,
+      exactQuote: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}exact_quote'],
+      )!,
+      prefix: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}prefix'],
+      ),
+      suffix: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}suffix'],
+      ),
+      colorArgb: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}color_argb'],
+      )!,
+      note: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}note'],
+      ),
+      revision: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}revision'],
+      )!,
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}created_at'],
+      )!,
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}updated_at'],
+      )!,
+    );
+  }
+
+  @override
+  $EpubTextAnnotationsTable createAlias(String alias) {
+    return $EpubTextAnnotationsTable(attachedDatabase, alias);
+  }
+}
+
+class EpubTextAnnotationRow extends DataClass
+    implements Insertable<EpubTextAnnotationRow> {
+  final String id;
+  final String documentVersionId;
+  final String spineHref;
+  final String cfiRange;
+  final String exactQuote;
+  final String? prefix;
+  final String? suffix;
+  final int colorArgb;
+  final String? note;
+  final int revision;
+  final DateTime createdAt;
+  final DateTime updatedAt;
+  const EpubTextAnnotationRow({
+    required this.id,
+    required this.documentVersionId,
+    required this.spineHref,
+    required this.cfiRange,
+    required this.exactQuote,
+    this.prefix,
+    this.suffix,
+    required this.colorArgb,
+    this.note,
+    required this.revision,
+    required this.createdAt,
+    required this.updatedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['document_version_id'] = Variable<String>(documentVersionId);
+    map['spine_href'] = Variable<String>(spineHref);
+    map['cfi_range'] = Variable<String>(cfiRange);
+    map['exact_quote'] = Variable<String>(exactQuote);
+    if (!nullToAbsent || prefix != null) {
+      map['prefix'] = Variable<String>(prefix);
+    }
+    if (!nullToAbsent || suffix != null) {
+      map['suffix'] = Variable<String>(suffix);
+    }
+    map['color_argb'] = Variable<int>(colorArgb);
+    if (!nullToAbsent || note != null) {
+      map['note'] = Variable<String>(note);
+    }
+    map['revision'] = Variable<int>(revision);
+    map['created_at'] = Variable<DateTime>(createdAt);
+    map['updated_at'] = Variable<DateTime>(updatedAt);
+    return map;
+  }
+
+  EpubTextAnnotationsCompanion toCompanion(bool nullToAbsent) {
+    return EpubTextAnnotationsCompanion(
+      id: Value(id),
+      documentVersionId: Value(documentVersionId),
+      spineHref: Value(spineHref),
+      cfiRange: Value(cfiRange),
+      exactQuote: Value(exactQuote),
+      prefix: prefix == null && nullToAbsent
+          ? const Value.absent()
+          : Value(prefix),
+      suffix: suffix == null && nullToAbsent
+          ? const Value.absent()
+          : Value(suffix),
+      colorArgb: Value(colorArgb),
+      note: note == null && nullToAbsent ? const Value.absent() : Value(note),
+      revision: Value(revision),
+      createdAt: Value(createdAt),
+      updatedAt: Value(updatedAt),
+    );
+  }
+
+  factory EpubTextAnnotationRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return EpubTextAnnotationRow(
+      id: serializer.fromJson<String>(json['id']),
+      documentVersionId: serializer.fromJson<String>(json['documentVersionId']),
+      spineHref: serializer.fromJson<String>(json['spineHref']),
+      cfiRange: serializer.fromJson<String>(json['cfiRange']),
+      exactQuote: serializer.fromJson<String>(json['exactQuote']),
+      prefix: serializer.fromJson<String?>(json['prefix']),
+      suffix: serializer.fromJson<String?>(json['suffix']),
+      colorArgb: serializer.fromJson<int>(json['colorArgb']),
+      note: serializer.fromJson<String?>(json['note']),
+      revision: serializer.fromJson<int>(json['revision']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'documentVersionId': serializer.toJson<String>(documentVersionId),
+      'spineHref': serializer.toJson<String>(spineHref),
+      'cfiRange': serializer.toJson<String>(cfiRange),
+      'exactQuote': serializer.toJson<String>(exactQuote),
+      'prefix': serializer.toJson<String?>(prefix),
+      'suffix': serializer.toJson<String?>(suffix),
+      'colorArgb': serializer.toJson<int>(colorArgb),
+      'note': serializer.toJson<String?>(note),
+      'revision': serializer.toJson<int>(revision),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+      'updatedAt': serializer.toJson<DateTime>(updatedAt),
+    };
+  }
+
+  EpubTextAnnotationRow copyWith({
+    String? id,
+    String? documentVersionId,
+    String? spineHref,
+    String? cfiRange,
+    String? exactQuote,
+    Value<String?> prefix = const Value.absent(),
+    Value<String?> suffix = const Value.absent(),
+    int? colorArgb,
+    Value<String?> note = const Value.absent(),
+    int? revision,
+    DateTime? createdAt,
+    DateTime? updatedAt,
+  }) => EpubTextAnnotationRow(
+    id: id ?? this.id,
+    documentVersionId: documentVersionId ?? this.documentVersionId,
+    spineHref: spineHref ?? this.spineHref,
+    cfiRange: cfiRange ?? this.cfiRange,
+    exactQuote: exactQuote ?? this.exactQuote,
+    prefix: prefix.present ? prefix.value : this.prefix,
+    suffix: suffix.present ? suffix.value : this.suffix,
+    colorArgb: colorArgb ?? this.colorArgb,
+    note: note.present ? note.value : this.note,
+    revision: revision ?? this.revision,
+    createdAt: createdAt ?? this.createdAt,
+    updatedAt: updatedAt ?? this.updatedAt,
+  );
+  EpubTextAnnotationRow copyWithCompanion(EpubTextAnnotationsCompanion data) {
+    return EpubTextAnnotationRow(
+      id: data.id.present ? data.id.value : this.id,
+      documentVersionId: data.documentVersionId.present
+          ? data.documentVersionId.value
+          : this.documentVersionId,
+      spineHref: data.spineHref.present ? data.spineHref.value : this.spineHref,
+      cfiRange: data.cfiRange.present ? data.cfiRange.value : this.cfiRange,
+      exactQuote: data.exactQuote.present
+          ? data.exactQuote.value
+          : this.exactQuote,
+      prefix: data.prefix.present ? data.prefix.value : this.prefix,
+      suffix: data.suffix.present ? data.suffix.value : this.suffix,
+      colorArgb: data.colorArgb.present ? data.colorArgb.value : this.colorArgb,
+      note: data.note.present ? data.note.value : this.note,
+      revision: data.revision.present ? data.revision.value : this.revision,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('EpubTextAnnotationRow(')
+          ..write('id: $id, ')
+          ..write('documentVersionId: $documentVersionId, ')
+          ..write('spineHref: $spineHref, ')
+          ..write('cfiRange: $cfiRange, ')
+          ..write('exactQuote: $exactQuote, ')
+          ..write('prefix: $prefix, ')
+          ..write('suffix: $suffix, ')
+          ..write('colorArgb: $colorArgb, ')
+          ..write('note: $note, ')
+          ..write('revision: $revision, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    documentVersionId,
+    spineHref,
+    cfiRange,
+    exactQuote,
+    prefix,
+    suffix,
+    colorArgb,
+    note,
+    revision,
+    createdAt,
+    updatedAt,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is EpubTextAnnotationRow &&
+          other.id == this.id &&
+          other.documentVersionId == this.documentVersionId &&
+          other.spineHref == this.spineHref &&
+          other.cfiRange == this.cfiRange &&
+          other.exactQuote == this.exactQuote &&
+          other.prefix == this.prefix &&
+          other.suffix == this.suffix &&
+          other.colorArgb == this.colorArgb &&
+          other.note == this.note &&
+          other.revision == this.revision &&
+          other.createdAt == this.createdAt &&
+          other.updatedAt == this.updatedAt);
+}
+
+class EpubTextAnnotationsCompanion
+    extends UpdateCompanion<EpubTextAnnotationRow> {
+  final Value<String> id;
+  final Value<String> documentVersionId;
+  final Value<String> spineHref;
+  final Value<String> cfiRange;
+  final Value<String> exactQuote;
+  final Value<String?> prefix;
+  final Value<String?> suffix;
+  final Value<int> colorArgb;
+  final Value<String?> note;
+  final Value<int> revision;
+  final Value<DateTime> createdAt;
+  final Value<DateTime> updatedAt;
+  final Value<int> rowid;
+  const EpubTextAnnotationsCompanion({
+    this.id = const Value.absent(),
+    this.documentVersionId = const Value.absent(),
+    this.spineHref = const Value.absent(),
+    this.cfiRange = const Value.absent(),
+    this.exactQuote = const Value.absent(),
+    this.prefix = const Value.absent(),
+    this.suffix = const Value.absent(),
+    this.colorArgb = const Value.absent(),
+    this.note = const Value.absent(),
+    this.revision = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  EpubTextAnnotationsCompanion.insert({
+    required String id,
+    required String documentVersionId,
+    required String spineHref,
+    required String cfiRange,
+    required String exactQuote,
+    this.prefix = const Value.absent(),
+    this.suffix = const Value.absent(),
+    required int colorArgb,
+    this.note = const Value.absent(),
+    this.revision = const Value.absent(),
+    required DateTime createdAt,
+    required DateTime updatedAt,
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       documentVersionId = Value(documentVersionId),
+       spineHref = Value(spineHref),
+       cfiRange = Value(cfiRange),
+       exactQuote = Value(exactQuote),
+       colorArgb = Value(colorArgb),
+       createdAt = Value(createdAt),
+       updatedAt = Value(updatedAt);
+  static Insertable<EpubTextAnnotationRow> custom({
+    Expression<String>? id,
+    Expression<String>? documentVersionId,
+    Expression<String>? spineHref,
+    Expression<String>? cfiRange,
+    Expression<String>? exactQuote,
+    Expression<String>? prefix,
+    Expression<String>? suffix,
+    Expression<int>? colorArgb,
+    Expression<String>? note,
+    Expression<int>? revision,
+    Expression<DateTime>? createdAt,
+    Expression<DateTime>? updatedAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (documentVersionId != null) 'document_version_id': documentVersionId,
+      if (spineHref != null) 'spine_href': spineHref,
+      if (cfiRange != null) 'cfi_range': cfiRange,
+      if (exactQuote != null) 'exact_quote': exactQuote,
+      if (prefix != null) 'prefix': prefix,
+      if (suffix != null) 'suffix': suffix,
+      if (colorArgb != null) 'color_argb': colorArgb,
+      if (note != null) 'note': note,
+      if (revision != null) 'revision': revision,
+      if (createdAt != null) 'created_at': createdAt,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  EpubTextAnnotationsCompanion copyWith({
+    Value<String>? id,
+    Value<String>? documentVersionId,
+    Value<String>? spineHref,
+    Value<String>? cfiRange,
+    Value<String>? exactQuote,
+    Value<String?>? prefix,
+    Value<String?>? suffix,
+    Value<int>? colorArgb,
+    Value<String?>? note,
+    Value<int>? revision,
+    Value<DateTime>? createdAt,
+    Value<DateTime>? updatedAt,
+    Value<int>? rowid,
+  }) {
+    return EpubTextAnnotationsCompanion(
+      id: id ?? this.id,
+      documentVersionId: documentVersionId ?? this.documentVersionId,
+      spineHref: spineHref ?? this.spineHref,
+      cfiRange: cfiRange ?? this.cfiRange,
+      exactQuote: exactQuote ?? this.exactQuote,
+      prefix: prefix ?? this.prefix,
+      suffix: suffix ?? this.suffix,
+      colorArgb: colorArgb ?? this.colorArgb,
+      note: note ?? this.note,
+      revision: revision ?? this.revision,
+      createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (documentVersionId.present) {
+      map['document_version_id'] = Variable<String>(documentVersionId.value);
+    }
+    if (spineHref.present) {
+      map['spine_href'] = Variable<String>(spineHref.value);
+    }
+    if (cfiRange.present) {
+      map['cfi_range'] = Variable<String>(cfiRange.value);
+    }
+    if (exactQuote.present) {
+      map['exact_quote'] = Variable<String>(exactQuote.value);
+    }
+    if (prefix.present) {
+      map['prefix'] = Variable<String>(prefix.value);
+    }
+    if (suffix.present) {
+      map['suffix'] = Variable<String>(suffix.value);
+    }
+    if (colorArgb.present) {
+      map['color_argb'] = Variable<int>(colorArgb.value);
+    }
+    if (note.present) {
+      map['note'] = Variable<String>(note.value);
+    }
+    if (revision.present) {
+      map['revision'] = Variable<int>(revision.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<DateTime>(updatedAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('EpubTextAnnotationsCompanion(')
+          ..write('id: $id, ')
+          ..write('documentVersionId: $documentVersionId, ')
+          ..write('spineHref: $spineHref, ')
+          ..write('cfiRange: $cfiRange, ')
+          ..write('exactQuote: $exactQuote, ')
+          ..write('prefix: $prefix, ')
+          ..write('suffix: $suffix, ')
+          ..write('colorArgb: $colorArgb, ')
+          ..write('note: $note, ')
+          ..write('revision: $revision, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 class $StrokesTable extends Strokes with TableInfo<$StrokesTable, StrokeRow> {
   @override
   final GeneratedDatabase attachedDatabase;
@@ -3224,6 +3934,8 @@ abstract class _$ReaderDatabase extends GeneratedDatabase {
   late final $ReadingStatesTable readingStates = $ReadingStatesTable(this);
   late final $EpubReadingStatesTable epubReadingStates =
       $EpubReadingStatesTable(this);
+  late final $EpubTextAnnotationsTable epubTextAnnotations =
+      $EpubTextAnnotationsTable(this);
   late final $StrokesTable strokes = $StrokesTable(this);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
@@ -3236,6 +3948,7 @@ abstract class _$ReaderDatabase extends GeneratedDatabase {
     pageGeometries,
     readingStates,
     epubReadingStates,
+    epubTextAnnotations,
     strokes,
   ];
   @override
@@ -3267,6 +3980,13 @@ abstract class _$ReaderDatabase extends GeneratedDatabase {
         limitUpdateKind: UpdateKind.delete,
       ),
       result: [TableUpdate('epub_reading_states', kind: UpdateKind.delete)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'document_versions',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('epub_text_annotations', kind: UpdateKind.delete)],
     ),
     WritePropagation(
       on: TableUpdateQuery.onTableName(
@@ -3703,6 +4423,34 @@ final class $$DocumentVersionsTableReferences
     );
   }
 
+  static MultiTypedResultKey<
+    $EpubTextAnnotationsTable,
+    List<EpubTextAnnotationRow>
+  >
+  _epubTextAnnotationsRefsTable(_$ReaderDatabase db) =>
+      MultiTypedResultKey.fromTable(
+        db.epubTextAnnotations,
+        aliasName:
+            'document_versions__id__epub_text_annotations__document_version_id',
+      );
+
+  $$EpubTextAnnotationsTableProcessedTableManager get epubTextAnnotationsRefs {
+    final manager =
+        $$EpubTextAnnotationsTableTableManager(
+          $_db,
+          $_db.epubTextAnnotations,
+        ).filter(
+          (f) => f.documentVersionId.id.sqlEquals($_itemColumn<String>('id')!),
+        );
+
+    final cache = $_typedResult.readTableOrNull(
+      _epubTextAnnotationsRefsTable($_db),
+    );
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
   static MultiTypedResultKey<$StrokesTable, List<StrokeRow>> _strokesRefsTable(
     _$ReaderDatabase db,
   ) => MultiTypedResultKey.fromTable(
@@ -3860,6 +4608,31 @@ class $$DocumentVersionsTableFilterComposer
           }) => $$EpubReadingStatesTableFilterComposer(
             $db: $db,
             $table: $db.epubReadingStates,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> epubTextAnnotationsRefs(
+    Expression<bool> Function($$EpubTextAnnotationsTableFilterComposer f) f,
+  ) {
+    final $$EpubTextAnnotationsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.epubTextAnnotations,
+      getReferencedColumn: (t) => t.documentVersionId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$EpubTextAnnotationsTableFilterComposer(
+            $db: $db,
+            $table: $db.epubTextAnnotations,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
@@ -4104,6 +4877,32 @@ class $$DocumentVersionsTableAnnotationComposer
     return f(composer);
   }
 
+  Expression<T> epubTextAnnotationsRefs<T extends Object>(
+    Expression<T> Function($$EpubTextAnnotationsTableAnnotationComposer a) f,
+  ) {
+    final $$EpubTextAnnotationsTableAnnotationComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.id,
+          referencedTable: $db.epubTextAnnotations,
+          getReferencedColumn: (t) => t.documentVersionId,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$EpubTextAnnotationsTableAnnotationComposer(
+                $db: $db,
+                $table: $db.epubTextAnnotations,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return f(composer);
+  }
+
   Expression<T> strokesRefs<T extends Object>(
     Expression<T> Function($$StrokesTableAnnotationComposer a) f,
   ) {
@@ -4148,6 +4947,7 @@ class $$DocumentVersionsTableTableManager
             bool pageGeometriesRefs,
             bool readingStatesRefs,
             bool epubReadingStatesRefs,
+            bool epubTextAnnotationsRefs,
             bool strokesRefs,
           })
         > {
@@ -4226,6 +5026,7 @@ class $$DocumentVersionsTableTableManager
                 pageGeometriesRefs = false,
                 readingStatesRefs = false,
                 epubReadingStatesRefs = false,
+                epubTextAnnotationsRefs = false,
                 strokesRefs = false,
               }) {
                 return PrefetchHooks(
@@ -4234,6 +5035,7 @@ class $$DocumentVersionsTableTableManager
                     if (pageGeometriesRefs) db.pageGeometries,
                     if (readingStatesRefs) db.readingStates,
                     if (epubReadingStatesRefs) db.epubReadingStates,
+                    if (epubTextAnnotationsRefs) db.epubTextAnnotations,
                     if (strokesRefs) db.strokes,
                   ],
                   addJoins:
@@ -4328,6 +5130,26 @@ class $$DocumentVersionsTableTableManager
                           referencedColumn: 'document_version_id',
                           typedResults: items,
                         ),
+                      if (epubTextAnnotationsRefs)
+                        await $_getPrefetchedDataByColumns<
+                          DocumentVersion,
+                          $DocumentVersionsTable,
+                          EpubTextAnnotationRow,
+                          $EpubTextAnnotationsTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$DocumentVersionsTableReferences
+                              ._epubTextAnnotationsRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$DocumentVersionsTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).epubTextAnnotationsRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'document_version_id',
+                          typedResults: items,
+                        ),
                       if (strokesRefs)
                         await $_getPrefetchedDataByColumns<
                           DocumentVersion,
@@ -4373,6 +5195,7 @@ typedef $$DocumentVersionsTableProcessedTableManager =
         bool pageGeometriesRefs,
         bool readingStatesRefs,
         bool epubReadingStatesRefs,
+        bool epubTextAnnotationsRefs,
         bool strokesRefs,
       })
     >;
@@ -5715,6 +6538,477 @@ typedef $$EpubReadingStatesTableProcessedTableManager =
       EpubReadingStateRow,
       PrefetchHooks Function({bool documentVersionId})
     >;
+typedef $$EpubTextAnnotationsTableCreateCompanionBuilder =
+    EpubTextAnnotationsCompanion Function({
+      required String id,
+      required String documentVersionId,
+      required String spineHref,
+      required String cfiRange,
+      required String exactQuote,
+      Value<String?> prefix,
+      Value<String?> suffix,
+      required int colorArgb,
+      Value<String?> note,
+      Value<int> revision,
+      required DateTime createdAt,
+      required DateTime updatedAt,
+      Value<int> rowid,
+    });
+typedef $$EpubTextAnnotationsTableUpdateCompanionBuilder =
+    EpubTextAnnotationsCompanion Function({
+      Value<String> id,
+      Value<String> documentVersionId,
+      Value<String> spineHref,
+      Value<String> cfiRange,
+      Value<String> exactQuote,
+      Value<String?> prefix,
+      Value<String?> suffix,
+      Value<int> colorArgb,
+      Value<String?> note,
+      Value<int> revision,
+      Value<DateTime> createdAt,
+      Value<DateTime> updatedAt,
+      Value<int> rowid,
+    });
+
+final class $$EpubTextAnnotationsTableReferences
+    extends
+        BaseReferences<
+          _$ReaderDatabase,
+          $EpubTextAnnotationsTable,
+          EpubTextAnnotationRow
+        > {
+  $$EpubTextAnnotationsTableReferences(
+    super.$_db,
+    super.$_table,
+    super.$_typedResult,
+  );
+
+  static $DocumentVersionsTable _documentVersionIdTable(_$ReaderDatabase db) =>
+      db.documentVersions.createAlias(
+        'epub_text_annotations__document_version_id__document_versions__id',
+      );
+
+  $$DocumentVersionsTableProcessedTableManager get documentVersionId {
+    final $_column = $_itemColumn<String>('document_version_id')!;
+
+    final manager = $$DocumentVersionsTableTableManager(
+      $_db,
+      $_db.documentVersions,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_documentVersionIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$EpubTextAnnotationsTableFilterComposer
+    extends Composer<_$ReaderDatabase, $EpubTextAnnotationsTable> {
+  $$EpubTextAnnotationsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get spineHref => $composableBuilder(
+    column: $table.spineHref,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get cfiRange => $composableBuilder(
+    column: $table.cfiRange,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get exactQuote => $composableBuilder(
+    column: $table.exactQuote,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get prefix => $composableBuilder(
+    column: $table.prefix,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get suffix => $composableBuilder(
+    column: $table.suffix,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get colorArgb => $composableBuilder(
+    column: $table.colorArgb,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get note => $composableBuilder(
+    column: $table.note,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get revision => $composableBuilder(
+    column: $table.revision,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$DocumentVersionsTableFilterComposer get documentVersionId {
+    final $$DocumentVersionsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.documentVersionId,
+      referencedTable: $db.documentVersions,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$DocumentVersionsTableFilterComposer(
+            $db: $db,
+            $table: $db.documentVersions,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$EpubTextAnnotationsTableOrderingComposer
+    extends Composer<_$ReaderDatabase, $EpubTextAnnotationsTable> {
+  $$EpubTextAnnotationsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get spineHref => $composableBuilder(
+    column: $table.spineHref,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get cfiRange => $composableBuilder(
+    column: $table.cfiRange,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get exactQuote => $composableBuilder(
+    column: $table.exactQuote,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get prefix => $composableBuilder(
+    column: $table.prefix,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get suffix => $composableBuilder(
+    column: $table.suffix,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get colorArgb => $composableBuilder(
+    column: $table.colorArgb,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get note => $composableBuilder(
+    column: $table.note,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get revision => $composableBuilder(
+    column: $table.revision,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$DocumentVersionsTableOrderingComposer get documentVersionId {
+    final $$DocumentVersionsTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.documentVersionId,
+      referencedTable: $db.documentVersions,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$DocumentVersionsTableOrderingComposer(
+            $db: $db,
+            $table: $db.documentVersions,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$EpubTextAnnotationsTableAnnotationComposer
+    extends Composer<_$ReaderDatabase, $EpubTextAnnotationsTable> {
+  $$EpubTextAnnotationsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get spineHref =>
+      $composableBuilder(column: $table.spineHref, builder: (column) => column);
+
+  GeneratedColumn<String> get cfiRange =>
+      $composableBuilder(column: $table.cfiRange, builder: (column) => column);
+
+  GeneratedColumn<String> get exactQuote => $composableBuilder(
+    column: $table.exactQuote,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get prefix =>
+      $composableBuilder(column: $table.prefix, builder: (column) => column);
+
+  GeneratedColumn<String> get suffix =>
+      $composableBuilder(column: $table.suffix, builder: (column) => column);
+
+  GeneratedColumn<int> get colorArgb =>
+      $composableBuilder(column: $table.colorArgb, builder: (column) => column);
+
+  GeneratedColumn<String> get note =>
+      $composableBuilder(column: $table.note, builder: (column) => column);
+
+  GeneratedColumn<int> get revision =>
+      $composableBuilder(column: $table.revision, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+
+  $$DocumentVersionsTableAnnotationComposer get documentVersionId {
+    final $$DocumentVersionsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.documentVersionId,
+      referencedTable: $db.documentVersions,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$DocumentVersionsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.documentVersions,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$EpubTextAnnotationsTableTableManager
+    extends
+        RootTableManager<
+          _$ReaderDatabase,
+          $EpubTextAnnotationsTable,
+          EpubTextAnnotationRow,
+          $$EpubTextAnnotationsTableFilterComposer,
+          $$EpubTextAnnotationsTableOrderingComposer,
+          $$EpubTextAnnotationsTableAnnotationComposer,
+          $$EpubTextAnnotationsTableCreateCompanionBuilder,
+          $$EpubTextAnnotationsTableUpdateCompanionBuilder,
+          (EpubTextAnnotationRow, $$EpubTextAnnotationsTableReferences),
+          EpubTextAnnotationRow,
+          PrefetchHooks Function({bool documentVersionId})
+        > {
+  $$EpubTextAnnotationsTableTableManager(
+    _$ReaderDatabase db,
+    $EpubTextAnnotationsTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$EpubTextAnnotationsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$EpubTextAnnotationsTableOrderingComposer(
+                $db: db,
+                $table: table,
+              ),
+          createComputedFieldComposer: () =>
+              $$EpubTextAnnotationsTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> documentVersionId = const Value.absent(),
+                Value<String> spineHref = const Value.absent(),
+                Value<String> cfiRange = const Value.absent(),
+                Value<String> exactQuote = const Value.absent(),
+                Value<String?> prefix = const Value.absent(),
+                Value<String?> suffix = const Value.absent(),
+                Value<int> colorArgb = const Value.absent(),
+                Value<String?> note = const Value.absent(),
+                Value<int> revision = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+                Value<DateTime> updatedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => EpubTextAnnotationsCompanion(
+                id: id,
+                documentVersionId: documentVersionId,
+                spineHref: spineHref,
+                cfiRange: cfiRange,
+                exactQuote: exactQuote,
+                prefix: prefix,
+                suffix: suffix,
+                colorArgb: colorArgb,
+                note: note,
+                revision: revision,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String documentVersionId,
+                required String spineHref,
+                required String cfiRange,
+                required String exactQuote,
+                Value<String?> prefix = const Value.absent(),
+                Value<String?> suffix = const Value.absent(),
+                required int colorArgb,
+                Value<String?> note = const Value.absent(),
+                Value<int> revision = const Value.absent(),
+                required DateTime createdAt,
+                required DateTime updatedAt,
+                Value<int> rowid = const Value.absent(),
+              }) => EpubTextAnnotationsCompanion.insert(
+                id: id,
+                documentVersionId: documentVersionId,
+                spineHref: spineHref,
+                cfiRange: cfiRange,
+                exactQuote: exactQuote,
+                prefix: prefix,
+                suffix: suffix,
+                colorArgb: colorArgb,
+                note: note,
+                revision: revision,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$EpubTextAnnotationsTable, EpubTextAnnotationRow>(
+                    table,
+                  ),
+                  $$EpubTextAnnotationsTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({documentVersionId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (documentVersionId) {
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.documentVersionId,
+                        referencedTable: $$EpubTextAnnotationsTableReferences
+                            ._documentVersionIdTable(db),
+                        referencedColumn: $$EpubTextAnnotationsTableReferences
+                            ._documentVersionIdTable(db)
+                            .id,
+                      ) as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$EpubTextAnnotationsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$ReaderDatabase,
+      $EpubTextAnnotationsTable,
+      EpubTextAnnotationRow,
+      $$EpubTextAnnotationsTableFilterComposer,
+      $$EpubTextAnnotationsTableOrderingComposer,
+      $$EpubTextAnnotationsTableAnnotationComposer,
+      $$EpubTextAnnotationsTableCreateCompanionBuilder,
+      $$EpubTextAnnotationsTableUpdateCompanionBuilder,
+      (EpubTextAnnotationRow, $$EpubTextAnnotationsTableReferences),
+      EpubTextAnnotationRow,
+      PrefetchHooks Function({bool documentVersionId})
+    >;
 typedef $$StrokesTableCreateCompanionBuilder = StrokesCompanion Function({
   required String strokeId,
   required String documentVersionId,
@@ -6067,6 +7361,8 @@ class $ReaderDatabaseManager {
       $$ReadingStatesTableTableManager(_db, _db.readingStates);
   $$EpubReadingStatesTableTableManager get epubReadingStates =>
       $$EpubReadingStatesTableTableManager(_db, _db.epubReadingStates);
+  $$EpubTextAnnotationsTableTableManager get epubTextAnnotations =>
+      $$EpubTextAnnotationsTableTableManager(_db, _db.epubTextAnnotations);
   $$StrokesTableTableManager get strokes =>
       $$StrokesTableTableManager(_db, _db.strokes);
 }

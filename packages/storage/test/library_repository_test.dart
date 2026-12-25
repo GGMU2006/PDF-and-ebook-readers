@@ -274,7 +274,7 @@ void main() {
     expect(updated.note, '修改后的批注');
     expect(updated.revision, 2);
     expect(updated.cfiRange, annotation.cfiRange);
-    expect(updated.createdAt, annotation.createdAt);
+    expect(updated.createdAt, listed.single.createdAt);
     expect(updated.exactQuote, annotation.exactQuote);
 
     await expectLater(

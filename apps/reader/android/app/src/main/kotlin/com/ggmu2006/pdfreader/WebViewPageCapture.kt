@@ -7,6 +7,7 @@ import android.webkit.WebView
 import io.flutter.plugin.common.MethodChannel
 import java.io.File
 import java.io.FileOutputStream
+import kotlin.math.roundToInt
 
 /**
  * Captures the currently visible WebView page into a JPEG file.
@@ -20,6 +21,7 @@ object WebViewPageCapture {
         webView: WebView,
         outputPath: String,
         quality: Int,
+        maxWidth: Int?,
         result: MethodChannel.Result,
     ) {
         val width = webView.width
@@ -29,8 +31,15 @@ object WebViewPageCapture {
             return
         }
         val previousLayerType = webView.layerType
+        val scale = if (maxWidth != null && maxWidth > 0 && width > maxWidth) {
+            maxWidth.toDouble() / width
+        } else {
+            1.0
+        }
+        val outputWidth = (width * scale).roundToInt().coerceAtLeast(1)
+        val outputHeight = (height * scale).roundToInt().coerceAtLeast(1)
         val bitmap = try {
-            Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+            Bitmap.createBitmap(outputWidth, outputHeight, Bitmap.Config.ARGB_8888)
         } catch (error: Exception) {
             result.error("bitmap_failed", error.message, null)
             return
@@ -41,7 +50,11 @@ object WebViewPageCapture {
         // new page before reading it back; an immediate draw can be blank.
         webView.postDelayed({
             try {
-                webView.draw(Canvas(bitmap))
+                val canvas = Canvas(bitmap)
+                if (scale < 1.0) {
+                    canvas.scale(scale.toFloat(), scale.toFloat())
+                }
+                webView.draw(canvas)
                 val output = File(outputPath)
                 output.parentFile?.mkdirs()
                 FileOutputStream(output).use { stream ->
@@ -54,8 +67,8 @@ object WebViewPageCapture {
                 result.success(
                     mapOf(
                         "path" to output.absolutePath,
-                        "width" to width,
-                        "height" to height,
+                        "width" to outputWidth,
+                        "height" to outputHeight,
                         "bytes" to output.length(),
                     ),
                 )

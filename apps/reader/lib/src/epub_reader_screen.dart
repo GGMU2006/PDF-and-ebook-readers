@@ -55,6 +55,40 @@ final class _EpubExportErrorSignal extends _EpubExportSignal {
 
 enum _EpubPdfExportScope { section, book }
 
+enum _EpubPdfExportQuality {
+  standard(
+    maxWidth: 1240,
+    jpegQuality: 80,
+    label: '标准',
+    detail: '1240 px/页，体积更小，推荐整本书',
+  ),
+  high(
+    maxWidth: null,
+    jpegQuality: 86,
+    label: '高清',
+    detail: '原始屏幕分辨率，适合当前章节或需要放大的页面',
+  );
+
+  const _EpubPdfExportQuality({
+    required this.maxWidth,
+    required this.jpegQuality,
+    required this.label,
+    required this.detail,
+  });
+
+  final int? maxWidth;
+  final int jpegQuality;
+  final String label;
+  final String detail;
+}
+
+final class _EpubPdfExportOptions {
+  const _EpubPdfExportOptions({required this.scope, required this.quality});
+
+  final _EpubPdfExportScope scope;
+  final _EpubPdfExportQuality quality;
+}
+
 /// Reflowable EPUB reader backed by the bundled foliate-js runtime.
 class EpubReaderScreen extends StatefulWidget {
   const EpubReaderScreen({
@@ -99,9 +133,11 @@ class _EpubReaderScreenState extends State<EpubReaderScreen> {
   Completer<void>? _exportSignalWaiter;
   bool _exporting = false;
   bool _exportCancelRequested = false;
+  bool _exportFinalizing = false;
   int _exportPageCount = 0;
   double _exportFraction = 0;
   String _exportStatus = '';
+  _EpubPdfExportQuality _exportQuality = _EpubPdfExportQuality.standard;
 
   static const Map<String, String> _themeLabels = <String, String>{
     'light': '浅色',
@@ -929,40 +965,92 @@ class _EpubReaderScreenState extends State<EpubReaderScreen> {
     }
     final themeLabel = _themeLabels[_theme] ?? _theme;
     final chapterLabel = _tocLabel.trim();
-    final confirmed = await showDialog<_EpubPdfExportScope>(
+    var quality = _exportQuality;
+    final confirmed = await showDialog<_EpubPdfExportOptions>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: const Text('生成手写版 PDF'),
-        content: Text(
-          '将按当前字号 ${(_fontScale * 100).round()}%、$themeLabel 主题，把当前章节或整本 EPUB 生成为固定分页 PDF 并加入书库。\n\n'
-          '${chapterLabel.isEmpty ? '' : '当前章节：$chapterLabel\n\n'}'
-          '生成后可在书库打开这份 PDF，像现有 PDF 一样手写、保存并导出带笔记 PDF。原 EPUB 和文字批注会保留。\n\n'
-          'PDF 为页面图像型：保持当前排版，但文字不可选择或搜索。整本生成需要逐页截图，书较长时会花较长时间。',
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (context, setDialogState) => AlertDialog(
+          title: const Text('生成手写版 PDF'),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Text(
+                  '将按当前字号 ${(_fontScale * 100).round()}%、$themeLabel 主题，把当前章节或整本 EPUB 生成为固定分页 PDF 并加入书库。\n\n'
+                  '${chapterLabel.isEmpty ? '' : '当前章节：$chapterLabel\n\n'}'
+                  '生成后可在书库打开这份 PDF，像现有 PDF 一样手写、保存并导出带笔记 PDF。原 EPUB 和文字批注会保留。\n\n'
+                  'PDF 为页面图像型：保持当前排版，但文字不可选择或搜索。整本生成需要逐页截图，书较长时会花较长时间；建议整本用标准清晰度，单章或需放大时用高清。',
+                ),
+                const SizedBox(height: 18),
+                Text(
+                  '导出清晰度',
+                  style: Theme.of(context).textTheme.labelLarge
+                      ?.copyWith(fontWeight: FontWeight.w600),
+                ),
+                const SizedBox(height: 8),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: <Widget>[
+                    for (final option in _EpubPdfExportQuality.values)
+                      ChoiceChip(
+                        label: Text(option.label),
+                        selected: quality == option,
+                        shape: const StadiumBorder(),
+                        onSelected: (_) {
+                          setDialogState(() => quality = option);
+                        },
+                      ),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  quality.detail,
+                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          actions: <Widget>[
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext),
+              child: const Text('取消'),
+            ),
+            TextButton(
+              onPressed: () => Navigator.pop(
+                dialogContext,
+                _EpubPdfExportOptions(
+                  scope: _EpubPdfExportScope.section,
+                  quality: quality,
+                ),
+              ),
+              child: const Text('当前章节'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(
+                dialogContext,
+                _EpubPdfExportOptions(
+                  scope: _EpubPdfExportScope.book,
+                  quality: quality,
+                ),
+              ),
+              child: const Text('整本书'),
+            ),
+          ],
         ),
-        actions: <Widget>[
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext),
-            child: const Text('取消'),
-          ),
-          TextButton(
-            onPressed: () =>
-                Navigator.pop(dialogContext, _EpubPdfExportScope.section),
-            child: const Text('当前章节'),
-          ),
-          FilledButton(
-            onPressed: () =>
-                Navigator.pop(dialogContext, _EpubPdfExportScope.book),
-            child: const Text('整本书'),
-          ),
-        ],
       ),
     );
     if (confirmed == null || !mounted) return;
+    _exportQuality = confirmed.quality;
     final title =
-        confirmed == _EpubPdfExportScope.section && chapterLabel.isNotEmpty
+        confirmed.scope == _EpubPdfExportScope.section &&
+            chapterLabel.isNotEmpty
         ? '${widget.entry.title} · $chapterLabel（手写版）'
         : '${widget.entry.title}（手写版）';
-    await _runPdfExport(confirmed, title);
+    await _runPdfExport(confirmed.scope, confirmed.quality, title);
   }
 
   Future<void> _finishPdfExportAndWait(EpubReaderViewState view) async {
@@ -973,7 +1061,11 @@ class _EpubReaderScreenState extends State<EpubReaderScreen> {
     }
   }
 
-  Future<void> _runPdfExport(_EpubPdfExportScope scope, String title) async {
+  Future<void> _runPdfExport(
+    _EpubPdfExportScope scope,
+    _EpubPdfExportQuality quality,
+    String title,
+  ) async {
     final view = _viewKey.currentState;
     if (view == null) return;
     final backupCfi = _cfi;
@@ -1033,7 +1125,8 @@ class _EpubReaderScreenState extends State<EpubReaderScreen> {
                 <String, Object?>{
                   'webViewId': view.androidWebViewIdentifier,
                   'outputPath': imagePath,
-                  'quality': 86,
+                  'quality': quality.jpegQuality,
+                  'maxWidth': quality.maxWidth,
                 },
               );
           if (!mounted) {
@@ -1049,8 +1142,15 @@ class _EpubReaderScreenState extends State<EpubReaderScreen> {
           await view.advancePdfExport();
         }
       }
+      if (!cancelled) {
+        setState(() {
+          _exportFinalizing = true;
+          _exportStatus = '正在完成 EPUB 页面…';
+        });
+      }
       await _finishPdfExportAndWait(view);
       restored = true;
+      if (_exportCancelRequested) cancelled = true;
       if (!cancelled) {
         if (images.isEmpty) throw StateError('没有生成任何页面');
         setState(() {
@@ -1058,16 +1158,10 @@ class _EpubReaderScreenState extends State<EpubReaderScreen> {
           _exportFraction = 1;
         });
         final pdfPath = '${exportDir.path}/epub-export.pdf';
-        final pdfResult =
-            await const MethodChannel(
-              'com.ggmu2006.pdfreader/epub_print',
-            ).invokeMapMethod<String, Object?>(
-              'writePdfFromImages',
-              <String, Object?>{'imagePaths': images, 'outputPath': pdfPath},
-            );
-        final pageCount = pdfResult?['pageCount'] is int
-            ? pdfResult!['pageCount'] as int
-            : images.length;
+        final pageCount = await writeJpegPagesPdf(
+          imagePaths: images,
+          outputPath: pdfPath,
+        );
         exportedPages = pageCount;
         setState(() => _exportStatus = '正在加入书库…');
         final geometries = await readPdfPageGeometries(pdfPath);
@@ -1077,7 +1171,10 @@ class _EpubReaderScreenState extends State<EpubReaderScreen> {
           pageCount: pageCount,
           pageGeometries: geometries,
         );
-        debugPrint('EPUB_EXPORT ${imported.documentId} $pageCount pages');
+        debugPrint(
+          'EPUB_EXPORT ${imported.documentId} $pageCount pages '
+          'quality=${quality.name}',
+        );
       }
     } catch (error) {
       failure = '$error';
@@ -1093,6 +1190,7 @@ class _EpubReaderScreenState extends State<EpubReaderScreen> {
         setState(() {
           _exporting = false;
           _exportCancelRequested = false;
+          _exportFinalizing = false;
           _exportStatus = '';
           _exportFraction = 0;
           _exportPageCount = 0;
@@ -1124,7 +1222,7 @@ class _EpubReaderScreenState extends State<EpubReaderScreen> {
       builder: (dialogContext) => AlertDialog(
         title: const Text('已生成手写版 PDF'),
         content: Text(
-          '《$title》已加入书库，共 $exportedPages 页。\n\n'
+          '《$title》已加入书库，共 $exportedPages 页（${quality.label}清晰度）。\n\n'
           '可在书库打开这份 PDF，用现有手写功能记笔记，再使用“导出”生成带笔记 PDF。原 EPUB 和文字批注保留。\n\n'
           'PDF 是页面图像型，文字不可选择或搜索。',
         ),
@@ -1463,6 +1561,7 @@ class _EpubReaderScreenState extends State<EpubReaderScreen> {
                   pageCount: _exportPageCount,
                   fraction: _exportFraction,
                   cancelling: _exportCancelRequested,
+                  finalizing: _exportFinalizing,
                   onCancel: _cancelPdfExport,
                 ),
               ),
@@ -1647,6 +1746,7 @@ class _EpubExportOverlay extends StatelessWidget {
     required this.pageCount,
     required this.fraction,
     required this.cancelling,
+    required this.finalizing,
     required this.onCancel,
   });
 
@@ -1654,6 +1754,7 @@ class _EpubExportOverlay extends StatelessWidget {
   final int pageCount;
   final double fraction;
   final bool cancelling;
+  final bool finalizing;
   final VoidCallback onCancel;
 
   @override
@@ -1724,8 +1825,14 @@ class _EpubExportOverlay extends StatelessWidget {
                     ),
                     const SizedBox(height: 14),
                     OutlinedButton(
-                      onPressed: cancelling ? null : onCancel,
-                      child: Text(cancelling ? '正在取消…' : '取消生成'),
+                      onPressed: cancelling || finalizing ? null : onCancel,
+                      child: Text(
+                        finalizing
+                            ? '正在完成 PDF…'
+                            : cancelling
+                            ? '正在取消…'
+                            : '取消生成',
+                      ),
                     ),
                   ],
                 ),

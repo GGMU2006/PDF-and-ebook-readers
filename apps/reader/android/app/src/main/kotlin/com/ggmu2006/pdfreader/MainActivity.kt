@@ -17,6 +17,7 @@ class MainActivity : FlutterActivity() {
                     val id = call.argument<Number>("webViewId")?.toLong()
                     val outputPath = call.argument<String>("outputPath")
                     val quality = call.argument<Number>("quality")?.toInt() ?: 88
+                    val maxWidth = call.argument<Number>("maxWidth")?.toInt()
                     if (id == null || outputPath == null) {
                         result.error(
                             "bad_args",
@@ -38,20 +39,13 @@ class MainActivity : FlutterActivity() {
                         )
                         return@setMethodCallHandler
                     }
-                    WebViewPageCapture.capture(webView, outputPath, quality, result)
-                }
-                "writePdfFromImages" -> {
-                    val imagePaths = call.argument<List<String>>("imagePaths")
-                    val outputPath = call.argument<String>("outputPath")
-                    if (imagePaths == null || outputPath == null) {
-                        result.error(
-                            "bad_args",
-                            "imagePaths and outputPath are required",
-                            null,
-                        )
-                        return@setMethodCallHandler
-                    }
-                    WebViewPdfWriter.write(imagePaths, outputPath, result)
+                    WebViewPageCapture.capture(
+                        webView,
+                        outputPath,
+                        quality,
+                        maxWidth,
+                        result,
+                    )
                 }
                 else -> result.notImplemented()
             }

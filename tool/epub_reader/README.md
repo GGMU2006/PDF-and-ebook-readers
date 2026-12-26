@@ -21,6 +21,15 @@ for each section. Flutter calls `addAnnotation`, `updateAnnotation`,
 The benign Chromium `ResizeObserver loop …` global error is ignored so an
 overlay draw does not show the reading-error banner.
 
+M8 adds the fixed-layout PDF export state machine: `beginPdfExport(scope)`
+remembers the original CFI and jumps to the start of the current section or the
+first linear section; after each page Dart captures, `advancePdfExport()` turns
+one page and posts `pdfExportPage` or `pdfExportDone`; `finishPdfExport()`
+restores the saved CFI and posts `pdfExportRestored`. The page text/flow is
+never reflowed into a separate print document — the JPEG is taken from the
+actual WebView current page. Do not change this protocol without updating the
+`EpubReaderView` message handlers and re-running the real-device export check.
+
 Build the committed bundle with esbuild:
 
 ```powershell

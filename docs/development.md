@@ -32,9 +32,17 @@ F:\Projects\PDF Reader\PDF-and-ebook-readers
 | file_picker / share_plus | 13.4.1 / 13.3.1 | 备份保存对话框、分享回退 |
 | archive | 4.7.1 | `packages/storage` 备份 ZIP；`reader_epub` 校验 EPUB ZIP |
 | webview_flutter | 4.14.1 | `packages/reader_epub`，Android 系统 WebView（实测 Huawei 114.0.5.302） |
+| webview_flutter_android | 4.14.1 | `packages/reader_epub`，提供 Android WebView id；原生 `epub_print` 通道按 id 截图 |
 | foliate-js | commit `78914ae`，MIT | `tool/epub_reader/vendor` → esbuild 生成 `reader_bundle.js` |
 | PDFium | `chromium/8125`（`bblanchon/pdfium-binaries`，pdfium_dart 0.4.4 固定并校验归档 SHA-256） | 构建时下载并打包进 APK |
 | Melos | 8.10.1 | 根 workspace dev dependency |
+
+M8 的 EPUB 定版 PDF 导出是 Android-only：`MainActivity` 注册
+`com.ggmu2006.pdfreader/epub_print` 通道（`captureWebView` 与
+`writePdfFromImages`），`apps/reader/android/app/src/main/kotlin/com/ggmu2006/pdfreader/`
+中的 `WebViewPageCapture` / `WebViewPdfWriter` 用 `android.graphics.pdf.PdfDocument`
+把逐页 JPEG 封装为 PDF。非 Android 平台不提供该入口；改 Chrome/WebView
+版本或 `webview_flutter_android` 后，要重跑真机导出回归。
 
 用户级环境变量已设置：`ANDROID_HOME`、`ANDROID_SDK_ROOT`、`JAVA_HOME`，并把 Flutter/JDK/Android 工具目录加入用户 PATH。**DSH 会话进程不会自动继承新环境变量**，命令中请用绝对路径或显式设置：
 

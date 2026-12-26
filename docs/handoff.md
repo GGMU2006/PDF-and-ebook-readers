@@ -1,6 +1,6 @@
 # Handoff
 
-> 状态：M0 短时真机通过；M1 用户手测通过；M2 几何/手写/持久化/备份恢复通过；M3 带笔记 PDF 导出通过；M4 缩放/平移与独立画笔设置通过；M5 EPUB 2/3 最小阅读流程通过；M5.1 真实 EPUB 图片与书名修复通过；M6 UI 刷新已构建、覆盖安装并真机截图确认；M6.1 页面缩放边界与真实文件封面已真机复验；M6.2 翻页笔迹时序已修复并真机复验；M7 EPUB 选文/高亮/文字批注已真机复验。
+> 状态：M0 短时真机通过；M1 用户手测通过；M2 几何/手写/持久化/备份恢复通过；M3 带笔记 PDF 导出通过；M4 缩放/平移与独立画笔设置通过；M5 EPUB 2/3 最小阅读流程通过；M5.1 真实 EPUB 图片与书名修复通过；M6 UI 刷新已构建、覆盖安装并真机截图确认；M6.1 页面缩放边界与真实文件封面已真机复验；M6.2 翻页笔迹时序已修复并真机复验；M7 EPUB 选文/高亮/文字批注已真机复验；M8 EPUB 定版 PDF 与手写复用已真机复验（图片型 PDF，限当前章节/整本逐页截图）。
 > 更新日期：2026-12-26。
 > 本文件描述实际完成项；设计基线见根 `README.md`。
 
@@ -17,6 +17,8 @@ M5 EPUB 阅读预览：导入并校验无 DRM EPUB、WebView + foliate-js 排版
 **M6.2 翻页笔迹时序（`0.11.1+15`，2026-12-25）**：用户反馈翻页时会先看到新页笔迹、后看到页面。`PageCanvas` 按页重建后，新页图片尚未就绪（`_image` 为空）时 painter 仍绘制了该页笔迹；现仅在 `_image` 存在且 `_imagePage == pageIndex` 时绘制笔迹，页面与笔迹一起出现。新增 widget 回归测试 `page ink is revealed only when the page image is ready`。详见下方 M6.2 节。
 
 **M7 EPUB 选文/高亮/文字批注（`0.12.0+16`，2026-12-26）**：长按选文 → 高亮或添加批注；用 `cfiRange + exactQuote + prefix + suffix` 锚定并存入 schema v5 `epub_text_annotations`。支持重开/字号重排恢复、点高亮编辑、批注列表跳转、4 色高亮、可选 2000 字批注、改色/删除；备份接受 schema 3/4/5。EPUB 3 示例与真实《回到马克思》真机验证。详见下方 M7 节。
+
+**M8 EPUB 定版 PDF 与手写（`0.13.0+17`，2026-12-26）**：EPUB 阅读器「导出」把当前章节或整本书按当前字号/主题逐页渲染并封装为固定分页 PDF（595×833 pt，每页 1840×2575 JPEG；图像型），作为《…（手写版）》新文档加入书库。原 EPUB、CFI 阅读位置与文字批注不变；新 PDF 直接复用现有 PDF 手写/橡皮/缩放/导出链路。有进度/取消、恢复原 CFI，无 schema 变化，无 INTERNET/CSP 放宽。详见 M8 节和 ADR-0011。
 
 ## 重要架构偏离
 
@@ -47,6 +49,7 @@ M5 EPUB 阅读预览：导入并校验无 DRM EPUB、WebView + foliate-js 排版
 | `62d39e1` / `d6a7e45` | M6.1 缩放边界与真实文件封面（0.11.0+14） |
 | `4c5ccc4` | M6.2 翻页笔迹仅在页面图片就绪后绘制；0.11.1+15 |
 | `4d87f49` / `54bf97a` / `4a41085` / `21e6b8c` | M7 EPUB 选文高亮/文字批注、schema v5、CFI 锚点、备份兼容、ResizeObserver 过滤；0.12.0+16 |
+| `5a97047` | M8 EPUB 定版 PDF 导出、WebView 逐页截图、PDF 封装、进度/取消、0.13.0+17 |
 
 ## M1 已完成（保留）
 
@@ -147,6 +150,20 @@ M5 EPUB 阅读预览：导入并校验无 DRM EPUB、WebView + foliate-js 排版
   - 0.11.1→0.12.0 覆盖安装后书库 6 本与阅读状态保留（v4→v5 迁移生效）。设备无 `screenrecord`；选区手柄拖动与跨页长选文未专项验证。
 - 版本 `0.12.0+16`；APK：`artifacts/PDF-Reader-0.12.0-epub-annotations-arm64.apk`，28,817,335 bytes，SHA-256 `F3F4A40ECD49968DF9A04D3FE33331AAF95F0644575446CAB2BCE76F7DC61C36`。
 
+## M8 EPUB 定版 PDF 与手写（`0.13.0+17`）
+
+- 入口：EPUB 阅读器 AppBar 新增「导出」。确认框说明图像型 PDF 与当前字号/主题，提供「当前章节」或「整本书」；导出中显示进度遮罩（已生成 N 页、百分比）与「取消生成」，禁用其他 AppBar 操作并用 `PopScope` 阻止误返回。成功/失败/取消结束后恢复原 CFI、fraction 与 chapter 标签并重新排队保存，不把逐页导出浏览位置写进 `epub_reading_states`。
+- 管线：`window.epubApp.beginPdfExport(scope)` 保存原 CFI 并跳到当前 spine section（或第一个 linear section）的起始页；每页发 `pdfExportPage`，Dart 截图后调 `advancePdfExport()` → JS `view.next()` → 继续发页或 `pdfExportDone`；最后 `finishPdfExport()` 回到原 CFI 并发 `pdfExportRestored`。整本用 `renderer.atEnd` 判结束；当前章节在 `view.next()` 跨 section 时结束（按 spine section，不按 TOC 层级合并）。JS 只负责导航/位置，不把文字重排成新 HTML，也不生成文字层。
+- Flutter：`EpubReaderView` 新增 `EpubPdfExportPage`、`onPdfExportPage/Done/Restored`、`beginPdfExport(scope)/advancePdfExport/finishPdfExport`；`EpubReaderScreen` 用事件队列 + 30 秒超时驱动逐页流程，导出时忽略 relocate 回调，结束后恢复 `_cfi/_fraction/_tocLabel`。失败给 `E_EPUB_EXPORT`，并尽力恢复原读者位置。
+- Android：`webview_flutter_android 4.14.1` 提供 `AndroidWebViewController.webViewIdentifier`；`MainActivity` 的 `com.ggmu2006.pdfreader/epub_print` 通道按 id 通过 `WebViewFlutterAndroidExternalApi.getWebView(engine, id)` 取原生 WebView（未使用 `addJavascriptInterface`）。`WebViewPageCapture` 先切 `LAYER_TYPE_SOFTWARE`，`postDelayed(120ms)` 后用 `View.draw(Canvas)` 读 1840×2575 图并压 JPEG（质量 86）；`WebViewPdfWriter` 在后台线程用 `android.graphics.pdf.PdfDocument` 写 595×round(595·h/w)=833 pt 页面。未走 `PrintDocumentAdapter`（其 Layout/WriteResultCallback 构造器在 SDK 中包内可见，公开路径只有系统打印 UI）。
+- 首个真机结果发现首张捕获空白，原因是 `goTo` 后的新页还没有在软件层绘制；改为切 software 后延 120 ms 再 draw，复测三章从第 1 页就有正文。成功路径用 `readPdfPageGeometries` 读几何再 `LibraryRepository.importPdf`；新增文档标题为 `书名（手写版）` 或 `书名 · 章节（手写版）`。临时 JPEG/PDF 在 app cache 的导出目录，finally 清理；无 schema 变更（仍 v5），无新权限/CSP 变更。
+- 测试：`packages/reader_epub/test/epub_pdf_export_test.dart` 增加 `EpubPdfExportPage` bridge 模型测试；CI run #55 共 103 tests（reader_epub 13→14），Contracts 与 Dart and Flutter 均 success。
+- 真机（MatePad Air / HarmonyOS 4.2 / Huawei WebView 114，debug 与 release）：
+  - 示例 EPUB3：整本 3 页（第一章/第二章/第三章）；release 0.13.0+17 复跑整本 3 页，成功框「已生成手写版 PDF」→ 回书库 7 本；打开新 PDF 的第 1 页为第一章正文；关闭「仅手写笔」后手指画 1 条，笔迹计数 1。原 EPUB 仍显示已读 68%；删除测试 PDF 后书库回 6 本。
+  - 真实《回到马克思》：当前章节「第四版序言」1 页，正文与彩色标题正确；「第三版序言」11 页（首尾页正文正确；pypdf 读 11 页、595×833 pt、每页 1 张 1840×2575 图；文件 16,572,674 bytes）；「版权信息」文字 section 1 页、下一页图片 section（马克思像/故居）1 页，图片保留；图片 section 的 TOC 高亮名仍沿用「版权信息」。以上导出均随后删除，最终书库 6 本、回到马克思恢复到第四版序言 0%、EPUB3 示例 68%。
+- 证据边界：取消按钮/失败恢复已实现但未做真机命中专项；未做整本真实 9.2 MB 书（页数/耗时/内存未知）；未做「定版 PDF 手写→带笔记 PDF 导出」全链；图像型 PDF 不可选字/搜索，不能替代文字型导出。详见 ADR-0011。
+- 版本 `0.13.0+17`；APK：`artifacts/PDF-Reader-0.13.0-epub-pdf-arm64.apk`，28,834,235 bytes，SHA-256 `8190967BAFDFF634EE6D8EBB700AA7B0CABF7E457A36FF303009271B562E66CF`；`aapt2` versionCode 17 / versionName 0.13.0，`adb install -r` 覆盖 0.12.0+16 后 6 本书与状态保留。
+
 ## 证据
 
 | 检查 | 命令 | 结果 |
@@ -161,7 +178,11 @@ M5 EPUB 阅读预览：导入并校验无 DRM EPUB、WebView + foliate-js 排版
 | M6.2 CI | `dart run melos test` | **通过**：[run #47](https://github.com/GGMU2006/PDF-and-ebook-readers/actions/runs/51803675322)，98 tests（domain 30 + ink 7 + app 32 + reader_epub 11 + reader_pdf 6 + storage 12）；新增翻页笔迹时序 widget 测试 |
 | M6.2 真机翻页 | G0 样本 / 0.11.1+15 | 临时在第 2 页画 1 条笔迹，回第 1 页再翻回第 2 页：页面与笔迹正常叠加；撤销后笔迹 0；恢复“仅手写笔”设置；系统无 screenrecord，逐帧时序由 widget 测试覆盖 |
 | M7 CI | `dart run melos test` | **通过**：[run #53](https://github.com/GGMU2006/PDF-and-ebook-readers/actions/runs/51811609177)，102 tests（domain 30 + ink 7 + app 32 + reader_epub 13 + reader_pdf 6 + storage 14）；新增 EPUB 批注 CRUD、备份 v5/v4、v1→v5 迁移、2 个桥模型测试 |
+| M8 CI | `dart run melos test` | **通过**：[run #55](https://github.com/GGMU2006/PDF-and-ebook-readers/actions/runs/51899666426)，head `5a97047`；103 tests（domain 30 + ink 7 + app 32 + reader_epub 14 + reader_pdf 6 + storage 14）；新增 EPUB 定版 PDF page bridge 模型测试 |
 | M7 真机（EPUB 3） | MatePad Air / 0.12.0+16 | 选文 → 高亮 → 批注 `m7note` → 列表 → 重开/改色/点高亮/跳转/125% 字号重排/删除；详情见 M7 节 |
+| M8 真机（EPUB 3，release） | MatePad Air / 0.13.0+17 | 从 68% 整本导出 3 页 → 书库新增《山中读书：EPUB 3 示例（手写版）》→ 页面正文正确 → 关闭仅手写笔画 1 条；原 EPUB 进度 68% 保持，删除后书库 6 本 |
+| M8 真机（真实书，debug） | 《回到马克思》/ Huawei WebView 114 | 第四版序言 1 页；第三版序言 11 页（pypdf 11 页、每页 1 图 1840×2575、16,572,674 bytes）；版权文字页和下一页马克思像/故居图片页正确导出；最终清理回 6 本书、原书回第四版序言 0% |
+| M8 证据边界 | 日志 + pypdf + 截图 | 取消/失败路径、整本真实大书、定版 PDF 手写→导出全链未真机专项；PDF 为图像型，文字不可选/搜索 |
 | M7 真机（真实书） | 《回到马克思》第四版序言 | 选文 → 高亮 → 退出重开高亮仍在 → 删除；无残留 |
 | M5.1 真机真实书 | 9.2 MB《回到马克思》EPUB | 打开版权信息图片页：马克思像、特里尔故居照片正常显示（图片 blob URL，naturalWidth>0）；书库/阅读页书名显示“回到马克思”（原“未命名 EPUB”自动修复）；0.9.1+12 release 安装后复验通过 |
 | M5 真机 EPUB2 | HarmonyOS / Huawei WebView 114.0.5.302 | 导入“山中读书：EPUB 2 示例”；打开显示中文正文；下一页→第二章 68%；目录 3 项，跳第三章 100%；字号 120%、羊皮纸主题生效；返回后库显示 100%，重开恢复第三章/100%/120%/羊皮纸 |
@@ -190,15 +211,16 @@ M5 EPUB 阅读预览：导入并校验无 DRM EPUB、WebView + foliate-js 排版
 7. 画笔设置只在运行时生效（笔型/颜色/粗细重启回默认钢笔 1.8pt 黑）；笔型只以透明度权重区分，无真正笔触纹理或压感曲线；高亮笔可调粗细/颜色但仍是同一种高亮语义。
 8. schemaVersion=5 的 EPUB 备份（含阅读状态与文字批注）由 storage 测试覆盖，v3/v4 旧备份仍可恢复；M5 时真机检查过 schema v4 备份，M7 后未重做真机备份/恢复。恢复仍是**合并**语义，尚未做“备份→清空→全量恢复”或迁移失败回滚演练。
 9. M0 的 30 分钟长时手写/延迟记录仍未做；本机 Windows 缺 VS C++ 工具链，Flutter 测试在 CI 运行；无 AI、Windows 客户端和浏览器插件。
-10. EPUB 已具备只读、选文高亮与文字批注（M7），但仍未做 EPUB 手写/定版 PDF/导出、搜索、书签、脚注、固定版式、超大文件；自制 EPUB 2/3 与真实 9.2MB《回到马克思》已测；“书籍内脚本被 CSP 阻断”按 foliate-js 建议实现，未用恶意样本验证。M7 只存了 exactQuote/prefix/suffix，尚未在 CFI 解析后用它们做原文核对或“待关联”提示。
+10. EPUB 已具备只读、选文高亮与文字批注（M7）、图像型定版 PDF 导出与手写复用（M8）；仍未做 EPUB 搜索、书签、脚注、固定版式 EPUB、文字型可搜索导出；自制 EPUB 2/3 与真实 9.2MB《回到马克思》已测；“书籍内脚本被 CSP 阻断”按 foliate-js 建议实现，未用恶意样本验证。M7 只存了 exactQuote/prefix/suffix，尚未在 CFI 解析后用它们做原文核对或“待关联”提示。
 11. EPUB 阅读状态每次 relocate 保存（未节流）；WebView 的正文选择/链接跳转/缩放实际体验和 469 页 PDF 导出仍需后续测试。
 12. EPUB manifest 补全目前只按扩展名补图片/CSS/字体/音视频资源；极端损坏的 OPF、未在 ZIP 内存在的引用或加密字体仍可能失败。书名自动修复只针对占位标题“未命名 EPUB”，不会覆盖用户已有正常书名。
 13. M6.2 翻页时“笔迹先于页面”的修复由可控异步 widget 测试锁定绘制顺序；真机只复验了常规翻页显示，设备无 `screenrecord`，未做逐帧录屏证据。翻页图片尚未预加载，图片就绪前显示加载指示且不显示笔迹。
 14. M7 选区来自系统长按长词/单字（如“条”“着”），通过系统选区手柄扩大选区、跨页长选文、批注列表的搜索/排序、导出批注尚未做；批注的编辑/删除没有撤销；批注表不含 tombstone/同步修订冲突处理。
+15. M8 的定版 PDF 是逐页图像：文字不可选/搜索，保留当前字号/主题（深色主题也会输出深色底），排版和图片按屏幕分辨率截图；11 页真实章节已产生 16.6 MB。整本 9.2 MB 真书的页数/耗时/内存未测；取消/失败恢复已实现但未真机专项；未做「定版 PDF 手写→带笔记 PDF 导出」全链；按 spine section 取当前章节，不按 TOC 层级合并，也没有 EPUB→PDF 来源关联。
 
 ## 下一项最小任务
 
-1. EPUB 下一步（用户 2026-12-26 已提出）：做 EPUB 手写/定版 PDF/导出；先做 EPUB→固定分页 PDF 可行性验证，再复用现有 PDF 手写与导出。之后是搜索、脚注、固定版式、大书籍，并用更多真实书复测 CFI 批注重排。
+1. M8 已落地图像型 EPUB→PDF（当前章节/整本）与手写复用；下一步补可搜索文字层、整本大书（耗时/体积/内存/取消失败）、按页码或 TOC 选范围、来源关联，并完成「定版 PDF 手写→带笔记 PDF 导出」全链验收。之后继续 M7 遗留的选区手柄/跨页选文/批注搜索排序导出，以及搜索、脚注、固定版式 EPUB。
 2. 补导出进度/取消、大文档（469 页）与失败恢复；再补“清空书库→全量恢复”和迁移回滚。
 3. 长时 M-Pencil 记录、橡皮/清空/撤销逐项真机点验；优化大文档按页懒校验/懒抽取。
 

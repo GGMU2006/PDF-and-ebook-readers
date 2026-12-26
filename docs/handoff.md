@@ -1,6 +1,6 @@
 # Handoff
 
-> 状态：M0 短时真机通过；M1 用户手测通过；M2 几何/手写/持久化/备份恢复通过；M3 带笔记 PDF 导出通过；M4 缩放/平移与独立画笔设置通过；M5 EPUB 2/3 最小阅读流程通过；M5.1 真实 EPUB 图片与书名修复通过；M6 UI 刷新已构建、覆盖安装并真机截图确认；M6.1 页面缩放边界与真实文件封面已真机复验；M6.2 翻页笔迹时序已修复并真机复验；M7 EPUB 选文/高亮/文字批注已真机复验；M8 EPUB 定版 PDF 与手写复用已真机复验（图片型 PDF，限当前章节/整本逐页截图）。
+> 状态：M0 短时真机通过；M1 用户手测通过；M2 几何/手写/持久化/备份恢复通过；M3 带笔记 PDF 导出通过；M4 缩放/平移与独立画笔设置通过；M5 EPUB 2/3 最小阅读流程通过；M5.1 真实 EPUB 图片与书名修复通过；M6 UI 刷新已构建、覆盖安装并真机截图确认；M6.1 页面缩放边界与真实文件封面已真机复验；M6.2 翻页笔迹时序已修复并真机复验；M7 EPUB 选文/高亮/文字批注已真机复验；M8 EPUB 定版 PDF 与手写复用已真机复验（图片型 PDF，限当前章节/整本逐页截图）；M9 清晰度选项、流式 PDF 写入与真实书整本 568 页已真机复验。
 > 更新日期：2026-12-26。
 > 本文件描述实际完成项；设计基线见根 `README.md`。
 
@@ -19,6 +19,8 @@ M5 EPUB 阅读预览：导入并校验无 DRM EPUB、WebView + foliate-js 排版
 **M7 EPUB 选文/高亮/文字批注（`0.12.0+16`，2026-12-26）**：长按选文 → 高亮或添加批注；用 `cfiRange + exactQuote + prefix + suffix` 锚定并存入 schema v5 `epub_text_annotations`。支持重开/字号重排恢复、点高亮编辑、批注列表跳转、4 色高亮、可选 2000 字批注、改色/删除；备份接受 schema 3/4/5。EPUB 3 示例与真实《回到马克思》真机验证。详见下方 M7 节。
 
 **M8 EPUB 定版 PDF 与手写（`0.13.0+17`，2026-12-26）**：EPUB 阅读器「导出」把当前章节或整本书按当前字号/主题逐页渲染并封装为固定分页 PDF（595×833 pt，每页 1840×2575 JPEG；图像型），作为《…（手写版）》新文档加入书库。原 EPUB、CFI 阅读位置与文字批注不变；新 PDF 直接复用现有 PDF 手写/橡皮/缩放/导出链路。有进度/取消、恢复原 CFI，无 schema 变化，无 INTERNET/CSP 放宽。详见 M8 节和 ADR-0011。
+
+**M9 EPUB 定版 PDF 清晰度与大书可靠性（`0.14.0+18`，2026-12-26）**：导出确认框增加「标准 / 高清」：标准 1240 px/页 + JPEG 80（默认，整本推荐），高清原始分辨率 + JPEG 86；改由纯 Dart 顺序写 JPEG→PDF，逐页读取、不再让整本页面数据驻留内存。真实 9.2 MB《回到马克思》整本导出成功——568 页、216,515,297 bytes、约 5 分钟、无 OOM；standard 11 页从 16.6 MB 降至 4.17 MB。取消路径真机通过；收尾/写 PDF 阶段禁用取消。详见 M9 节。
 
 ## 重要架构偏离
 
@@ -50,6 +52,7 @@ M5 EPUB 阅读预览：导入并校验无 DRM EPUB、WebView + foliate-js 排版
 | `4c5ccc4` | M6.2 翻页笔迹仅在页面图片就绪后绘制；0.11.1+15 |
 | `4d87f49` / `54bf97a` / `4a41085` / `21e6b8c` | M7 EPUB 选文高亮/文字批注、schema v5、CFI 锚点、备份兼容、ResizeObserver 过滤；0.12.0+16 |
 | `5a97047` | M8 EPUB 定版 PDF 导出、WebView 逐页截图、PDF 封装、进度/取消、0.13.0+17 |
+| `ea403d2` / `e43dfbf` | M9 导出清晰度、Dart 流式 JPEG→PDF 写入器、测试夹具修正；0.14.0+18 |
 
 ## M1 已完成（保留）
 
@@ -165,6 +168,21 @@ M5 EPUB 阅读预览：导入并校验无 DRM EPUB、WebView + foliate-js 排版
 - 证据边界：取消按钮/失败恢复已实现但未做真机命中专项；未做整本真实 9.2 MB 书（页数/耗时/内存未知）；图像型 PDF 不可选字/搜索，不能替代文字型导出。详见 ADR-0011。
 - 版本 `0.13.0+17`；APK：`artifacts/PDF-Reader-0.13.0-epub-pdf-arm64.apk`，28,834,235 bytes，SHA-256 `8190967BAFDFF634EE6D8EBB700AA7B0CABF7E457A36FF303009271B562E66CF`；`aapt2` versionCode 17 / versionName 0.13.0，`adb install -r` 覆盖 0.12.0+16 后 6 本书与状态保留。
 
+## M9 EPUB 定版 PDF 清晰度与大书可靠性（`0.14.0+18`）
+
+- 清晰度：导出确认框新增「标准 / 高清」ChoiceChip，默认为标准（`maxWidth=1240`、JPEG 80）；高清用 WebView 原始宽度、JPEG 86。选项与「当前章节 / 整本书」一起提交；成功文案显示「（标准清晰度）/（高清清晰度）」。重新打开阅读器回到标准默认。
+- 截图降采样：`captureWebView` 增加 `maxWidth`，`WebViewPageCapture` 按输出宽高直接建 Bitmap，`Canvas.scale` 后 `webView.draw`；保留软件层 + `postDelayed(120ms)` 防空白首帧。PDF MediaBox 宽 595 pt、高按截图像素宽高比取整：竖屏 595×833（标准图 1240×1735），横屏 595×343（高清图 2800×1615）。
+- 写入器：删除 Kotlin `WebViewPdfWriter`（原 `android.graphics.pdf.PdfDocument`）及 `writePdfFromImages` 通道分支；`packages/reader_pdf/lib/src/pdf_image_writer.dart` 新增 `writeJpegPagesPdf`，以 PDF 1.4 顺序写 Catalog/Pages + 每页 contents + DCTDecode JPEG XObject + xref/trailer；每次只把一页 JPEG 读入内存（JPEG 宽高从 SOF 读取），最后 `readPdfPageGeometries` 解析并 `importPdf`。这是纯 Dart 实现，`reader_pdf` 测试可直接校验。
+- 收尾与取消：`_exportFinalizing` 在页面循环结束后、恢复 CFI 与写 PDF 阶段禁用取消按钮（显示「正在完成 PDF…」）；finish 后再检查一次 `_exportCancelRequested`。此前 0.13.0+17 release 的 11 页取消测试通过：开始后约 500ms 点「取消生成」→「已取消导出」、回到第三版序言 0%，书库未新增文档，成功竞态产生的那份 PDF 已删除。
+- 测试：新增 `packages/reader_pdf/test/pdf_image_writer_test.dart` 3 个测试：4×3 JPEG 写 2 页可被 dart_mupdf 读为 595×446 几何；空图片列表拒绝且不创建文件；非 JPEG 抛异常并删除残缺 PDF。CI run #59 共 **106 tests**（domain 30 + ink 7 + app 32 + reader_epub 14 + reader_pdf 9 + storage 14）。
+- 真机（MatePad Air / HarmonyOS 4.2 / Huawei WebView 114）：
+  - 清晰度/体积：竖屏「第三版序言」11 页标准：4,173,733 bytes（旧高清 16,572,674，约 −75%），1240×1735 每页，595×833；放大可读。横屏选高清导 1 页：119,561 bytes、2800×1615、595×343；标准/高清选择均进入 `quality=` 日志。
+  - 整本真实书：9.2 MB《回到马克思》standard 整本导出成功，**568 页**；解码后 PDF 216,515,297 bytes；pypdf 与 pypdfium2 均读 568 页；抽查第 1/2/101/284/568 页 MediaBox 595×833 且渲染非空白；约 5 分钟（22:00:18 截图已 43 页，22:05:11 完成），期间无 OOM/崩溃。完成后成功框显示「《回到马克思（手写版）》…568 页（标准清晰度）」。
+  - 新写入器手写闭环：打开 standard 3 页 PDF（原 94,614 bytes，PDFium 可读）；关闭仅手写笔画 1 条（首次 450ms 快速 swipe 未计，800ms 成功）；「导出带笔记 PDF」保存 97,036 bytes，page1 content 从 31 → 16,620 bytes，pypdfium2 渲染可见黑色笔迹。导出文件与测试 PDF 均删除。
+  - release 0.14.0+18 冒烟：覆盖安装后 6 本书与状态保留；示例 EPUB3 standard 整本 3 页成功；原进度保持 68%；删除测试 PDF 后 6 本。最终清理：书库 6 本、EPUB3 68%、回到马克思第四版序言 0%、自动旋转设置恢复为 1。
+- 证据边界：没有失败注入测试/UI 级失败回放；没有采集峰值内存（只证明 568 页未 OOM）；没有对真实书多页手写导出做验收；图像型 PDF 仍不可选字/搜索，来源关联/导出设置元数据未做。详见 ADR-0011。
+- 版本 `0.14.0+18`；APK：`artifacts/PDF-Reader-0.14.0-epub-pdf-quality-arm64.apk`，28,834,235 bytes，SHA-256 `BA600C0B313DBA98C752C6BE9585D17F8C7E638337C9A3DC1A5D6AEDF070D107`；`aapt2` versionCode 18 / versionName 0.14.0。
+
 ## 证据
 
 | 检查 | 命令 | 结果 |
@@ -180,11 +198,17 @@ M5 EPUB 阅读预览：导入并校验无 DRM EPUB、WebView + foliate-js 排版
 | M6.2 真机翻页 | G0 样本 / 0.11.1+15 | 临时在第 2 页画 1 条笔迹，回第 1 页再翻回第 2 页：页面与笔迹正常叠加；撤销后笔迹 0；恢复“仅手写笔”设置；系统无 screenrecord，逐帧时序由 widget 测试覆盖 |
 | M7 CI | `dart run melos test` | **通过**：[run #53](https://github.com/GGMU2006/PDF-and-ebook-readers/actions/runs/51811609177)，102 tests（domain 30 + ink 7 + app 32 + reader_epub 13 + reader_pdf 6 + storage 14）；新增 EPUB 批注 CRUD、备份 v5/v4、v1→v5 迁移、2 个桥模型测试 |
 | M8 CI | `dart run melos test` | **通过**：[run #55](https://github.com/GGMU2006/PDF-and-ebook-readers/actions/runs/51899666426)，head `5a97047`；103 tests（domain 30 + ink 7 + app 32 + reader_epub 14 + reader_pdf 6 + storage 14）；新增 EPUB 定版 PDF page bridge 模型测试 |
+| M9 CI | `dart run melos test` | **通过**：[run #59](https://github.com/GGMU2006/PDF-and-ebook-readers/actions/runs/51959567207)，head `e43dfbf`；106 tests（domain 30 + ink 7 + app 32 + reader_epub 14 + reader_pdf 9 + storage 14）；新增 3 个 JPEG 页 PDF 写入器测试 |
 | M7 真机（EPUB 3） | MatePad Air / 0.12.0+16 | 选文 → 高亮 → 批注 `m7note` → 列表 → 重开/改色/点高亮/跳转/125% 字号重排/删除；详情见 M7 节 |
 | M8 真机（EPUB 3，release） | MatePad Air / 0.13.0+17 | 从 68% 整本导出 3 页 → 书库新增《山中读书：EPUB 3 示例（手写版）》→ 页面正文正确 → 关闭仅手写笔画 1 条；原 EPUB 进度 68% 保持，删除后书库 6 本 |
 | M8 真机（真实书，debug） | 《回到马克思》/ Huawei WebView 114 | 第四版序言 1 页；第三版序言 11 页（pypdf 11 页、每页 1 图 1840×2575、16,572,674 bytes）；版权文字页和下一页马克思像/故居图片页正确导出；最终清理回 6 本书、原书回第四版序言 0% |
 | M8 手写导出闭环 | 0.13.0+17 release / 3 页示例 | 生成 PDF 写 1 条 → 导出带笔记 PDF 到 Downloads（735,772 bytes）；pypdf 3 页、595×833；pypdfium2 第 1 页渲染可见笔迹；随后删除测试 PDF 与下载文件，书库 6 本 |
 | M8 证据边界 | 日志 + pypdf + 截图 | 取消/失败路径、整本真实大书未真机专项；PDF 为图像型，文字不可选/搜索 |
+| M9 真机清晰度 | debug 0.14.0+18 / MatePad Air | 标准 11 页 4,173,733 bytes（旧高清 16,572,674）；图像 1240×1735、框 595×833；高清 1 页 119,561 bytes、2800×1615、595×343 |
+| M9 真机整本 | 9.2 MB《回到马克思》/ standard 0.14.0+18 debug | 568 页、216,515,297 bytes、约 5 分钟、无 OOM；pypdf 与 pypdfium2 均 568 页；抽查 1/2/101/284/568 页非空白；成功框显示 568 页标准清晰度 |
+| M9 手写导出 | standard 3 页 / 0.14.0+18 debug | 1 条笔迹后导出 97,036 bytes（原 94,614）；page1 content 31→16,620 bytes；pypdfium2 可见笔迹；随后删除测试 PDF 与文件 |
+| M9 取消 | 0.13.0+17 release / 第三版序言 11 页 | 开始约 500ms 点取消 →「已取消导出」、第三版序言 0%、无新文档；竞态产生的成功 PDF 已删除 |
+| M9 release 冒烟 | 0.14.0+18 release / EPUB3 | 安装覆盖保留 6 本书；示例 standard 整本 3 页成功；原进度 68% 保持；清理回 6 本 |
 | M7 真机（真实书） | 《回到马克思》第四版序言 | 选文 → 高亮 → 退出重开高亮仍在 → 删除；无残留 |
 | M5.1 真机真实书 | 9.2 MB《回到马克思》EPUB | 打开版权信息图片页：马克思像、特里尔故居照片正常显示（图片 blob URL，naturalWidth>0）；书库/阅读页书名显示“回到马克思”（原“未命名 EPUB”自动修复）；0.9.1+12 release 安装后复验通过 |
 | M5 真机 EPUB2 | HarmonyOS / Huawei WebView 114.0.5.302 | 导入“山中读书：EPUB 2 示例”；打开显示中文正文；下一页→第二章 68%；目录 3 项，跳第三章 100%；字号 120%、羊皮纸主题生效；返回后库显示 100%，重开恢复第三章/100%/120%/羊皮纸 |
@@ -218,11 +242,11 @@ M5 EPUB 阅读预览：导入并校验无 DRM EPUB、WebView + foliate-js 排版
 12. EPUB manifest 补全目前只按扩展名补图片/CSS/字体/音视频资源；极端损坏的 OPF、未在 ZIP 内存在的引用或加密字体仍可能失败。书名自动修复只针对占位标题“未命名 EPUB”，不会覆盖用户已有正常书名。
 13. M6.2 翻页时“笔迹先于页面”的修复由可控异步 widget 测试锁定绘制顺序；真机只复验了常规翻页显示，设备无 `screenrecord`，未做逐帧录屏证据。翻页图片尚未预加载，图片就绪前显示加载指示且不显示笔迹。
 14. M7 选区来自系统长按长词/单字（如“条”“着”），通过系统选区手柄扩大选区、跨页长选文、批注列表的搜索/排序、导出批注尚未做；批注的编辑/删除没有撤销；批注表不含 tombstone/同步修订冲突处理。
-15. M8 的定版 PDF 是逐页图像：文字不可选/搜索，保留当前字号/主题（深色主题也会输出深色底），排版和图片按屏幕分辨率截图；11 页真实章节已产生 16.6 MB。整本 9.2 MB 真书的页数/耗时/内存未测；取消/失败恢复已实现但未真机专项；3 页示例的「定版 PDF 手写→带笔记 PDF 导出」已做通短链，未对真实书/多页手写做导出验收；按 spine section 取当前章节，不按 TOC 层级合并，也没有 EPUB→PDF 来源关联。
+15. M8/M9 的定版 PDF 是逐页图像：文字不可选/搜索，保留当前字号/主题（深色主题也会输出深色底），按屏幕分辨率截图；标准清晰度把 11 页真书从 16.6 MB 降到 4.17 MB，但重导高清才可恢复细节。整本 9.2 MB 真书 568 页已导出（216.5 MB，约 5 分钟，无 OOM），但未采集峰值内存；没有失败注入/UI 级失败回放；3 页示例的手写→带笔记 PDF 短链通过，真实书/多页手写导出未验收；取消在 0.13.0+17 通过，M9 只加收尾禁用态；按 spine section 取当前章节（不按 TOC 层级合并），未做页码/TOC 范围选择、来源关联或导出设置/引擎版本记录。
 
 ## 下一项最小任务
 
-1. M8 已落地图像型 EPUB→PDF（当前章节/整本）、手写复用与 3 页示例的手写导出闭环；下一步补可搜索文字层、整本大书（耗时/体积/内存/取消失败）、按页码或 TOC 选范围、来源关联，并对真实书/多页手写的导出做验收。之后继续 M7 遗留的选区手柄/跨页选文/批注搜索排序导出，以及搜索、脚注、固定版式 EPUB。
+1. M9 已落地清晰度选项、Dart 流式 PDF 写入和整本 568 页实测；下一步补文字型可搜索 PDF、来源关联/设置元数据、失败注入与峰值内存、按页码或 TOC 选范围，并对真实书/多页手写导出做验收。之后继续 M7 遗留的选区手柄/跨页选文/批注搜索排序导出，以及搜索、脚注、固定版式 EPUB。
 2. 补导出进度/取消、大文档（469 页）与失败恢复；再补“清空书库→全量恢复”和迁移回滚。
 3. 长时 M-Pencil 记录、橡皮/清空/撤销逐项真机点验；优化大文档按页懒校验/懒抽取。
 

@@ -9,9 +9,13 @@
   从 EPUB 阅读器「导出」生成**定版 PDF**：按当前阅读器的字号与主题逐页渲染，
   加入书库为新的 PDF 文档；原 EPUB、CFI 阅读位置和文字批注保留不动。
 - 定版 PDF 是**页面图像型**。JS 用 foliate-js 的当前分页结果逐页 `view.next()`，
-  每页发出 `pdfExportPage`；Dart 通过平台通道取 Android WebView 当前帧，
-  写入 1840×2575 JPEG，再由 `android.graphics.pdf.PdfDocument` 写入
-  595×833 pt 页面。PDF 保持当前排版与原书图片，但文字不能选择/搜索。
+  每页发出 `pdfExportPage`；Dart 通过平台通道取 Android WebView 当前帧并写 JPEG。
+  M8 首版用 `android.graphics.pdf.PdfDocument`；M9（0.14.0+18）起改由
+  `reader_pdf.writeJpegPagesPdf` 顺序写 PDF 1.4（每页一个 DCTDecode JPEG
+  XObject，只同时持有一页字节），避免整本页面数据堆积。页面宽 595 pt、高按
+  像素宽高比取整（竖屏 595×833，横屏 595×343）。导出可选**标准**（1240 px/页、
+  JPEG 80，默认，推荐整本）或**高清**（原始宽度、JPEG 86）；标准是体积/画质取舍。
+  PDF 保持当前排版与原书图片，但文字不能选择/搜索。
   没有走 `PrintDocumentAdapter` 路线：其 `LayoutResultCallback` /
   `WriteResultCallback` 构造器在 SDK 中是包内可见，公开路径只有系统打印 UI，
   无法静默落盘并自动入书库。逐页 `WebView.draw(Canvas)` 需要先切
@@ -21,7 +25,8 @@
   即停止。导出前后用原始 CFI 返回阅读位置；导出中忽略 relocate 保存，结束/
   取消后恢复原 CFI、fraction 与章节标签并排队保存，避免把导出浏览位置写入
   `epub_reading_states`。
-- 导出期间显示进度遮罩和取消按钮；取消在当前页处理完后停止并恢复原 CFI。
+- 导出期间显示进度遮罩和取消按钮；取消在当前页处理完后停止并恢复原 CFI；
+  页面循环结束后进入恢复 CFI/写 PDF 的收尾阶段，禁用取消按钮，避免取消假成功。
   操作 AppBar 在导出时禁用，`PopScope` 阻止误返回。中间 JPEG 与 PDF 位于
   应用 cache 临时目录，成功/失败/取消后清理；导入复用
   `readPdfPageGeometries` 与 `LibraryRepository.importPdf`，沿用现有 PDF 页面
@@ -37,9 +42,9 @@
 
 - 需要新增公开 bridge：`EpubPdfExportPage`、`onPdfExportPage/Done/Restored`
   和 `beginPdfExport(scope)/advancePdfExport/finishPdfExport`。
-- 生成是 O(页数) 的逐页截图：当前真机 3 页示例约 3 秒；真实书 11 页章节
-  约 2–4 秒、PDF 16.6 MB（1840×2575 JPEG，质量 86），整本大书可能很慢
-  且体积很大。首版不承诺整本 9.2 MB 真书的耗时与内存上限，长书应先按章导出。
-- 文字型可搜索 PDF、可选章节/页码、后台排队、失败重试和真正过期的 Android
-  WebView 兼容不在首版范围。取消路径已实现，但未做真机取消/失败专项；
-  整本真书未验收；「定版 PDF 手写→带笔记 PDF 导出」只在 3 页示例上做通短链。
+- 生成是 O(页数) 的逐页截图。M9 真机实测：11 页标准 4,173,733 bytes（旧高清
+  16,572,674），整本 9.2 MB《回到马克思》**568 页 / 216,515,297 bytes / 约 5 分钟**
+  且无 OOM；标准是默认，高清只建议单章。未采集峰值内存。
+- 文字型可搜索 PDF、来源关联/导出设置/引擎版本记录、可选页码/TOC、后台排队、
+  失败注入/重试和旧 Android WebView 兼容不在本次范围。取消在 0.13.0+17 真机
+  通过；M9 只增加收尾阶段禁用取消。整本真书/多页手写导出未验收。

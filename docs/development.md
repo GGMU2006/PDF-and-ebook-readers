@@ -37,11 +37,14 @@ F:\Projects\PDF Reader\PDF-and-ebook-readers
 | PDFium | `chromium/8125`（`bblanchon/pdfium-binaries`，pdfium_dart 0.4.4 固定并校验归档 SHA-256） | 构建时下载并打包进 APK |
 | Melos | 8.10.1 | 根 workspace dev dependency |
 
-M8 的 EPUB 定版 PDF 导出是 Android-only：`MainActivity` 注册
-`com.ggmu2006.pdfreader/epub_print` 通道（`captureWebView` 与
-`writePdfFromImages`），`apps/reader/android/app/src/main/kotlin/com/ggmu2006/pdfreader/`
-中的 `WebViewPageCapture` / `WebViewPdfWriter` 用 `android.graphics.pdf.PdfDocument`
-把逐页 JPEG 封装为 PDF。非 Android 平台不提供该入口；改 Chrome/WebView
+M8—M9 的 EPUB 定版 PDF 导出是 Android-only：`MainActivity` 注册
+`com.ggmu2006.pdfreader/epub_print` 通道的 `captureWebView`；
+`apps/reader/android/app/src/main/kotlin/com/ggmu2006/pdfreader/WebViewPageCapture`
+按 id 取原生 WebView，可选 `maxWidth`（标准 1240 / 高清原始宽度）与 JPEG 质量
+（80 / 86），切软件层并 `postDelayed(120ms)` 后截图。0.14.0+18 起 PDF 封装改在
+`packages/reader_pdf/lib/src/pdf_image_writer.dart` 的 `writeJpegPagesPdf` 纯 Dart
+顺序写入（JPEG DCTDecode，每页单独读入）；旧的 Kotlin `WebViewPdfWriter` 与
+`writePdfFromImages` 通道分支已删除。非 Android 平台不提供该入口；改 Chrome/WebView
 版本或 `webview_flutter_android` 后，要重跑真机导出回归。
 
 用户级环境变量已设置：`ANDROID_HOME`、`ANDROID_SDK_ROOT`、`JAVA_HOME`，并把 Flutter/JDK/Android 工具目录加入用户 PATH。**DSH 会话进程不会自动继承新环境变量**，命令中请用绝对路径或显式设置：

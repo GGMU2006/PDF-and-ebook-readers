@@ -4,6 +4,7 @@ import 'dart:io';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:webview_flutter/webview_flutter.dart';
+import 'package:webview_flutter_android/webview_flutter_android.dart';
 
 final class EpubTocItem {
   const EpubTocItem({
@@ -64,6 +65,25 @@ final class EpubReaderSelection {
 typedef EpubSelectionCallback = void Function(EpubReaderSelection selection);
 typedef EpubAnnotationTapCallback = void Function(String annotationId);
 
+/// Progress information for one rendered page of an EPUB → PDF export.
+final class EpubPdfExportPage {
+  const EpubPdfExportPage({
+    required this.cfi,
+    required this.fraction,
+    required this.sectionIndex,
+    required this.page,
+    required this.pages,
+  });
+
+  final String cfi;
+  final double fraction;
+  final int sectionIndex;
+  final int page;
+  final int pages;
+}
+
+typedef EpubPdfExportPageCallback = void Function(EpubPdfExportPage page);
+
 /// Restricted foliate-js WebView reader.
 ///
 /// The host sends EPUB bytes over a JavaScript channel in base64 chunks; the
@@ -82,6 +102,9 @@ class EpubReaderView extends StatefulWidget {
     this.onSelection,
     this.onSelectionCleared,
     this.onAnnotationTap,
+    this.onPdfExportPage,
+    this.onPdfExportDone,
+    this.onPdfExportRestored,
     this.onReady,
     this.onError,
   });
@@ -96,6 +119,9 @@ class EpubReaderView extends StatefulWidget {
   final EpubSelectionCallback? onSelection;
   final VoidCallback? onSelectionCleared;
   final EpubAnnotationTapCallback? onAnnotationTap;
+  final EpubPdfExportPageCallback? onPdfExportPage;
+  final VoidCallback? onPdfExportDone;
+  final VoidCallback? onPdfExportRestored;
   final VoidCallback? onReady;
   final EpubErrorCallback? onError;
 
@@ -108,13 +134,21 @@ class EpubReaderViewState extends State<EpubReaderView> {
   bool _startedBookTransfer = false;
   bool _disposed = false;
   bool _ready = false;
+  int? _androidWebViewIdentifier;
 
   bool get isReady => _ready;
+
+  /// Native Android WebView instance id, used by the platform PDF bridge.
+  int? get androidWebViewIdentifier => _androidWebViewIdentifier;
 
   @override
   void initState() {
     super.initState();
     _controller = WebViewController();
+    final platformController = _controller.platform;
+    if (platformController is AndroidWebViewController) {
+      _androidWebViewIdentifier = platformController.webViewIdentifier;
+    }
     unawaited(_initialize());
   }
 
@@ -207,6 +241,24 @@ class EpubReaderViewState extends State<EpubReaderView> {
         final id = '${payload['id'] ?? ''}';
         if (id.isEmpty) return;
         widget.onAnnotationTap?.call(id);
+      case 'pdfExportPage':
+        widget.onPdfExportPage?.call(
+          EpubPdfExportPage(
+            cfi: '${payload['cfi'] ?? ''}',
+            fraction: payload['fraction'] is num
+                ? (payload['fraction'] as num).toDouble()
+                : 0,
+            sectionIndex: payload['index'] is int
+                ? payload['index'] as int
+                : -1,
+            page: payload['page'] is int ? payload['page'] as int : 0,
+            pages: payload['pages'] is int ? payload['pages'] as int : 0,
+          ),
+        );
+      case 'pdfExportDone':
+        widget.onPdfExportDone?.call();
+      case 'pdfExportRestored':
+        widget.onPdfExportRestored?.call();
       case 'ready':
         _ready = true;
         if (!_disposed) widget.onReady?.call();
@@ -282,6 +334,18 @@ class EpubReaderViewState extends State<EpubReaderView> {
 
   Future<void> goToCfi(String cfi) {
     return _run('window.epubApp.goToCfi(${jsonEncode(cfi)});');
+  }
+
+  Future<void> beginPdfExport(String scope) {
+    return _run('window.epubApp.beginPdfExport(${jsonEncode(scope)});');
+  }
+
+  Future<void> advancePdfExport() {
+    return _run('window.epubApp.advancePdfExport();');
+  }
+
+  Future<void> finishPdfExport() {
+    return _run('window.epubApp.finishPdfExport();');
   }
 
   Future<void> _run(String script) async {

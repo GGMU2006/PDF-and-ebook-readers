@@ -1,7 +1,12 @@
-﻿import 'dart:async';
+import 'dart:async';
+import 'dart:collection';
+import 'dart:io';
 
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:path_provider/path_provider.dart';
 import 'package:reader_epub/reader_epub.dart';
+import 'package:reader_pdf/reader_pdf.dart';
 import 'package:storage/storage.dart';
 
 import 'app_theme.dart';
@@ -19,6 +24,36 @@ final class _EpubHighlightChoice {
   final int argb;
   final String label;
 }
+
+sealed class _EpubExportSignal {
+  const _EpubExportSignal();
+}
+
+final class _EpubExportPageSignal extends _EpubExportSignal {
+  const _EpubExportPageSignal(this.page);
+
+  final EpubPdfExportPage page;
+}
+
+final class _EpubExportDoneSignal extends _EpubExportSignal {
+  const _EpubExportDoneSignal();
+}
+
+final class _EpubExportRestoredSignal extends _EpubExportSignal {
+  const _EpubExportRestoredSignal();
+}
+
+final class _EpubExportCancelSignal extends _EpubExportSignal {
+  const _EpubExportCancelSignal();
+}
+
+final class _EpubExportErrorSignal extends _EpubExportSignal {
+  const _EpubExportErrorSignal(this.message);
+
+  final String message;
+}
+
+enum _EpubPdfExportScope { section, book }
 
 /// Reflowable EPUB reader backed by the bundled foliate-js runtime.
 class EpubReaderScreen extends StatefulWidget {
@@ -60,6 +95,13 @@ class _EpubReaderScreenState extends State<EpubReaderScreen> {
   bool _loading = true;
   String? _error;
   Future<void> _saveQueue = Future<void>.value();
+  final Queue<_EpubExportSignal> _exportSignals = Queue<_EpubExportSignal>();
+  Completer<void>? _exportSignalWaiter;
+  bool _exporting = false;
+  bool _exportCancelRequested = false;
+  int _exportPageCount = 0;
+  double _exportFraction = 0;
+  String _exportStatus = '';
 
   static const Map<String, String> _themeLabels = <String, String>{
     'light': '浅色',
@@ -124,6 +166,35 @@ class _EpubReaderScreenState extends State<EpubReaderScreen> {
     if (annotation != null) {
       unawaited(_openAnnotationEditor(existing: annotation));
     }
+  }
+
+  void _onPdfExportPage(EpubPdfExportPage page) {
+    _pushExportSignal(_EpubExportPageSignal(page));
+  }
+
+  void _onPdfExportDone() {
+    _pushExportSignal(const _EpubExportDoneSignal());
+  }
+
+  void _onPdfExportRestored() {
+    _pushExportSignal(const _EpubExportRestoredSignal());
+  }
+
+  void _pushExportSignal(_EpubExportSignal signal) {
+    if (!_exporting) return;
+    _exportSignals.add(signal);
+    final waiter = _exportSignalWaiter;
+    _exportSignalWaiter = null;
+    if (waiter != null && !waiter.isCompleted) waiter.complete();
+  }
+
+  Future<_EpubExportSignal> _takeExportSignal() async {
+    while (_exportSignals.isEmpty) {
+      final waiter = Completer<void>();
+      _exportSignalWaiter = waiter;
+      await waiter.future.timeout(const Duration(seconds: 30));
+    }
+    return _exportSignals.removeFirst();
   }
 
   Future<void> _closeSelection() async {
@@ -678,6 +749,7 @@ class _EpubReaderScreenState extends State<EpubReaderScreen> {
   }
 
   void _onRelocate(String cfi, double fraction, String tocLabel) {
+    if (_exporting) return;
     if (cfi.isNotEmpty) _cfi = cfi;
     _fraction = fraction.clamp(0.0, 1.0).toDouble();
     _tocLabel = tocLabel;
@@ -696,6 +768,10 @@ class _EpubReaderScreenState extends State<EpubReaderScreen> {
 
   void _onError(String message) {
     if (!mounted) return;
+    if (_exporting) {
+      _pushExportSignal(_EpubExportErrorSignal(message));
+      return;
+    }
     setState(() {
       _error = message;
       _loading = false;
@@ -841,6 +917,240 @@ class _EpubReaderScreenState extends State<EpubReaderScreen> {
     );
   }
 
+  Future<void> _exportPdf() async {
+    if (_exporting || _loading || !_annotationsLoaded) return;
+    final view = _viewKey.currentState;
+    if (view == null || view.androidWebViewIdentifier == null) {
+      if (mounted) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(const SnackBar(content: Text('当前设备不支持 EPUB→PDF 导出')));
+      }
+      return;
+    }
+    final themeLabel = _themeLabels[_theme] ?? _theme;
+    final chapterLabel = _tocLabel.trim();
+    final confirmed = await showDialog<_EpubPdfExportScope>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('生成手写版 PDF'),
+        content: Text(
+          '将按当前字号 ${(_fontScale * 100).round()}%、$themeLabel 主题，把当前章节或整本 EPUB 生成为固定分页 PDF 并加入书库。\n\n'
+          '${chapterLabel.isEmpty ? '' : '当前章节：$chapterLabel\n\n'}'
+          '生成后可在书库打开这份 PDF，像现有 PDF 一样手写、保存并导出带笔记 PDF。原 EPUB 和文字批注会保留。\n\n'
+          'PDF 为页面图像型：保持当前排版，但文字不可选择或搜索。整本生成需要逐页截图，书较长时会花较长时间。',
+        ),
+        actions: <Widget>[
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext),
+            child: const Text('取消'),
+          ),
+          TextButton(
+            onPressed: () =>
+                Navigator.pop(dialogContext, _EpubPdfExportScope.section),
+            child: const Text('当前章节'),
+          ),
+          FilledButton(
+            onPressed: () =>
+                Navigator.pop(dialogContext, _EpubPdfExportScope.book),
+            child: const Text('整本书'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed == null || !mounted) return;
+    final title =
+        confirmed == _EpubPdfExportScope.section && chapterLabel.isNotEmpty
+        ? '${widget.entry.title} · $chapterLabel（手写版）'
+        : '${widget.entry.title}（手写版）';
+    await _runPdfExport(confirmed, title);
+  }
+
+  Future<void> _finishPdfExportAndWait(EpubReaderViewState view) async {
+    await view.finishPdfExport();
+    while (true) {
+      final signal = await _takeExportSignal();
+      if (signal is _EpubExportRestoredSignal) return;
+    }
+  }
+
+  Future<void> _runPdfExport(_EpubPdfExportScope scope, String title) async {
+    final view = _viewKey.currentState;
+    if (view == null) return;
+    final backupCfi = _cfi;
+    final backupFraction = _fraction;
+    final backupTocLabel = _tocLabel;
+    final tempRoot = await getTemporaryDirectory();
+    final exportDir = await Directory(
+      '${tempRoot.path}/epub-export-${DateTime.now().microsecondsSinceEpoch}',
+    ).create(recursive: true);
+    final images = <String>[];
+    _exportSignals.clear();
+    _exportSignalWaiter = null;
+    _exportCancelRequested = false;
+    _exportPageCount = 0;
+    _exportFraction = 0;
+    setState(() {
+      _exporting = true;
+      _exportStatus = '正在准备 EPUB 页面…';
+      _selection = null;
+    });
+    var began = false;
+    var restored = false;
+    var cancelled = false;
+    var exportedPages = 0;
+    String? failure;
+    try {
+      await view.clearSelection();
+      await view.beginPdfExport(
+        scope == _EpubPdfExportScope.section ? 'section' : 'all',
+      );
+      began = true;
+      while (true) {
+        final signal = await _takeExportSignal();
+        if (signal is _EpubExportCancelSignal || _exportCancelRequested) {
+          cancelled = true;
+          break;
+        }
+        if (signal is _EpubExportErrorSignal) {
+          throw StateError(signal.message);
+        }
+        if (signal is _EpubExportDoneSignal) break;
+        if (signal is _EpubExportPageSignal) {
+          final page = signal.page;
+          if (!mounted) {
+            cancelled = true;
+            break;
+          }
+          final imagePath =
+              '${exportDir.path}/page-${_exportPageCount.toString().padLeft(4, '0')}.jpg';
+          setState(() {
+            _exportStatus = '正在生成第 ${_exportPageCount + 1} 页…';
+            _exportFraction = page.fraction.clamp(0.0, 1.0).toDouble();
+          });
+          await const MethodChannel('com.ggmu2006.pdfreader/epub_print')
+              .invokeMapMethod<String, Object?>(
+                'captureWebView',
+                <String, Object?>{
+                  'webViewId': view.androidWebViewIdentifier,
+                  'outputPath': imagePath,
+                  'quality': 86,
+                },
+              );
+          if (!mounted) {
+            cancelled = true;
+            break;
+          }
+          images.add(imagePath);
+          _exportPageCount++;
+          setState(() {
+            _exportFraction = page.fraction.clamp(0.0, 1.0).toDouble();
+            _exportStatus = '正在生成第 $_exportPageCount 页…';
+          });
+          await view.advancePdfExport();
+        }
+      }
+      await _finishPdfExportAndWait(view);
+      restored = true;
+      if (!cancelled) {
+        if (images.isEmpty) throw StateError('没有生成任何页面');
+        setState(() {
+          _exportStatus = '正在封装 PDF…';
+          _exportFraction = 1;
+        });
+        final pdfPath = '${exportDir.path}/epub-export.pdf';
+        final pdfResult =
+            await const MethodChannel(
+              'com.ggmu2006.pdfreader/epub_print',
+            ).invokeMapMethod<String, Object?>(
+              'writePdfFromImages',
+              <String, Object?>{'imagePaths': images, 'outputPath': pdfPath},
+            );
+        final pageCount = pdfResult?['pageCount'] is int
+            ? pdfResult!['pageCount'] as int
+            : images.length;
+        exportedPages = pageCount;
+        setState(() => _exportStatus = '正在加入书库…');
+        final geometries = await readPdfPageGeometries(pdfPath);
+        final imported = await widget.repository.importPdf(
+          sourceFile: File(pdfPath),
+          title: title,
+          pageCount: pageCount,
+          pageGeometries: geometries,
+        );
+        debugPrint('EPUB_EXPORT ${imported.documentId} $pageCount pages');
+      }
+    } catch (error) {
+      failure = '$error';
+    } finally {
+      if (began && !restored) {
+        try {
+          await _finishPdfExportAndWait(view);
+        } catch (_) {
+          // Best effort: the export itself already failed.
+        }
+      }
+      if (mounted) {
+        setState(() {
+          _exporting = false;
+          _exportCancelRequested = false;
+          _exportStatus = '';
+          _exportFraction = 0;
+          _exportPageCount = 0;
+          _cfi = backupCfi;
+          _fraction = backupFraction;
+          _tocLabel = backupTocLabel;
+        });
+      }
+      _exportSignals.clear();
+      _exportSignalWaiter = null;
+      try {
+        await exportDir.delete(recursive: true);
+      } catch (_) {}
+      _queueSave();
+    }
+    if (!mounted) return;
+    if (failure != null) {
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text('E_EPUB_EXPORT: $failure')));
+      return;
+    }
+    if (cancelled) {
+      ScaffoldMessenger.of(context)
+          .showSnackBar(const SnackBar(content: Text('已取消导出')));
+      return;
+    }
+    final goLibrary = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('已生成手写版 PDF'),
+        content: Text(
+          '《$title》已加入书库，共 $exportedPages 页。\n\n'
+          '可在书库打开这份 PDF，用现有手写功能记笔记，再使用“导出”生成带笔记 PDF。原 EPUB 和文字批注保留。\n\n'
+          'PDF 是页面图像型，文字不可选择或搜索。',
+        ),
+        actions: <Widget>[
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('留在此处'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: const Text('回书库查看'),
+          ),
+        ],
+      ),
+    );
+    if (goLibrary == true && mounted) {
+      Navigator.of(context).pop();
+    }
+  }
+
+  void _cancelPdfExport() {
+    if (!_exporting || _exportCancelRequested) return;
+    setState(() => _exportCancelRequested = true);
+    _pushExportSignal(const _EpubExportCancelSignal());
+  }
+
   Future<void> _openDisplaySettings() async {
     await showModalBottomSheet<void>(
       context: context,
@@ -966,170 +1276,198 @@ class _EpubReaderScreenState extends State<EpubReaderScreen> {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final percent = (_fraction.clamp(0.0, 1.0) * 100).round();
-    return Scaffold(
-      appBar: AppBar(
-        titleSpacing: 4,
-        title: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisSize: MainAxisSize.min,
-          children: <Widget>[
-            Text(
-              widget.entry.title,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: theme.textTheme.titleMedium?.copyWith(
-                fontSize: 18,
-                fontWeight: FontWeight.w600,
-                height: 1.2,
+    return PopScope(
+      canPop: !_exporting,
+      child: Scaffold(
+        appBar: AppBar(
+          titleSpacing: 4,
+          title: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: <Widget>[
+              Text(
+                widget.entry.title,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: theme.textTheme.titleMedium?.copyWith(
+                  fontSize: 18,
+                  fontWeight: FontWeight.w600,
+                  height: 1.2,
+                ),
+              ),
+              const SizedBox(height: 2),
+              Text(
+                'EPUB · 可重排版',
+                style: theme.textTheme.labelSmall?.copyWith(
+                  color: scheme.onSurfaceVariant,
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
+            ],
+          ),
+          actions: <Widget>[
+            Tooltip(
+              message: '批注',
+              child: TextButton.icon(
+                onPressed: _annotationsLoaded && !_exporting
+                    ? _openAnnotations
+                    : null,
+                icon: const Icon(Icons.sticky_note_2_outlined, size: 18),
+                label: const Text('批注'),
               ),
             ),
-            const SizedBox(height: 2),
-            Text(
-              'EPUB · 可重排版',
-              style: theme.textTheme.labelSmall?.copyWith(
-                color: scheme.onSurfaceVariant,
-                fontWeight: FontWeight.w500,
+            Tooltip(
+              message: '目录',
+              child: TextButton.icon(
+                onPressed: _toc.isEmpty || _exporting ? null : _openToc,
+                icon: const Icon(Icons.toc_rounded, size: 18),
+                label: const Text('目录'),
               ),
             ),
+            Tooltip(
+              message: '显示设置',
+              child: TextButton.icon(
+                onPressed: _exporting ? null : _openDisplaySettings,
+                icon: const Icon(Icons.text_fields_rounded, size: 18),
+                label: const Text('显示'),
+              ),
+            ),
+            Tooltip(
+              message: '导出为 PDF（可手写版）',
+              child: TextButton.icon(
+                onPressed: _loading || _exporting
+                    ? null
+                    : () => unawaited(_exportPdf()),
+                icon: const Icon(Icons.picture_as_pdf_outlined, size: 18),
+                label: const Text('导出'),
+              ),
+            ),
+            const SizedBox(width: 10),
           ],
         ),
-        actions: <Widget>[
-          Tooltip(
-            message: '批注',
-            child: TextButton.icon(
-              onPressed: _annotationsLoaded ? _openAnnotations : null,
-              icon: const Icon(Icons.sticky_note_2_outlined, size: 18),
-              label: const Text('批注'),
-            ),
-          ),
-          Tooltip(
-            message: '目录',
-            child: TextButton.icon(
-              onPressed: _toc.isEmpty ? null : _openToc,
-              icon: const Icon(Icons.toc_rounded, size: 18),
-              label: const Text('目录'),
-            ),
-          ),
-          Tooltip(
-            message: '显示设置',
-            child: TextButton.icon(
-              onPressed: _openDisplaySettings,
-              icon: const Icon(Icons.text_fields_rounded, size: 18),
-              label: const Text('显示'),
-            ),
-          ),
-          const SizedBox(width: 10),
-        ],
-      ),
-      body: Stack(
-        fit: StackFit.expand,
-        children: <Widget>[
-          if (_annotationsLoaded)
-            EpubReaderView(
-              key: _viewKey,
-              epubPath: widget.entry.filePath,
-              initialCfi: _initialCfi,
-              initialFontScale: _initialFontScale,
-              initialTheme: _initialTheme,
-              initialAnnotations: <EpubReaderAnnotation>[
-                for (final annotation in _annotations)
-                  _readerAnnotation(annotation),
-              ],
-              onRelocate: _onRelocate,
-              onToc: _onToc,
-              onSelection: _onSelection,
-              onSelectionCleared: _onSelectionCleared,
-              onAnnotationTap: _onAnnotationTap,
-              onReady: _onReady,
-              onError: _onError,
-            ),
-          if (_loading)
-            ColoredBox(
-              color: scheme.surface.withValues(alpha: 0.93),
-              child: Center(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: <Widget>[
-                    CircularProgressIndicator(),
-                    const SizedBox(height: 12),
-                    Text(
-                      '正在打开 EPUB…',
-                      style: theme.textTheme.bodyMedium?.copyWith(
-                        color: scheme.onSurfaceVariant,
-                      ),
-                    ),
-                  ],
-                ),
+        body: Stack(
+          fit: StackFit.expand,
+          children: <Widget>[
+            if (_annotationsLoaded)
+              EpubReaderView(
+                key: _viewKey,
+                epubPath: widget.entry.filePath,
+                initialCfi: _initialCfi,
+                initialFontScale: _initialFontScale,
+                initialTheme: _initialTheme,
+                initialAnnotations: <EpubReaderAnnotation>[
+                  for (final annotation in _annotations)
+                    _readerAnnotation(annotation),
+                ],
+                onRelocate: _onRelocate,
+                onToc: _onToc,
+                onSelection: _onSelection,
+                onSelectionCleared: _onSelectionCleared,
+                onAnnotationTap: _onAnnotationTap,
+                onPdfExportPage: _onPdfExportPage,
+                onPdfExportDone: _onPdfExportDone,
+                onPdfExportRestored: _onPdfExportRestored,
+                onReady: _onReady,
+                onError: _onError,
               ),
-            ),
-          if (_error != null)
-            Positioned(
-              left: 16,
-              right: 16,
-              top: 12,
-              child: Container(
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  color: scheme.errorContainer,
-                  borderRadius: BorderRadius.circular(16),
-                ),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: <Widget>[
-                    Icon(
-                      Icons.error_outline_rounded,
-                      size: 20,
-                      color: scheme.onErrorContainer,
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Text(
-                        '无法显示 EPUB：$_error',
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: scheme.onErrorContainer,
-                          height: 1.45,
+            if (_loading)
+              ColoredBox(
+                color: scheme.surface.withValues(alpha: 0.93),
+                child: Center(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: <Widget>[
+                      CircularProgressIndicator(),
+                      const SizedBox(height: 12),
+                      Text(
+                        '正在打开 EPUB…',
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                          color: scheme.onSurfaceVariant,
                         ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
-            ),
-          Positioned(
-            left: 0,
-            right: 0,
-            bottom: 0,
-            child: _EpubBottomBar(
-              label: _tocLabel.isEmpty
-                  ? '已读 $percent%'
-                  : '$_tocLabel · $percent%',
-              progress: _fraction.clamp(0.0, 1.0).toDouble(),
-              onPrev: _loading
-                  ? null
-                  : () => unawaited(
-                      _viewKey.currentState?.prev() ?? Future<void>.value(),
-                    ),
-              onNext: _loading
-                  ? null
-                  : () => unawaited(
-                      _viewKey.currentState?.next() ?? Future<void>.value(),
-                    ),
-            ),
-          ),
-          if (_selection != null)
+            if (_error != null)
+              Positioned(
+                left: 16,
+                right: 16,
+                top: 12,
+                child: Container(
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: scheme.errorContainer,
+                    borderRadius: BorderRadius.circular(16),
+                  ),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: <Widget>[
+                      Icon(
+                        Icons.error_outline_rounded,
+                        size: 20,
+                        color: scheme.onErrorContainer,
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Text(
+                          '无法显示 EPUB：$_error',
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: scheme.onErrorContainer,
+                            height: 1.45,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
             Positioned(
-              left: 16,
-              right: 16,
-              bottom: MediaQuery.paddingOf(context).bottom + 82,
-              child: _EpubSelectionBar(
-                selection: _selection!,
-                onHighlight: _quickHighlight,
-                onComment: () =>
-                    unawaited(_openAnnotationEditor(selection: _selection)),
-                onDismiss: () => unawaited(_closeSelection()),
+              left: 0,
+              right: 0,
+              bottom: 0,
+              child: _EpubBottomBar(
+                label: _tocLabel.isEmpty
+                    ? '已读 $percent%'
+                    : '$_tocLabel · $percent%',
+                progress: _fraction.clamp(0.0, 1.0).toDouble(),
+                onPrev: _loading
+                    ? null
+                    : () => unawaited(
+                        _viewKey.currentState?.prev() ?? Future<void>.value(),
+                      ),
+                onNext: _loading
+                    ? null
+                    : () => unawaited(
+                        _viewKey.currentState?.next() ?? Future<void>.value(),
+                      ),
               ),
             ),
-        ],
+            if (_selection != null)
+              Positioned(
+                left: 16,
+                right: 16,
+                bottom: MediaQuery.paddingOf(context).bottom + 82,
+                child: _EpubSelectionBar(
+                  selection: _selection!,
+                  onHighlight: _quickHighlight,
+                  onComment: () =>
+                      unawaited(_openAnnotationEditor(selection: _selection)),
+                  onDismiss: () => unawaited(_closeSelection()),
+                ),
+              ),
+            if (_exporting)
+              Positioned.fill(
+                child: _EpubExportOverlay(
+                  status: _exportStatus,
+                  pageCount: _exportPageCount,
+                  fraction: _exportFraction,
+                  cancelling: _exportCancelRequested,
+                  onCancel: _cancelPdfExport,
+                ),
+              ),
+          ],
+        ),
       ),
     );
   }
@@ -1299,6 +1637,103 @@ class _EpubSelectionBar extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+class _EpubExportOverlay extends StatelessWidget {
+  const _EpubExportOverlay({
+    required this.status,
+    required this.pageCount,
+    required this.fraction,
+    required this.cancelling,
+    required this.onCancel,
+  });
+
+  final String status;
+  final int pageCount;
+  final double fraction;
+  final bool cancelling;
+  final VoidCallback onCancel;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final percent = (fraction.clamp(0.0, 1.0) * 100).round();
+    return Stack(
+      children: <Widget>[
+        const ModalBarrier(dismissible: false, color: Color(0x8A211C17)),
+        Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 420),
+            child: Material(
+              color: scheme.surface,
+              elevation: 12,
+              borderRadius: BorderRadius.circular(24),
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(24, 22, 24, 20),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: <Widget>[
+                    Icon(
+                      Icons.picture_as_pdf_outlined,
+                      size: 32,
+                      color: scheme.primary,
+                    ),
+                    const SizedBox(height: 10),
+                    Text(
+                      '正在生成手写版 PDF',
+                      style: theme.textTheme.titleLarge?.copyWith(
+                        fontWeight: FontWeight.w700,
+                      ),
+                      textAlign: TextAlign.center,
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      status,
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        color: scheme.onSurfaceVariant,
+                      ),
+                      textAlign: TextAlign.center,
+                    ),
+                    const SizedBox(height: 14),
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(99),
+                      child: LinearProgressIndicator(
+                        value: fraction.clamp(0.0, 1.0).toDouble(),
+                        minHeight: 5,
+                        backgroundColor: scheme.surfaceContainerHigh,
+                        color: scheme.secondary,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      '已生成 $pageCount 页 · $percent%',
+                      style: theme.textTheme.labelMedium?.copyWith(
+                        color: scheme.onSurfaceVariant,
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      '按当前字号与主题逐页生成图像型 PDF；书较长时需要一些时间。',
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: scheme.onSurfaceVariant,
+                      ),
+                      textAlign: TextAlign.center,
+                    ),
+                    const SizedBox(height: 14),
+                    OutlinedButton(
+                      onPressed: cancelling ? null : onCancel,
+                      child: Text(cancelling ? '正在取消…' : '取消生成'),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ],
     );
   }
 }

@@ -480,6 +480,27 @@ const applySettings = () => {
     applyOuterTheme()
 }
 
+let pdfExportActive = false
+let pdfExportOriginalCfi = ''
+let pdfExportScope = 'all'
+let pdfExportStartIndex = -1
+
+const pdfExportLocation = () => {
+    const location = view.lastLocation ?? {}
+    const content = view.renderer?.getContents?.()[0]
+    return {
+        cfi: location.cfi ?? state.cfi ?? '',
+        fraction: Number.isFinite(location.fraction) ? location.fraction : 0,
+        index: Number.isInteger(content?.index) ? content.index : -1,
+        page: Number.isFinite(view.renderer?.page) ? view.renderer.page : 0,
+        pages: Number.isFinite(view.renderer?.pages) ? view.renderer.pages : 0,
+    }
+}
+
+const settleForPaint = () => new Promise(resolve => {
+    requestAnimationFrame(() => requestAnimationFrame(resolve))
+})
+
 window.epubApp = {
     configure(config) {
         state = {
@@ -535,6 +556,72 @@ window.epubApp = {
     async goToCfi(cfi) {
         clearCurrentSelection()
         try { await view.goTo(cfi) } catch (error) { reportError(error) }
+    },
+    async beginPdfExport(scope) {
+        if (pdfExportActive || !opened) return
+        clearCurrentSelection()
+        pdfExportOriginalCfi = view.lastLocation?.cfi ?? state.cfi ?? ''
+        pdfExportScope = scope === 'section' ? 'section' : 'all'
+        pdfExportActive = true
+        try {
+            const firstLinear = view.book?.sections?.findIndex(
+                section => section.linear !== 'no',
+            )
+            const currentIndex = view.renderer?.getContents?.()[0]?.index
+            const startIndex = pdfExportScope === 'section'
+                ? (Number.isInteger(currentIndex) && currentIndex >= 0 ? currentIndex : 0)
+                : (firstLinear >= 0 ? firstLinear : 0)
+            pdfExportStartIndex = startIndex
+            await view.goTo(startIndex)
+            await settleForPaint()
+            if (!pdfExportActive) return
+            post({ type: 'pdfExportPage', ...pdfExportLocation() })
+        } catch (error) {
+            pdfExportActive = false
+            reportError(error)
+        }
+    },
+    async advancePdfExport() {
+        if (!pdfExportActive) return
+        try {
+            const isSectionScope = pdfExportScope === 'section'
+            const currentIndex = view.renderer?.getContents?.()[0]?.index
+            if (isSectionScope ? currentIndex !== pdfExportStartIndex : view.renderer?.atEnd) {
+                pdfExportActive = false
+                post({ type: 'pdfExportDone' })
+                return
+            }
+            const before = view.lastLocation?.cfi ?? ''
+            await view.next()
+            await settleForPaint()
+            if (!pdfExportActive) return
+            const after = view.lastLocation?.cfi ?? ''
+            if (!after || after === before) {
+                pdfExportActive = false
+                post({ type: 'pdfExportDone' })
+                return
+            }
+            if (isSectionScope &&
+                view.renderer?.getContents?.()[0]?.index !== pdfExportStartIndex) {
+                pdfExportActive = false
+                post({ type: 'pdfExportDone' })
+                return
+            }
+            post({ type: 'pdfExportPage', ...pdfExportLocation() })
+        } catch (error) {
+            pdfExportActive = false
+            reportError(error)
+        }
+    },
+    async finishPdfExport() {
+        pdfExportActive = false
+        try {
+            if (pdfExportOriginalCfi) await view.goTo(pdfExportOriginalCfi)
+        } catch (error) {
+            console.warn('Could not restore EPUB location after export', error)
+        } finally {
+            post({ type: 'pdfExportRestored' })
+        }
     },
     async addAnnotation(annotation) {
         await upsertEpubAnnotation(annotation)
